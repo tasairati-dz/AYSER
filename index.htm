@@ -387,6 +387,7 @@
     let draftAvatarUrl = null;
     let editAvatarUrl = null;
     let dealImageUrl = null;
+    let dealImages = [];
     let myRequests = [];
     let openRequests = [];
     let flashDeals = [];
@@ -426,6 +427,7 @@
     let marketSellerFilter = 'all';
     let marketSearchQuery = '';
     let marketAdImageData = null;
+    let marketAdImages = [];
 
     function escapeHTML(str) {
       if (str === null || str === undefined) return '';
@@ -810,6 +812,168 @@
       };
       reader.readAsDataURL(file);
     }
+
+
+    async function compressAndUploadGalleryImage(file, folder) {
+      if (!file || !file.type.startsWith('image/')) throw new Error('يرجى اختيار صور فقط.');
+      if (file.size > 15 * 1024 * 1024) throw new Error('حجم كل صورة يجب ألا يتجاوز 15 ميغابايت.');
+      const dataUrl = await new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('تعذر قراءة الصورة.'));
+        reader.onload = () => resolve(reader.result);
+        reader.readAsDataURL(file);
+      });
+      const blob = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('ملف الصورة غير صالح.'));
+        img.onload = () => {
+          const maxWidth = 1400;
+          const scale = Math.min(1, maxWidth / img.width);
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.max(1, Math.round(img.width * scale));
+          canvas.height = Math.max(1, Math.round(img.height * scale));
+          const ctx = canvas.getContext('2d');
+          if (!ctx) return reject(new Error('تعذر تجهيز الصورة.'));
+          ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+          canvas.toBlob(result => result ? resolve(result) : reject(new Error('تعذر ضغط الصورة.')), 'image/jpeg', 0.82);
+        };
+        img.src = dataUrl;
+      });
+      if (!sb || !currentProfile) throw new Error('يجب تسجيل الدخول قبل رفع الصور.');
+      const path = folder + '/' + currentProfile.id + '/' + Date.now() + '_' + Math.random().toString(36).slice(2,10) + '.jpg';
+      const { error } = await sb.storage.from('uploads').upload(path, blob, {
+        contentType: 'image/jpeg', cacheControl: '31536000', upsert: false
+      });
+      if (error) throw new Error('فشل رفع الصورة: ' + error.message);
+      const { data } = sb.storage.from('uploads').getPublicUrl(path);
+      if (!data?.publicUrl) throw new Error('لم يتم إنشاء رابط الصورة.');
+      return data.publicUrl;
+    }
+
+    function renderGalleryPreview(containerId, images, removeName) {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      container.innerHTML = images.length ? images.map((url, index) =>
+        '<div class="relative aspect-square rounded-xl overflow-hidden border border-gray-200 bg-gray-50">' +
+          '<img src="' + escapeHTML(url) + '" alt="صورة ' + (index + 1) + '" class="w-full h-full object-cover cursor-zoom-in" onclick="openImagePreview(\'' + escapeHTML(url) + '\')">' +
+          '<button type="button" onclick="' + removeName + '(' + index + ')" class="absolute top-1 left-1 w-7 h-7 rounded-full bg-black/70 text-white font-bold">×</button>' +
+        '</div>'
+      ).join('') : '<div class="text-xs text-gray-400 py-2">لم تُضف صور بعد</div>';
+    }
+
+    function getProductImages(images, legacyImage) {
+      const list = Array.isArray(images) ? images.filter(v => typeof v === 'string' && v.trim()) : [];
+      if (list.length) return list.slice(0, 10);
+      return legacyImage ? [legacyImage] : [];
+    }
+
+    function renderProductImageThumbs(type, id, images, legacyImage) {
+      const list = getProductImages(images, legacyImage);
+      if (!list.length) return '';
+      return '<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">' + list.map((url, index) =>
+        '<button type="button" onclick="openProductImageGallery(\'' + type + '\',\'' + id + '\',' + index + ')" class="relative block aspect-square rounded-xl overflow-hidden border border-gray-100 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">' +
+          '<img src="' + escapeHTML(url) + '" alt="صورة المنتج ' + (index + 1) + '" loading="lazy" class="w-full h-full object-cover">' +
+          (index === 0 && list.length > 1 ? '<span class="absolute bottom-1 right-1 rounded-md bg-black/65 text-white text-[10px] px-1.5 py-0.5">' + list.length + ' صور</span>' : '') +
+        '</button>'
+      ).join('') + '</div>';
+    }
+
+    function openImagePreview(url) {
+      if (!url) return;
+      showImageGallery([url], 0);
+    }
+
+    function openProductImageGallery(type, id, index) {
+      let record = null;
+      if (type === 'market') record = dailyMarketAds.find(item => String(item.id) === String(id));
+      if (type === 'deal') record = flashDeals.find(item => String(item.id) === String(id));
+      if (!record) return;
+      const images = type === 'market'
+        ? getProductImages(record.image_urls, record.image_data || record.image_url)
+        : getProductImages(record.image_urls, record.image_url);
+      showImageGallery(images, index);
+    }
+
+    function showImageGallery(images, startIndex) {
+      const list = (images || []).filter(Boolean);
+      if (!list.length) return;
+      let current = Math.max(0, Math.min(Number(startIndex) || 0, list.length - 1));
+      document.getElementById('tasairati-image-gallery')?.remove();
+      const modal = document.createElement('div');
+      modal.id = 'tasairati-image-gallery';
+      modal.style.cssText = 'position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:flex;align-items:center;justify-content:center;padding:16px;';
+      modal.innerHTML = '<button type="button" data-close class="absolute top-4 left-4 text-white text-4xl leading-none px-3" aria-label="إغلاق">×</button>' +
+        '<button type="button" data-prev class="absolute right-2 sm:right-6 text-white text-4xl px-3 py-5" aria-label="الصورة السابقة">‹</button>' +
+        '<div class="flex flex-col items-center justify-center w-full h-full gap-3"><img data-image alt="صورة المنتج بالحجم الكامل" style="max-width:94vw;max-height:84vh;width:auto;height:auto;object-fit:contain;border-radius:10px;"><div data-count class="text-white text-xs"></div></div>' +
+        '<button type="button" data-next class="absolute left-2 sm:left-6 text-white text-4xl px-3 py-5" aria-label="الصورة التالية">›</button>';
+      const image = modal.querySelector('[data-image]');
+      const count = modal.querySelector('[data-count]');
+      const render = () => { image.src = list[current]; count.textContent = (current + 1) + ' / ' + list.length; };
+      const close = () => { modal.remove(); document.removeEventListener('keydown', onKey); };
+      const onKey = e => {
+        if (e.key === 'Escape') close();
+        if (e.key === 'ArrowRight') { current = (current + 1) % list.length; render(); }
+        if (e.key === 'ArrowLeft') { current = (current - 1 + list.length) % list.length; render(); }
+      };
+      modal.addEventListener('click', e => { if (e.target === modal || e.target.closest('[data-close]')) close(); });
+      modal.querySelector('[data-prev]').addEventListener('click', () => { current = (current - 1 + list.length) % list.length; render(); });
+      modal.querySelector('[data-next]').addEventListener('click', () => { current = (current + 1) % list.length; render(); });
+      document.addEventListener('keydown', onKey);
+      document.body.appendChild(modal);
+      render();
+    }
+
+    function removeMarketAdImage(index) {
+      marketAdImages.splice(index, 1);
+      marketAdImageData = marketAdImages[0] || null;
+      renderGalleryPreview('market-ad-images-preview', marketAdImages, 'removeMarketAdImage');
+    }
+
+    function removeDealImage(index) {
+      dealImages.splice(index, 1);
+      dealImageUrl = dealImages[0] || null;
+      renderGalleryPreview('deal-images-preview', dealImages, 'removeDealImage');
+    }
+
+    async function handleGalleryImageSelection(event, type) {
+      const input = event?.target;
+      const files = Array.from(input?.files || []);
+      if (!files.length) return;
+      const current = type === 'market' ? marketAdImages : dealImages;
+      if (current.length + files.length > 10) {
+        showToast('يمكنك إضافة 10 صور كحد أقصى لكل إعلان.', true);
+        if (input) input.value = '';
+        return;
+      }
+      if (files.some(file => !file.type.startsWith('image/'))) {
+        showToast('اختر ملفات صور فقط.', true);
+        if (input) input.value = '';
+        return;
+      }
+      if (input) input.disabled = true;
+      showToast('⏳ جاري ضغط ورفع الصور...');
+      try {
+        const uploaded = [];
+        for (const file of files) uploaded.push(await compressAndUploadGalleryImage(file, type === 'market' ? 'market' : 'deals'));
+        if (type === 'market') {
+          marketAdImages = marketAdImages.concat(uploaded);
+          marketAdImageData = marketAdImages[0] || null;
+          renderGalleryPreview('market-ad-images-preview', marketAdImages, 'removeMarketAdImage');
+        } else {
+          dealImages = dealImages.concat(uploaded);
+          dealImageUrl = dealImages[0] || null;
+          renderGalleryPreview('deal-images-preview', dealImages, 'removeDealImage');
+        }
+        showToast('✅ تمت إضافة ' + uploaded.length + ' صورة بنجاح.');
+      } catch (error) {
+        showToast(error.message || 'تعذر رفع الصور.', true);
+      } finally {
+        if (input) { input.disabled = false; input.value = ''; }
+      }
+    }
+
+    function handleDealImageUpload(event) { return handleGalleryImageSelection(event, 'deal'); }
+    function handleMarketAdImageUpload(event) { return handleGalleryImageSelection(event, 'market'); }
 
     function syncNotificationButton(OneSignal) {
       const btn = document.getElementById('notification-enable-btn');
@@ -1687,12 +1851,10 @@
             </div>
 
             <div class="flex items-center gap-3 bg-gray-50 p-2.5 rounded-xl border border-gray-200">
-              <div id="market-ad-image-preview" class="w-16 h-16 bg-gray-100 rounded-xl flex items-center justify-center text-xs text-gray-400 overflow-hidden shrink-0">
-                ${marketAdImageData ? `<img src="${escapeHTML(marketAdImageData)}" class="w-full h-full object-cover">` : '📷 صورة'}
-              </div>
               <div class="flex-1">
-                <label class="block text-xs font-bold text-gray-700 mb-1">إرفاق صورة للغرض (تُضغط تلقائياً)</label>
-                <input type="file" accept="image/*" onchange="handleMarketAdImageUpload(event)" class="text-xs text-gray-500 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700">
+                <label class="block text-xs font-bold text-gray-700 mb-1">صور الغرض (حتى 10 صور، تُضغط تلقائياً)</label>
+                <input type="file" accept="image/*" multiple onchange="handleMarketAdImageUpload(event)" class="w-full text-xs text-gray-500 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700">
+                <div id="market-ad-images-preview" class="grid grid-cols-4 gap-2 mt-2">${marketAdImages.map((url,i)=>`<div class="relative aspect-square rounded-lg overflow-hidden"><img src="${escapeHTML(url)}" class="w-full h-full object-cover"><button type="button" onclick="removeMarketAdImage(${i})" class="absolute top-0 left-0 bg-black/70 text-white rounded-full px-2">×</button></div>`).join('')}</div>
               </div>
             </div>
 
@@ -1752,7 +1914,7 @@
                       </div>
                     </div>
 
-                    ${ad.image_data ? `<img src="${escapeHTML(ad.image_data)}" class="w-full h-44 object-cover rounded-xl border border-gray-100">` : ''}
+                    ${renderProductImageThumbs('market', ad.id, ad.image_urls, ad.image_data || ad.image_url)}
 
                     ${isMine ? `
                       <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
@@ -1801,7 +1963,8 @@
           price,
           wilaya,
           phone,
-          image_data: marketAdImageData,
+          image_data: marketAdImages[0] || marketAdImageData,
+          image_urls: marketAdImages,
           is_sold: false
         });
 
@@ -1811,6 +1974,7 @@
         }
 
         marketAdImageData = null;
+        marketAdImages = [];
         showToast('🛍️ تم نشر إعلانك في السوق اليومي بنجاح!');
         await loadAllData();
       } finally {
@@ -2828,12 +2992,10 @@
               <textarea id="deal-desc" rows="2" placeholder="تفاصيل العرض..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none"></textarea>
               
               <div class="flex items-center gap-3 bg-gray-50 p-2.5 rounded-xl border border-gray-200">
-                <div id="deal-image-preview" class="w-16 h-16 bg-gray-100 rounded-xl flex items-center justify-center text-xs text-gray-400 overflow-hidden">
-                  ${dealImageUrl ? `<img src="${escapeHTML(dealImageUrl)}" class="w-full h-full object-cover">` : 'صورة الغرض'}
-                </div>
                 <div class="flex-1">
-                  <label class="block text-xs font-bold text-gray-700 mb-1">صورة الغرض (اختياري)</label>
-                  <input type="file" accept="image/*" onchange="handleDealImageUpload(event)" class="text-xs text-gray-500 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700">
+                  <label class="block text-xs font-bold text-gray-700 mb-1">صور العرض (حتى 10 صور، اختياري)</label>
+                  <input type="file" accept="image/*" multiple onchange="handleDealImageUpload(event)" class="w-full text-xs text-gray-500 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700">
+                  <div id="deal-images-preview" class="grid grid-cols-4 gap-2 mt-2">${dealImages.map((url,i)=>`<div class="relative aspect-square rounded-lg overflow-hidden"><img src="${escapeHTML(url)}" class="w-full h-full object-cover"><button type="button" onclick="removeDealImage(${i})" class="absolute top-0 left-0 bg-black/70 text-white rounded-full px-2">×</button></div>`).join('')}</div>
                 </div>
               </div>
 
@@ -2946,7 +3108,7 @@
                   <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-orange-100 space-y-2.5">
                     <div class="flex justify-between items-start gap-2">
                       <div class="flex items-center gap-3">
-                        ${d.image_url ? `<img src="${escapeHTML(d.image_url)}" class="w-12 h-12 rounded-xl object-cover border">` : ''}
+                        ${renderProductImageThumbs('deal', d.id, d.image_urls, d.image_url)}
                         <div>
                           <h4 class="font-extrabold text-sm text-gray-900">${escapeHTML(d.title)}</h4>
                           ${d.description ? `<p class="text-[11px] text-gray-500">${escapeHTML(d.description)}</p>` : ''}
@@ -2997,7 +3159,7 @@
                         <span class="bg-orange-100 text-orange-800 text-[10px] font-extrabold px-2 py-1 rounded-full">⚡ عرض سريع</span>
                       </div>
 
-                      ${d.image_url ? `<img src="${escapeHTML(d.image_url)}" class="w-full h-40 object-cover rounded-xl border">` : ''}
+                      ${renderProductImageThumbs('deal', d.id, d.image_urls, d.image_url)}
 
                       <div>
                         <h3 class="font-extrabold text-sm text-gray-900 mt-1">${escapeHTML(d.title)}</h3>
@@ -3056,7 +3218,8 @@
           description,
           delivery_fee: deliveryFee,
           tiers: validTiers,
-          image_url: dealImageUrl,
+          image_url: dealImages[0] || dealImageUrl,
+          image_urls: dealImages,
           category: currentProfile.category || 'supermarket',
           wilaya: currentProfile.wilaya,
           duration_hours: hoursDuration,
@@ -3070,6 +3233,7 @@
 
         showToast('⚡ تم نشر العرض السريع بنجاح!');
         dealImageUrl = null;
+        dealImages = [];
         dealTiers = [{ label: '1 وحدة', price: '' }];
         await loadAllData();
         switchTab('deals');
@@ -3100,8 +3264,11 @@
 
       const imgCont = document.getElementById('modal-deal-image-container');
       const imgEl = document.getElementById('modal-deal-img');
-      if (dealObj.image_url) {
-        imgEl.src = dealObj.image_url;
+      const dealGalleryImages = getProductImages(dealObj.image_urls, dealObj.image_url);
+      if (dealGalleryImages.length) {
+        imgEl.src = dealGalleryImages[0];
+        imgEl.style.cursor = 'zoom-in';
+        imgEl.onclick = () => showImageGallery(dealGalleryImages, 0);
         imgCont.classList.remove('hidden');
       } else {
         imgCont.classList.add('hidden');
