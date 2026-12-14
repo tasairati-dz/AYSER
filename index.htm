@@ -1440,7 +1440,7 @@
           openRequests = allReqs.filter(r => r.status === 'open' && !(r.title || '').startsWith('[عرض سريع]') && !(r.title || '').startsWith('[بيع مباشر]'));
           
           historyRequests = allReqs.filter(r => {
-            const hasAcceptedOffer = (r.quote_offers || []).some(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
+            const hasAcceptedOffer = (r.quote_offers || []).some(o => o.merchant_id === currentProfile.id && ['accepted','selected'].includes(o.status));
             return hasAcceptedOffer && r.status !== 'delivered';
           });
 
@@ -2022,14 +2022,14 @@
             '<div class="col-span-2 bg-amber-50 rounded-2xl p-3 border border-amber-200"><div class="text-xs font-extrabold text-amber-900">⚠️ مبيعات لم تُسجل تكلفة شرائها</div><div class="text-sm font-extrabold text-amber-800 mt-1">' + unknownCostRevenue.toLocaleString() + ' دج</div><p class="text-[10px] text-amber-700 mt-1">لم أحتسبها ضمن صافي الربح حتى لا أعرض أرباحاً غير دقيقة.</p></div>' +
           '</div>') +
 
-        '<div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 flex justify-between items-center"><div><div class="text-xs font-extrabold text-amber-900">🚚 مبيعات قيد التوصيل (' + inTransitOrders.length + ' طلبات)</div><div class="text-[11px] text-amber-700 mt-0.5">تُضاف بعد تأكيد التسليم</div></div><div class="text-left"><div class="text-sm font-extrabold text-amber-900">' + transitRevenue.toLocaleString() + ' دج</div><div class="text-[10px] font-bold text-emerald-700">ربح متوقع: +' + transitProfit.toLocaleString() + ' دج</div></div></div>' +
+        '<div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 flex justify-between items-center"><div><div class="text-xs font-extrabold text-amber-900">🚚 مبيعات قيد التوصيل (' + inTransitOrders.length + ' طلبات)</div><div class="text-[11px] text-amber-700 mt-0.5">تُضاف بعد تأكيد التسليم</div></div><div class="text-left"><div class="text-sm font-extrabold text-amber-900">' + transitRevenue.toLocaleString() + ' دج</div>' + (!isLocked ? '<div class="text-[10px] font-bold text-emerald-700">ربح متوقع: +' + transitProfit.toLocaleString() + ' دج</div>' : '') + '</div></div>' +
 
-        (topProducts.length ? '<div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2"><h3 class="font-extrabold text-xs text-gray-800">🏆 أكثر السلع تحقيقاً للربح في الفترة:</h3>' +
+        (!isLocked && topProducts.length ? '<div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2"><h3 class="font-extrabold text-xs text-gray-800">🏆 أكثر السلع تحقيقاً للربح في الفترة:</h3>' +
           topProducts.map((p, idx) => '<div class="flex justify-between items-center bg-gray-50 px-3 py-2 rounded-xl text-xs"><div><span class="font-extrabold text-emerald-700">#' + (idx + 1) + '</span> <span class="font-bold text-gray-800">' + escapeHTML(p.name) + '</span> <span class="text-[11px] text-gray-400">(' + p.qty + ' وحدة)</span></div><span class="font-extrabold text-emerald-700">+' + p.profit.toLocaleString() + ' دج</span></div>').join('') +
         '</div>' : '') +
 
         '<div class="space-y-2.5"><div class="flex justify-between items-center px-1"><h3 class="font-extrabold text-sm text-gray-800">🧾 فواتير وعمليات البيع (' + dayDelivered.length + '):</h3>' +
-          '<button onclick="shareDailyClosingReport(&quot;' + escapeHTML(rangeLabel) + '&quot;,' + confirmedRevenue + ',' + confirmedProfit + ',' + dayDelivered.length + ')" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl text-[11px] font-bold">📤 مشاركة الملخص</button></div>' +
+          '<button onclick="shareDailyClosingReport(&quot;' + escapeHTML(rangeLabel) + '&quot;,' + confirmedRevenue + ',' + (isLocked ? 'null' : confirmedProfit) + ',' + dayDelivered.length + ')" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl text-[11px] font-bold">📤 مشاركة الملخص</button></div>' +
           (transactionRows || '<p class="text-xs text-gray-400 text-center py-6 bg-white rounded-2xl border border-gray-100">لا توجد عمليات بيع في هذه الفترة</p>') +
         '</div>' +
 
@@ -2039,7 +2039,8 @@
 
     function shareDailyClosingReport(dateStr, revenue, profit, count) {
       const shop = currentProfile.shop_name || currentProfile.full_name;
-      const text = `📊 *تقرير المبيعات — ${shop}*\n📅 الفترة: ${dateStr}\n🛒 عدد العمليات: ${count}\n💰 إجمالي المبيعات: ${Number(revenue).toLocaleString()} دج\n💵 صافي الربح المسجل: ${Number(profit).toLocaleString()} دج\n— عبر تطبيق تسعيرتي DZ`;
+      const profitLine = profit === null || profit === undefined ? '' : `\n💵 صافي الربح المسجل: ${Number(profit).toLocaleString()} دج`;
+      const text = `📊 *تقرير المبيعات — ${shop}*\n📅 الفترة: ${dateStr}\n🛒 عدد العمليات: ${count}\n💰 إجمالي المبيعات: ${Number(revenue).toLocaleString()} دج${profitLine}\n— عبر تطبيق تسعيرتي DZ`;
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 
