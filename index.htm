@@ -1947,7 +1947,7 @@
 
       if (!title) return showToast('يرجى كتابة عنوان الغرض المعروض للبيع', true);
       if (price <= 0) return showToast('يرجى إدخال سعر صحيح بالدينار الجزائري', true);
-      if (!isValidDzPhone(phone)) return showToast('يرجى إدخال رقم هاتف جزائري صحيح', true);
+      if (phone && !isValidDzPhone(phone)) return showToast('يرجى إدخال رقم هاتف جزائري صحيح', true);
 
       const btn = document.getElementById('publish-market-ad-btn');
       if (btn) btn.disabled = true;
