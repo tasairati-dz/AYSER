@@ -81,6 +81,33 @@ async function initChatSystem() {
     .subscribe();
 }
 
+async function openOrderChat(quoteRequestId, merchantId) {
+  if (!sb || !currentProfile) {
+    showToast('سجّل الدخول أولاً لبدء المحادثة.', true);
+    return;
+  }
+  const { data, error } = await sb.rpc('get_or_create_chat_conversation', {
+    p_quote_request_id: quoteRequestId,
+    p_merchant_id: merchantId
+  });
+  if (error) {
+    showToast('تعذر فتح المحادثة: ' + error.message, true);
+    return;
+  }
+  const conversationId = typeof data === 'string' ? data : (data?.id || data?.conversation_id);
+  if (!conversationId) {
+    showToast('لم يتم إنشاء المحادثة. حاول مرة أخرى.', true);
+    return;
+  }
+  chatActiveConversationId = String(conversationId);
+  localStorage.setItem('tasairati_chat_conversation', chatActiveConversationId);
+  const url = new URL(window.location.href);
+  url.searchParams.set('tab', 'chat');
+  url.searchParams.set('conversation_id', chatActiveConversationId);
+  window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+  switchTab('chat');
+}
+
 async function renderChatView(main) {
   main.innerHTML = '<div id="chat-root" class="space-y-3"><div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-500">جاري تحميل المحادثات...</div></div>';
   await loadChatConversations();
