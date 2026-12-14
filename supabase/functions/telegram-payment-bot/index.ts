@@ -41,7 +41,7 @@ const esc = (val: unknown) =>
                                                                                                                                                   `🔔 <b>طلب ترقية إلى باقة PRO - تسعيرتي DZ</b>\n\n` +
                                                                                                                                                           `🏪 <b>المتجر:</b> ${esc(record.merchant_name || "غير محدد")}\n` +
                                                                                                                                                                   `📞 <b>الهاتف:</b> <code>${esc(record.phone || "-")}</code>\n` +
-                                                                                                                                                `💰 <b>المبلغ المطلوب:</b> 1,000 دج أو 4 USDT (30 يومًا)\n\n` +
+                                                                                                                                                `💰 <b>المبلغ المطلوب:</b> ${esc(record.payment_amount || (record.payment_currency === "USDT" ? 4 : 1000))} ${esc(record.payment_currency || "DZD")} (${esc(record.duration_days || 30)} يومًا)\n\n` +
                                                                                                                                                         `تحقق من وصول المبلغ ثم اضغط للتفعيل:`;
                                                                                                                                                         
                                                                                                                        const replyMarkup = {
