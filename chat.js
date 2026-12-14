@@ -198,6 +198,10 @@ function renderChatThreadShell(root, conversation) {
 async function openChatConversation(id) {
   chatActiveConversationId = id;
   localStorage.setItem('tasairati_chat_conversation', id);
+  const url = new URL(window.location.href);
+  url.searchParams.set('tab', 'chat');
+  url.searchParams.set('conversation_id', id);
+  window.history.replaceState({}, '', url);
   renderChatScreenFromCache();
   await loadChatThread(id);
 }
@@ -364,25 +368,6 @@ async function toggleChatRecording() {
   } catch (error) {
     showToast('لم نتمكن من تشغيل الميكروفون. تحقق من إذن المتصفح.', true);
   }
-}
-
-async function openOrderChat(requestId, merchantId) {
-  if (!sb || !currentProfile) return;
-  const { data, error } = await sb.rpc('open_order_conversation', {
-    p_request_id: requestId,
-    p_merchant_id: merchantId
-  });
-  if (error) {
-    showToast('تعذر فتح المحادثة: ' + error.message, true);
-    return;
-  }
-  chatActiveConversationId = data;
-  localStorage.setItem('tasairati_chat_conversation', data);
-  switchTab('chat');
-  const url = new URL(window.location.href);
-  url.searchParams.set('tab','chat');
-  url.searchParams.set('conversation_id',data);
-  window.history.replaceState({}, '', url);
 }
 
 async function renderChatFromNotification(conversationId) {
