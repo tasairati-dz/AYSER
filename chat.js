@@ -1,0 +1,394 @@
+/* Tasairati DZ secure chat client. Loaded after the main application script. */
+let chatActiveConversationId = null;
+let chatConversationsCache = [];
+let chatLatestMessages = {};
+let chatRealtimeChannel = null;
+let chatRecorder = null;
+let chatRecordingStream = null;
+let chatRecordingChunks = [];
+
+function setupChatNavItem() {
+  const nav = document.getElementById('bottom-nav');
+  if (!nav || document.getElementById('nav-chat')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.id = 'nav-chat';
+  btn.className = 'flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[9px] leading-tight';
+  btn.innerHTML = '<span class="text-base mb-0.5">💬</span><span class="truncate">الدردشة</span>';
+  btn.addEventListener('click', () => switchTab('chat'));
+  nav.appendChild(btn);
+}
+
+function chatPeer(conversation) {
+  const isCustomer = String(conversation.customer_id) === String(currentProfile.id);
+  return {
+    name: isCustomer ? conversation.merchant_name : conversation.customer_name,
+    avatar: isCustomer ? conversation.merchant_avatar_url : conversation.customer_avatar_url,
+    id: isCustomer ? conversation.merchant_id : conversation.customer_id
+  };
+}
+
+function chatAvatar(name, url, size = 'w-11 h-11') {
+  return url
+    ? '<img src="' + escapeHTML(url) + '" alt="" class="' + size + ' rounded-full object-cover border border-gray-200">'
+    : '<div class="' + size + ' rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-extrabold">' +
+      escapeHTML((name || '؟').trim().charAt(0) || '؟') + '</div>';
+}
+
+function chatTime(value) {
+  try {
+    return new Date(value).toLocaleTimeString('ar-DZ', { hour: '2-digit', minute: '2-digit' });
+  } catch (_) { return ''; }
+}
+
+function chatPreview(message) {
+  if (!message) return 'ابدأ المحادثة';
+  if (message.message_type === 'image') return '📷 صورة';
+  if (message.message_type === 'video') return '🎬 فيديو';
+  if (message.message_type === 'audio') return '🎤 رسالة صوتية';
+  return message.content || '';
+}
+
+async function initChatSystem() {
+  if (!sb || !currentProfile) return;
+  const params = new URLSearchParams(window.location.search);
+  const fromUrl = params.get('conversation_id');
+  const saved = localStorage.getItem('tasairati_chat_conversation');
+  chatActiveConversationId = fromUrl || saved || chatActiveConversationId;
+
+  if (chatRealtimeChannel) {
+    try { await sb.removeChannel(chatRealtimeChannel); } catch (_) {}
+    chatRealtimeChannel = null;
+  }
+
+  chatRealtimeChannel = sb.channel('tasairati-chat-' + currentProfile.id)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'chat_messages' }, payload => {
+      const message = payload.new;
+      if (!message) return;
+      if (String(message.sender_id) !== String(currentProfile.id)) {
+        const active = String(chatActiveConversationId || '') === String(message.conversation_id);
+        if (active) {
+          loadChatThread(message.conversation_id);
+        } else {
+          showToast('💬 وصلتك رسالة جديدة');
+          if (currentTab === 'chat') loadChatConversations();
+        }
+      } else if (String(chatActiveConversationId || '') === String(message.conversation_id)) {
+        loadChatThread(message.conversation_id);
+      }
+      loadChatConversations();
+    })
+    .subscribe();
+}
+
+async function openOrderChat(quoteRequestId, merchantId) {
+  if (!sb || !currentProfile) {
+    showToast('سجّل الدخول أولاً لبدء المحادثة.', true);
+    return;
+  }
+  const { data, error } = await sb.rpc('get_or_create_chat_conversation', {
+    p_quote_request_id: quoteRequestId,
+    p_merchant_id: merchantId
+  });
+  if (error) {
+    showToast('تعذر فتح المحادثة: ' + error.message, true);
+    return;
+  }
+  const conversationId = typeof data === 'string' ? data : (data?.id || data?.conversation_id);
+  if (!conversationId) {
+    showToast('لم يتم إنشاء المحادثة. حاول مرة أخرى.', true);
+    return;
+  }
+  chatActiveConversationId = String(conversationId);
+  localStorage.setItem('tasairati_chat_conversation', chatActiveConversationId);
+  const url = new URL(window.location.href);
+  url.searchParams.set('tab', 'chat');
+  url.searchParams.set('conversation_id', chatActiveConversationId);
+  window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+  switchTab('chat');
+}
+
+async function renderChatView(main) {
+  main.innerHTML = '<div id="chat-root" class="space-y-3"><div class="bg-white rounded-2xl p-6 text-center text-sm text-gray-500">جاري تحميل المحادثات...</div></div>';
+  await loadChatConversations();
+}
+
+async function loadChatConversations() {
+  if (!sb || !currentProfile) return;
+  const { data, error } = await sb.from('chat_conversations')
+    .select('*')
+    .order('last_message_at', { ascending: false })
+    .limit(100);
+
+  if (error) {
+    const root = document.getElementById('chat-root');
+    if (root) root.innerHTML = '<div class="bg-white rounded-2xl p-5 text-center text-sm text-red-600">تعذر تحميل المحادثات. ' + escapeHTML(error.message) + '</div>';
+    return;
+  }
+
+  chatConversationsCache = data || [];
+  chatLatestMessages = {};
+  const ids = chatConversationsCache.map(c => c.id);
+  if (ids.length) {
+    const { data: latest } = await sb.from('chat_messages')
+      .select('id,conversation_id,sender_id,content,message_type,created_at,read_at')
+      .in('conversation_id', ids)
+      .order('created_at', { ascending: false })
+      .limit(300);
+    (latest || []).forEach(m => {
+      if (!chatLatestMessages[m.conversation_id]) chatLatestMessages[m.conversation_id] = m;
+    });
+  }
+
+  const root = document.getElementById('chat-root');
+  if (!root) return;
+
+  const requestedId = new URLSearchParams(window.location.search).get('conversation_id');
+  if (requestedId && chatConversationsCache.some(c => String(c.id) === String(requestedId))) {
+    chatActiveConversationId = requestedId;
+    localStorage.setItem('tasairati_chat_conversation', requestedId);
+  }
+
+  const active = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
+  if (active) {
+    renderChatThreadShell(root, active);
+    await loadChatThread(active.id);
+    return;
+  }
+
+  chatActiveConversationId = null;
+  root.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">' +
+    '<div class="p-4 border-b border-gray-100"><h2 class="font-extrabold text-base text-gray-900">💬 الرسائل والمحادثات</h2><p class="text-xs text-gray-500 mt-1">تواصل آمن بين الزبون والتاجر بخصوص الطلبات والعروض.</p></div>' +
+    (chatConversationsCache.length ? '<div class="divide-y divide-gray-100">' + chatConversationsCache.map(c => {
+      const peer = chatPeer(c);
+      const last = chatLatestMessages[c.id];
+      const unread = last && String(last.sender_id) !== String(currentProfile.id) && !last.read_at;
+      return '<button type="button" onclick="openChatConversation(\'' + c.id + '\')" class="w-full flex items-center gap-3 p-3 text-right hover:bg-gray-50">' +
+        chatAvatar(peer.name, peer.avatar) +
+        '<span class="min-w-0 flex-1"><span class="flex items-center justify-between gap-2"><b class="text-sm text-gray-900 truncate">' + escapeHTML(peer.name) + '</b><small class="text-[10px] text-gray-400">' + chatTime(last?.created_at || c.last_message_at) + '</small></span>' +
+        '<span class="block text-xs text-gray-500 truncate mt-1">' + escapeHTML(chatPreview(last)) + '</span>' +
+        '<span class="block text-[10px] text-emerald-700 mt-1">طلب مرتبط بالمحادثة</span></span>' +
+        (unread ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>' : '') +
+      '</button>';
+    }).join('') + '</div>' : '<div class="p-8 text-center"><div class="text-4xl mb-2">💬</div><b class="block text-sm text-gray-700">لا توجد محادثات بعد</b><p class="text-xs text-gray-500 mt-2">يمكنك بدء محادثة من بطاقة عرض السعر أو الطلب المرتبط بها.</p></div>') +
+  '</div>';
+}
+
+function renderChatThreadShell(root, conversation) {
+  const peer = chatPeer(conversation);
+  root.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col" style="height:min(72vh,760px)">' +
+    '<div class="p-3 border-b border-gray-100 flex items-center gap-2 bg-white">' +
+      '<button type="button" onclick="backToChatList()" class="p-2 rounded-lg bg-gray-100 text-gray-700" aria-label="رجوع">‹</button>' +
+      chatAvatar(peer.name, peer.avatar, 'w-10 h-10') +
+      '<div class="min-w-0 flex-1"><b class="block text-sm text-gray-900 truncate">' + escapeHTML(peer.name) + '</b><span class="text-[10px] text-gray-500">محادثة مرتبطة بطلب في تسعيرتي DZ</span></div>' +
+    '</div>' +
+    '<div id="chat-messages-list" class="flex-1 overflow-y-auto p-3 space-y-2 bg-gray-50"><div class="text-center text-xs text-gray-400 py-6">جاري تحميل الرسائل...</div></div>' +
+    '<div class="border-t border-gray-100 p-2 bg-white space-y-2">' +
+      '<div class="flex items-end gap-2">' +
+        '<label class="shrink-0 bg-gray-100 text-gray-700 rounded-xl px-3 py-2.5 text-lg cursor-pointer" title="إرسال صورة أو فيديو">＋<input id="chat-file-input" type="file" accept="image/*,video/*" class="hidden" onchange="sendChatAttachment(event)"></label>' +
+        '<button id="chat-record-btn" type="button" onclick="toggleChatRecording()" class="shrink-0 bg-rose-50 text-rose-700 rounded-xl px-3 py-2.5 text-lg" title="تسجيل رسالة صوتية">🎙️</button>' +
+        '<form class="flex-1 flex items-end gap-2" onsubmit="sendChatText(event)">' +
+          '<textarea id="chat-text-input" rows="1" maxlength="4000" placeholder="اكتب رسالة..." class="flex-1 resize-none rounded-xl border border-gray-200 px-3 py-2 text-sm outline-none focus:border-emerald-500"></textarea>' +
+          '<button type="submit" class="bg-emerald-600 text-white rounded-xl px-4 py-2.5 text-sm font-extrabold">إرسال</button>' +
+        '</form>' +
+      '</div><div id="chat-recording-status" class="hidden text-[11px] text-rose-600 font-bold text-center">● جاري تسجيل الرسالة الصوتية… اضغط الميكروفون للإيقاف والإرسال</div>' +
+    '</div></div>';
+}
+
+async function openChatConversation(id) {
+  chatActiveConversationId = id;
+  localStorage.setItem('tasairati_chat_conversation', id);
+  renderChatScreenFromCache();
+  await loadChatThread(id);
+}
+
+function renderChatScreenFromCache() {
+  const root = document.getElementById('chat-root');
+  const conversation = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
+  if (root && conversation) renderChatThreadShell(root, conversation);
+}
+
+function backToChatList() {
+  chatActiveConversationId = null;
+  localStorage.removeItem('tasairati_chat_conversation');
+  const url = new URL(window.location.href);
+  url.searchParams.delete('conversation_id');
+  url.searchParams.set('tab','chat');
+  window.history.replaceState({}, '', url);
+  loadChatConversations();
+}
+
+async function loadChatThread(conversationId) {
+  if (!sb || !currentProfile || String(conversationId) !== String(chatActiveConversationId)) return;
+  const list = document.getElementById('chat-messages-list');
+  if (!list) return;
+
+  const { data, error } = await sb.from('chat_messages')
+    .select('*')
+    .eq('conversation_id', conversationId)
+    .order('created_at', { ascending: true })
+    .limit(150);
+
+  if (error) {
+    list.innerHTML = '<div class="text-center text-xs text-red-600 py-5">تعذر تحميل الرسائل: ' + escapeHTML(error.message) + '</div>';
+    return;
+  }
+
+  const messages = data || [];
+  const mediaPaths = messages.filter(m => m.media_path).map(m => m.media_path);
+  const signed = {};
+  for (const path of mediaPaths) {
+    const { data: urlData } = await sb.storage.from('chat-media').createSignedUrl(path, 3600);
+    if (urlData?.signedUrl) signed[path] = urlData.signedUrl;
+  }
+
+  list.innerHTML = messages.length ? messages.map(m => {
+    const mine = String(m.sender_id) === String(currentProfile.id);
+    let body = '';
+    if (m.message_type === 'image' && signed[m.media_path]) {
+      body = '<img src="' + escapeHTML(signed[m.media_path]) + '" class="max-w-full max-h-64 rounded-xl object-contain" alt="صورة مرسلة">';
+    } else if (m.message_type === 'video' && signed[m.media_path]) {
+      body = '<video src="' + escapeHTML(signed[m.media_path]) + '" controls playsinline class="max-w-full rounded-xl max-h-64"></video>';
+    } else if (m.message_type === 'audio' && signed[m.media_path]) {
+      body = '<audio src="' + escapeHTML(signed[m.media_path]) + '" controls class="max-w-full"></audio>';
+    } else {
+      body = '<div class="text-sm whitespace-pre-wrap break-words">' + escapeHTML(m.content || '') + '</div>';
+    }
+    return '<div class="flex ' + (mine ? 'justify-start' : 'justify-end') + '">' +
+      '<div class="max-w-[84%] rounded-2xl px-3 py-2 shadow-sm ' + (mine ? 'bg-emerald-100 text-emerald-950 rounded-tr-sm' : 'bg-white text-gray-800 border border-gray-100 rounded-tl-sm') + '">' +
+        body +
+        '<div class="text-[9px] opacity-60 text-left mt-1">' + chatTime(m.created_at) + (mine ? (m.read_at ? ' ✓✓' : ' ✓') : '') + '</div>' +
+      '</div></div>';
+  }).join('') : '<div class="text-center text-xs text-gray-400 py-10">هذه بداية المحادثة. أرسل أول رسالة الآن.</div>';
+
+  list.scrollTop = list.scrollHeight;
+  await sb.rpc('mark_chat_messages_read', { p_conversation_id: conversationId });
+}
+
+async function sendChatText(event) {
+  if (event) event.preventDefault();
+  const input = document.getElementById('chat-text-input');
+  const content = (input?.value || '').trim();
+  if (!content || !chatActiveConversationId) return;
+  input.value = '';
+  const { error } = await sb.from('chat_messages').insert({
+    conversation_id: chatActiveConversationId,
+    sender_id: currentProfile.id,
+    message_type: 'text',
+    content
+  });
+  if (error) {
+    input.value = content;
+    showToast('تعذر إرسال الرسالة: ' + error.message, true);
+    return;
+  }
+  await loadChatThread(chatActiveConversationId);
+  await loadChatConversations();
+}
+
+async function sendChatAttachment(event) {
+  const file = event?.target?.files?.[0];
+  if (!file || !chatActiveConversationId) return;
+  const type = file.type.startsWith('image/') ? 'image' : (file.type.startsWith('video/') ? 'video' : '');
+  if (!type) {
+    showToast('اختر صورة أو فيديو فقط. للتسجيل الصوتي استخدم زر الميكروفون.', true);
+    event.target.value = '';
+    return;
+  }
+  await uploadAndSendChatMedia(file, type);
+  event.target.value = '';
+}
+
+async function uploadAndSendChatMedia(file, messageType) {
+  const max = messageType === 'video' ? 50 * 1024 * 1024 : 12 * 1024 * 1024;
+  if (file.size > max) return showToast(messageType === 'video' ? 'حجم الفيديو يتجاوز 50 ميغابايت' : 'حجم الصورة يتجاوز 12 ميغابايت', true);
+  const ext = (file.name?.split('.').pop() || (messageType === 'audio' ? 'webm' : messageType === 'video' ? 'mp4' : 'jpg')).replace(/[^a-zA-Z0-9]/g,'').slice(0,8) || 'bin';
+  const path = chatActiveConversationId + '/' + currentProfile.id + '/' + Date.now() + '_' + Math.random().toString(36).slice(2,9) + '.' + ext;
+  showToast('⏳ جاري رفع الوسائط...');
+  const { error: uploadError } = await sb.storage.from('chat-media').upload(path, file, {
+    contentType: file.type || (messageType === 'audio' ? 'audio/webm' : 'application/octet-stream'),
+    cacheControl: '3600',
+    upsert: false
+  });
+  if (uploadError) return showToast('تعذر رفع الملف: ' + uploadError.message, true);
+
+  const { error } = await sb.from('chat_messages').insert({
+    conversation_id: chatActiveConversationId,
+    sender_id: currentProfile.id,
+    message_type: messageType,
+    content: null,
+    media_path: path,
+    mime_type: file.type || null,
+    file_size: file.size || null
+  });
+  if (error) {
+    await sb.storage.from('chat-media').remove([path]);
+    return showToast('تعذر إرسال الوسائط: ' + error.message, true);
+  }
+  await loadChatThread(chatActiveConversationId);
+  await loadChatConversations();
+}
+
+async function toggleChatRecording() {
+  if (chatRecorder && chatRecorder.state === 'recording') {
+    chatRecorder.stop();
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+    return showToast('التسجيل الصوتي غير مدعوم في هذا المتصفح', true);
+  }
+  try {
+    chatRecordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const mime = ['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(t => MediaRecorder.isTypeSupported?.(t)) || '';
+    chatRecorder = new MediaRecorder(chatRecordingStream, mime ? { mimeType: mime } : undefined);
+    chatRecordingChunks = [];
+    chatRecorder.ondataavailable = e => { if (e.data && e.data.size) chatRecordingChunks.push(e.data); };
+    chatRecorder.onstop = async () => {
+      const blob = new Blob(chatRecordingChunks, { type: chatRecorder.mimeType || 'audio/webm' });
+      chatRecordingStream?.getTracks().forEach(t => t.stop());
+      chatRecordingStream = null;
+      chatRecorder = null;
+      document.getElementById('chat-recording-status')?.classList.add('hidden');
+      const btn = document.getElementById('chat-record-btn');
+      if (btn) btn.textContent = '🎙️';
+      if (blob.size) {
+        const ext = blob.type.includes('mp4') ? 'm4a' : 'webm';
+        const file = new File([blob], 'voice-message.' + ext, { type: blob.type });
+        await uploadAndSendChatMedia(file, 'audio');
+      }
+    };
+    chatRecorder.start();
+    document.getElementById('chat-recording-status')?.classList.remove('hidden');
+    const btn = document.getElementById('chat-record-btn');
+    if (btn) btn.textContent = '⏹️';
+  } catch (error) {
+    showToast('لم نتمكن من تشغيل الميكروفون. تحقق من إذن المتصفح.', true);
+  }
+}
+
+async function openOrderChat(requestId, merchantId) {
+  if (!sb || !currentProfile) return;
+  const { data, error } = await sb.rpc('open_order_conversation', {
+    p_request_id: requestId,
+    p_merchant_id: merchantId
+  });
+  if (error) {
+    showToast('تعذر فتح المحادثة: ' + error.message, true);
+    return;
+  }
+  chatActiveConversationId = data;
+  localStorage.setItem('tasairati_chat_conversation', data);
+  switchTab('chat');
+  const url = new URL(window.location.href);
+  url.searchParams.set('tab','chat');
+  url.searchParams.set('conversation_id',data);
+  window.history.replaceState({}, '', url);
+}
+
+async function renderChatFromNotification(conversationId) {
+  if (conversationId) {
+    chatActiveConversationId = conversationId;
+    localStorage.setItem('tasairati_chat_conversation', conversationId);
+  }
+  switchTab('chat');
+}

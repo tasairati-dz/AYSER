@@ -184,11 +184,6 @@
         <button type="button" onclick="requestUserGPSLocation(false)" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold">تحديد الموقع</button>
       </div>
 
-      <div>
-        <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف للتواصل</label>
-        <input type="tel" id="deal-order-phone" dir="ltr" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs text-right outline-none" placeholder="0550...">
-      </div>
-
       <button id="submit-deal-btn" onclick="submitDealOrder()" class="w-full bg-orange-600 text-white font-bold py-3 rounded-xl text-xs shadow">
         إرسال الطلب للتاجر فوراً 🚀
       </button>
@@ -215,6 +210,13 @@
       <button id="tab-signup" onclick="switchAuthMode('signup')" class="py-2 rounded-lg text-sm font-bold text-gray-500">حساب جديد</button>
     </div>
 
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button type="button" id="auth-method-phone" onclick="switchAuthMethod('phone')" class="py-2 rounded-xl text-xs font-extrabold bg-white text-emerald-700 border border-emerald-300">دخول برقم الهاتف</button>
+      <button type="button" id="auth-method-email" onclick="switchAuthMethod('email')" class="py-2 rounded-xl text-xs font-extrabold bg-gray-50 text-gray-500 border border-gray-200">البريد الإلكتروني</button>
+    </div>
+    <div id="phone-signup-otp-note" class="hidden text-[11px] leading-5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 mb-3">
+      تسجيل حساب جديد برقم الهاتف سيُفعّل بعد ربط مزود رموز OTP. يمكنك حالياً إنشاء حساب بالبريد، أو استخدام رقم الهاتف للدخول إلى حسابك القديم.
+    </div>
     <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-3.5">
       <div id="signup-fields" class="hidden space-y-3.5">
         <div>
@@ -251,6 +253,11 @@
           <label class="block text-xs font-bold text-gray-700 mb-1">الاسم الكامل</label>
           <input type="text" id="reg-name" placeholder="مثال: محمد بن علي" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
         </div>
+        <div id="signup-optional-phone" class="hidden">
+          <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف (اختياري)</label>
+          <input type="tel" id="reg-phone-optional" placeholder="0550123456" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-right outline-none">
+          <p class="text-[10px] text-gray-500 mt-1">لن يظهر رقمك لأي مستخدم قبل تأكيده وموافقتك على مشاركته.</p>
+        </div>
 
         <div id="merchant-only" class="hidden space-y-3.5 bg-amber-50/70 p-3 rounded-xl border border-amber-100">
           <div>
@@ -276,9 +283,13 @@
         </div>
       </div>
 
-      <div>
+      <div id="auth-phone-group">
         <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف الجزائري</label>
         <input type="tel" id="auth-phone" required placeholder="0550123456" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-right outline-none">
+      </div>
+      <div id="auth-email-group" class="hidden">
+        <label class="block text-xs font-bold text-gray-700 mb-1">البريد الإلكتروني</label>
+        <input type="email" id="auth-email" placeholder="name@example.com" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
       </div>
 
       <div>
@@ -315,7 +326,7 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button onclick="requestNotificationPermission()" class="bg-white/15 p-2 rounded-xl text-xs font-bold" title="تفعيل الإشعارات">🔔</button>
+        <button id="notification-enable-btn" onclick="requestNotificationPermission()" class="bg-white/15 p-2 rounded-xl text-xs font-bold" title="اضغط لتفعيل الإشعارات">🔔</button>
         <button onclick="requestUserGPSLocation(false)" class="bg-white/15 p-2 rounded-xl text-xs font-bold" title="تحديث موقعي">📍</button>
         <button onclick="loadAllData()" class="bg-white/15 p-2 rounded-xl text-xs font-bold">🔄</button>
       </div>
@@ -364,6 +375,8 @@
     let currentUser = null;
     let currentProfile = null;
     let authMode = 'login';
+    let authMethod = 'phone';
+    let pushNotificationsEnabled = false;
     let currentTab = 'home';
     let selectedCategory = 'supermarket';
     let categorySearchQuery = '';
@@ -379,6 +392,8 @@
     let flashDeals = [];
     let historyRequests = [];
     let merchantDeliveredRequests = [];
+    let merchantTransactions = [];
+    let merchantSubscriptionRequests = [];
     let allMerchants = [];
     let merchantInventory = [];
     let wilayaCatalogSuggestions = [];
@@ -393,7 +408,8 @@
     let activeDealForModal = null;
 
     // متغيرات الأرباح والفواتير
-    let selectedProfitDate = new Date().toISOString().split('T')[0];
+    let selectedProfitDate = getLocalDateKey(new Date().toISOString());
+    let selectedProfitPeriod = 'day';
     let profitUnlocked = false;
     let activeInvoiceData = null;
     let invoicePrintFormat = 'a4';
@@ -795,6 +811,31 @@
       reader.readAsDataURL(file);
     }
 
+    function syncNotificationButton(OneSignal) {
+      const btn = document.getElementById('notification-enable-btn');
+      const enabled = Boolean(OneSignal?.User?.PushSubscription?.optedIn);
+      const changed = pushNotificationsEnabled !== enabled;
+      pushNotificationsEnabled = enabled;
+      if (btn) {
+        btn.textContent = enabled ? '🔔✓' : '🔔';
+        btn.title = enabled ? 'الإشعارات مفعلة على هذا الجهاز' : 'اضغط لتفعيل الإشعارات على هذا الجهاز';
+        btn.classList.toggle('bg-emerald-400', enabled);
+        btn.classList.toggle('text-emerald-950', enabled);
+      }
+      if (changed && currentProfile && currentTab === 'home') renderCurrentTab();
+    }
+
+    function renderPushActivationBanner() {
+      if (pushNotificationsEnabled) return '';
+      const denied = 'Notification' in window && Notification.permission === 'denied';
+      const message = denied
+        ? 'الإشعارات محظورة من إعدادات المتصفح. افتح إعدادات الموقع في Chrome واسمح بالإشعارات.'
+        : 'فعّل الإشعارات لتصلك الطلبات الجديدة والرسائل وعروض الأسعار فوراً، حتى عندما لا يكون التطبيق مفتوحاً.';
+      return '<div class="bg-blue-50 border border-blue-200 rounded-2xl p-3 flex items-center gap-3">' +
+        '<div class="text-2xl">🔔</div><div class="flex-1"><div class="text-xs font-extrabold text-blue-900">لا تفوّت أي طلب أو رسالة</div><p class="text-[10px] text-blue-700 mt-1">' + message + '</p></div>' +
+        '<button onclick="requestNotificationPermission()" class="bg-blue-600 text-white px-3 py-2 rounded-xl text-[10px] font-extrabold shrink-0">تفعيل</button></div>';
+    }
+
     async function requestNotificationPermission() {
       if (!("Notification" in window)) return showToast('متصفحك لا يدعم الإشعارات الفورية', true);
       if (!window.OneSignalDeferred) return showToast('خدمة الإشعارات لم تكتمل جاهزيتها، أعد المحاولة بعد لحظات', true);
@@ -802,9 +843,14 @@
       window.OneSignalDeferred.push(async function(OneSignal) {
         try {
           await OneSignal.Notifications.requestPermission();
-          if (OneSignal.Notifications.permission) {
+          if (OneSignal.Notifications.permission === true || Notification.permission === 'granted') {
             await OneSignal.User.PushSubscription.optIn();
-            showToast('✅ تم طلب تفعيل إشعارات تسعيرتي عبر OneSignal');
+            syncNotificationButton(OneSignal);
+            if (OneSignal.User.PushSubscription.optedIn) {
+              showToast('✅ تم تفعيل اشتراك الإشعارات لهذا الحساب');
+            } else {
+              showToast('تم السماح بالإشعارات، لكن الاشتراك لم يكتمل. أعد المحاولة بعد تحديث الصفحة.', true);
+            }
           } else {
             showToast('لم يتم السماح بالإشعارات. يمكنك تفعيلها من إعدادات المتصفح', true);
           }
@@ -894,10 +940,10 @@
           </div>
         ` : ''}
 
-        <div class="grid grid-cols-2 gap-2 mt-3">
-          <a href="tel:${escapeHTML(userData.phone || '')}" class="bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال</a>
+        ${userData.phone ? `<div class="grid grid-cols-2 gap-2 mt-3">
+          <a href="tel:${escapeHTML(userData.phone)}" class="bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال</a>
           <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-xs font-bold text-center">💬 واتساب</a>
-        </div>
+        </div>` : `<div class="mt-3 bg-blue-50 text-blue-700 text-xs rounded-xl p-3 text-center">رقم الهاتف غير مشارك. يمكنك التواصل عبر الدردشة داخل التطبيق.</div>`}
 
         ${canReview ? `
           <div class="mt-4 pt-3 border-t border-gray-100 text-right space-y-2">
@@ -963,7 +1009,10 @@
 
       if (window.OneSignalDeferred && profile?.id) {
         window.OneSignalDeferred.push(async function(OneSignal) {
-          try { await OneSignal.login(String(profile.id)); } catch (e) {}
+          try {
+            await OneSignal.login(String(profile.id));
+            syncNotificationButton(OneSignal);
+          } catch (e) {}
         });
       }
 
@@ -982,7 +1031,13 @@
 
       if (resetTab) {
         setupNav();
-        currentTab = 'home';
+        const allowedTabs = currentProfile.role === 'merchant'
+          ? ['home','inventory','profits','deals','market','history','profile','chat']
+          : ['home','deals','market','merchants','orders','profile','chat'];
+        const params = new URLSearchParams(window.location.search);
+        const requestedTab = params.get('tab');
+        const savedTab = localStorage.getItem('tasairati_current_tab');
+        currentTab = allowedTabs.includes(requestedTab) ? requestedTab : (allowedTabs.includes(savedTab) ? savedTab : 'home');
         renderCurrentTab();
       }
     }
@@ -1031,14 +1086,29 @@
     function switchAuthMode(mode) {
       authMode = mode;
       const isSignup = mode === 'signup';
+      if (isSignup && authMethod === 'phone') switchAuthMethod('email');
       document.getElementById('signup-fields').classList.toggle('hidden', !isSignup);
-      document.getElementById('tab-login').className = `py-2 rounded-lg text-sm font-bold ${!isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500'}`;
-      document.getElementById('tab-signup').className = `py-2 rounded-lg text-sm font-bold ${isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500'}`;
-      document.getElementById('auth-submit-btn').textContent = isSignup ? 'إنشاء الحساب والدخول' : 'دخول إلى التطبيق';
+      document.getElementById('tab-login').className = 'py-2 rounded-lg text-sm font-bold ' + (!isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500');
+      document.getElementById('tab-signup').className = 'py-2 rounded-lg text-sm font-bold ' + (isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500');
+      document.getElementById('auth-submit-btn').textContent = isSignup ? 'إنشاء الحساب' : 'دخول إلى التطبيق';
+      switchAuthMethod(authMethod);
       if (isSignup) {
         populateWilayas();
         populateCategorySelects();
       }
+    }
+
+    function switchAuthMethod(method) {
+      authMethod = method === 'email' ? 'email' : 'phone';
+      const useEmail = authMethod === 'email';
+      document.getElementById('auth-phone-group').classList.toggle('hidden', useEmail);
+      document.getElementById('auth-email-group').classList.toggle('hidden', !useEmail);
+      document.getElementById('auth-phone').required = !useEmail;
+      document.getElementById('auth-email').required = useEmail;
+      document.getElementById('signup-optional-phone').classList.toggle('hidden', !(useEmail && authMode === 'signup'));
+      document.getElementById('phone-signup-otp-note').classList.toggle('hidden', !(authMode === 'signup' && !useEmail));
+      document.getElementById('auth-method-phone').className = 'py-2 rounded-xl text-xs font-extrabold border ' + (!useEmail ? 'bg-white text-emerald-700 border-emerald-300' : 'bg-gray-50 text-gray-500 border-gray-200');
+      document.getElementById('auth-method-email').className = 'py-2 rounded-xl text-xs font-extrabold border ' + (useEmail ? 'bg-white text-emerald-700 border-emerald-300' : 'bg-gray-50 text-gray-500 border-gray-200');
     }
 
     function toggleMerchantFields() {
@@ -1087,63 +1157,86 @@
 
     async function handleAuth(e) {
       e.preventDefault();
-      const rawPhone = document.getElementById('auth-phone').value.trim();
-      const phone = normalizeDzPhone(rawPhone);
       const password = document.getElementById('auth-password').value;
-
-      if (!isValidDzPhone(phone)) {
-        return showToast('يرجى إدخال رقم هاتف جزائري صحيح (يبدأ بـ 05 أو 06 أو 07)', true);
-      }
-
-      const fakeEmail = `${phone}@tasairati.dz`;
       const btn = document.getElementById('auth-submit-btn');
       btn.disabled = true;
       btn.textContent = 'جاري المعالجة...';
 
       try {
-        if (authMode === 'login') {
+        if (authMethod === 'phone') {
+          const phone = normalizeDzPhone(document.getElementById('auth-phone').value.trim());
+          if (!isValidDzPhone(phone)) throw new Error('يرجى إدخال رقم هاتف جزائري صحيح');
+          if (authMode === 'signup') {
+            throw new Error('إنشاء حساب جديد برقم الهاتف يتطلب مزود OTP لإرسال رمز التأكيد. استخدم البريد الإلكتروني حالياً، ويمكنك الدخول هنا إلى حسابك الهاتفي القديم.');
+          }
+          const fakeEmail = phone + '@tasairati.dz';
           const { data, error } = await sb.auth.signInWithPassword({ email: fakeEmail, password });
           if (error) throw new Error('رقم الهاتف أو كلمة المرور غير صحيحة');
           currentUser = data.user;
           await loadUserProfile();
-        } else {
-          const fullName = document.getElementById('reg-name').value.trim();
-          const role = document.querySelector('input[name="role"]:checked').value;
-          const wilaya = document.getElementById('reg-wilaya').value;
-          const municipality = document.getElementById('reg-municipality').value.trim();
-          const shopName = document.getElementById('reg-shop').value.trim();
-          const category = document.getElementById('reg-category').value;
-
-          if (!fullName) throw new Error('يرجى كتابة الاسم الكامل');
-          if (role === 'merchant' && !shopName) throw new Error('يرجى كتابة اسم المحل التجاري');
-
-          const { data, error } = await sb.auth.signUp({ email: fakeEmail, password });
-          if (error) throw new Error(error.message);
-          if (!data.user) throw new Error('تأكد من إيقاف Confirm email في إعدادات Supabase');
-
-          const { error: profErr } = await sb.from('profiles').insert({
-            id: data.user.id,
-            full_name: fullName,
-            phone: phone,
-            role: role,
-            wilaya: wilaya,
-            municipality: municipality,
-            shop_name: role === 'merchant' ? shopName : null,
-            category: role === 'merchant' ? category : null,
-            avatar_url: draftAvatarUrl
-          });
-          if (profErr) throw new Error('خطأ في حفظ الملف: ' + profErr.message);
-
-          currentUser = data.user;
-          showToast('تم إنشاء حسابك بنجاح!');
-          requestUserGPSLocation(true);
-          await loadUserProfile();
+          return;
         }
+
+        const email = document.getElementById('auth-email').value.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('يرجى إدخال بريد إلكتروني صحيح');
+
+        if (authMode === 'login') {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw new Error('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+          currentUser = data.user;
+          await loadUserProfile();
+          return;
+        }
+
+        const fullName = document.getElementById('reg-name').value.trim();
+        const role = document.querySelector('input[name="role"]:checked').value;
+        const wilaya = document.getElementById('reg-wilaya').value;
+        const municipality = document.getElementById('reg-municipality').value.trim();
+        const shopName = document.getElementById('reg-shop').value.trim();
+        const category = document.getElementById('reg-category').value;
+        const rawOptionalPhone = document.getElementById('reg-phone-optional').value.trim();
+        const optionalPhone = rawOptionalPhone ? normalizeDzPhone(rawOptionalPhone) : null;
+
+        if (!fullName) throw new Error('يرجى كتابة الاسم الكامل');
+        if (!wilaya) throw new Error('يرجى اختيار الولاية');
+        if (role === 'merchant' && !shopName) throw new Error('يرجى كتابة اسم المحل التجاري');
+        if (rawOptionalPhone && !isValidDzPhone(optionalPhone)) throw new Error('رقم الهاتف الاختياري غير صحيح');
+
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: window.location.origin + '/',
+            data: {
+              tasairati_profile: true,
+              full_name: fullName,
+              role,
+              wilaya,
+              municipality,
+              shop_name: role === 'merchant' ? shopName : null,
+              category: role === 'merchant' ? category : null,
+              phone: optionalPhone,
+              avatar_url: draftAvatarUrl
+            }
+          }
+        });
+        if (error) throw new Error(error.message);
+        if (!data.user) throw new Error('تعذر إنشاء الحساب');
+
+        if (!data.session) {
+          showToast('تم إنشاء الحساب. افتح رسالة التأكيد التي أرسلناها إلى بريدك ثم سجّل الدخول.');
+          return;
+        }
+
+        currentUser = data.user;
+        showToast('تم إنشاء حسابك بنجاح!');
+        requestUserGPSLocation(true);
+        await loadUserProfile();
       } catch (err) {
         showToast(err.message, true);
       } finally {
         btn.disabled = false;
-        btn.textContent = authMode === 'signup' ? 'إنشاء الحساب والدخول' : 'دخول إلى التطبيق';
+        btn.textContent = authMode === 'signup' ? 'إنشاء الحساب' : 'دخول إلى التطبيق';
       }
     }
 
@@ -1159,6 +1252,7 @@
 
       await loadAllData();
       setupRealtimeListeners();
+      if (typeof initChatSystem === 'function') await initChatSystem();
     }
 
     function setupRealtimeListeners() {
@@ -1181,6 +1275,14 @@
           if (currentProfile.role === 'customer' && req.customer_id === currentProfile.id && req.status === 'delivered') {
             triggerBackgroundNotification("🧾 وصلتك فاتورة جديدة!", `تم تسليم طلبك (${req.title}) وإصدار الفاتورة.`);
             showToast("🧾 تم تأكيد تسليم طلبك! يمكنك الآن عرض وطباعة الفاتورة.");
+            loadAllData();
+          }
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'quote_offers' }, payload => {
+          const offer = payload.new;
+          if (currentProfile.role === 'customer' && myRequests.some(req => req.id === offer.request_id)) {
+            triggerBackgroundNotification(offer.is_auto ? "⚡ وصل عرض تسعير آلي!" : "💰 وصل عرض سعر جديد!", "فتح طلباتك لمراجعة عرض المحل واختياره.");
+            showToast(offer.is_auto ? "⚡ وصل عرض تسعير آلي جديد إلى طلباتك!" : "💰 وصل عرض سعر جديد إلى طلباتك!");
             loadAllData();
           }
         })
@@ -1281,14 +1383,19 @@
         const deliveryFee = calcMerchantDeliveryFeeForWilaya(currentProfile, req.wilaya, req.delivery_type);
         const totalPrice = sum + deliveryFee;
 
-        await sb.from('quote_offers').insert({
+        const { error: autoOfferError } = await sb.from('quote_offers').insert({
           request_id: req.id,
           merchant_id: currentProfile.id,
           total_price: totalPrice,
           delivery_fee: deliveryFee,
           priced_items: pricedItems,
-          status: 'pending'
+          status: 'pending',
+          is_auto: true,
+          notes: 'تسعير آلي حسب مخزون التاجر'
         });
+        if (autoOfferError && !String(autoOfferError.message || '').toLowerCase().includes('duplicate')) {
+          console.warn('تعذر حفظ العرض الآلي:', autoOfferError.message);
+        }
       }
     }
 
@@ -1339,12 +1446,20 @@
             <span class="text-lg mb-0.5">👤</span><span class="truncate">حسابي</span>
           </button>`;
       }
+      if (typeof setupChatNavItem === 'function') setupChatNavItem();
     }
 
     function switchTab(tab) {
       currentTab = tab;
+      localStorage.setItem('tasairati_current_tab', tab);
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', tab);
+        if (tab !== 'chat') url.searchParams.delete('conversation_id');
+        window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+      } catch (e) {}
       const isMer = currentProfile.role === 'merchant';
-      const tabsList = isMer ? ['home', 'inventory', 'profits', 'deals', 'market', 'history', 'profile'] : ['home', 'deals', 'market', 'merchants', 'orders', 'profile'];
+      const tabsList = isMer ? ['home', 'inventory', 'profits', 'deals', 'market', 'history', 'profile', 'chat'] : ['home', 'deals', 'market', 'merchants', 'orders', 'profile', 'chat'];
       tabsList.forEach(t => {
         const el = document.getElementById(`nav-${t}`);
         if (el) el.className = `flex-1 min-w-0 flex flex-col items-center font-bold ${isMer ? 'text-[9px]' : 'text-[10px]'} leading-tight ${t === tab ? 'text-emerald-600' : 'text-gray-400'}`;
@@ -1425,14 +1540,33 @@
           openRequests = allReqs.filter(r => r.status === 'open' && !(r.title || '').startsWith('[عرض سريع]') && !(r.title || '').startsWith('[بيع مباشر]'));
           
           historyRequests = allReqs.filter(r => {
-            const hasAcceptedOffer = (r.quote_offers || []).some(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
+            const hasAcceptedOffer = (r.quote_offers || []).some(o => o.merchant_id === currentProfile.id && ['accepted','selected'].includes(o.status));
             return hasAcceptedOffer && r.status !== 'delivered';
           });
 
           merchantDeliveredRequests = allReqs.filter(r => {
-            const hasAcceptedOffer = (r.quote_offers || []).some(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
-            return hasAcceptedOffer && r.status === 'delivered';
+            const isOwnDirectSale = r.customer_id === currentProfile.id && (r.title || '').startsWith('[بيع مباشر]') && r.status === 'delivered';
+            const hasAcceptedOffer = (r.quote_offers || []).some(o => o.merchant_id === currentProfile.id && ['accepted','selected'].includes(o.status));
+            return isOwnDirectSale || (hasAcceptedOffer && r.status === 'delivered');
           });
+          const { data: transactionData, error: transactionError } = await sb
+            .from('merchant_transactions')
+            .select('*')
+            .order('transaction_at', { ascending: false })
+            .limit(1000);
+          if (transactionError) {
+            console.warn('تعذر تحميل دفتر المعاملات:', transactionError.message);
+            merchantTransactions = [];
+          } else {
+            merchantTransactions = transactionData || [];
+          }
+          const { data: subscriptionData, error: subscriptionError } = await sb
+            .from('subscription_requests')
+            .select('*')
+            .eq('merchant_id', currentProfile.id)
+            .order('created_at', { ascending: false })
+            .limit(5);
+          merchantSubscriptionRequests = subscriptionError ? [] : (subscriptionData || []);
         }
       } catch (err) {
         loadOfflineInventoryFallback();
@@ -1443,6 +1577,10 @@
 
     function renderCurrentTab() {
       const main = document.getElementById('main-content');
+      if (currentTab === 'chat' && typeof renderChatView === 'function') {
+        renderChatView(main);
+        return;
+      }
       if (currentTab === 'profile') {
         main.innerHTML = renderProfileView();
         populateWilayas();
@@ -1542,8 +1680,9 @@
                 <select id="market-ad-wilaya" class="wilaya-select w-full px-3 py-2 rounded-xl border border-gray-200 text-xs bg-white outline-none"></select>
               </div>
               <div>
-                <label class="block text-[11px] font-bold text-gray-700 mb-1">رقم الهاتف للتواصل</label>
-                <input id="market-ad-phone" type="tel" dir="ltr" value="${escapeHTML(currentProfile.phone || '')}" placeholder="0550..." class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-right outline-none">
+                <label class="block text-[11px] font-bold text-gray-700 mb-1">رقم التواصل الظاهر في الإعلان (اختياري)</label>
+                <input id="market-ad-phone" type="tel" dir="ltr" value="${escapeHTML(currentProfile.phone_verified && currentProfile.phone_public ? (currentProfile.phone || '') : '')}" placeholder="0550..." class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs text-right outline-none">
+                <p class="text-[10px] text-amber-700 mt-1">سيظهر الرقم علناً في الإعلان. لا تكتبه إلا إذا كنت توافق على مشاركته.</p>
               </div>
             </div>
 
@@ -1799,58 +1938,30 @@
       const unitSell = Number(document.getElementById('ds-sell-price').value || 0);
       const unitCost = Number(document.getElementById('ds-cost-price').value || 0);
       const customerLabel = document.getElementById('ds-customer-name').value.trim() || 'زبون المحل (بيع مباشر)';
-      const selectedInvId = document.getElementById('ds-inv-select')?.value;
+      const selectedInvId = document.getElementById('ds-inv-select')?.value || null;
 
       if (!itemName || unitSell <= 0) return showToast('يرجى إدخال اسم السلعة وسعر البيع', true);
-
       const lineTotal = unitSell * qty;
       const btn = document.getElementById('submit-ds-btn');
       if (btn) btn.disabled = true;
 
       try {
-        const pricedItem = {
-          name: itemName,
-          qty: String(qty),
-          price: lineTotal,
-          unit_price: unitSell,
-          cost_price: unitCost,
-          available: true
-        };
-
-        const { data: insertedReq, error } = await sb.from('quote_requests').insert({
-          customer_id: currentProfile.id,
-          category: currentProfile.category || 'supermarket',
-          wilaya: currentProfile.wilaya,
-          municipality: customerLabel,
-          title: `[بيع مباشر] ${itemName} (${qty})`,
-          items: [pricedItem],
-          delivery_type: 'pickup',
-          status: 'delivered'
-        }).select('*').single();
-
-        if (error) throw new Error(error.message);
-
-        await sb.from('quote_offers').insert({
-          request_id: insertedReq.id,
-          merchant_id: currentProfile.id,
-          total_price: lineTotal,
-          delivery_fee: 0,
-          priced_items: [pricedItem],
-          status: 'accepted'
+        const { data, error } = await sb.rpc('merchant_register_direct_sale', {
+          p_item_name: itemName,
+          p_qty: qty,
+          p_unit_sell: unitSell,
+          p_unit_cost: unitCost,
+          p_customer_label: customerLabel,
+          p_inventory_id: selectedInvId
         });
-
-        if (selectedInvId) {
-          const invItem = merchantInventory.find(i => String(i.id) === String(selectedInvId));
-          if (invItem && Number(invItem.stock_qty) > 0) {
-            const newStock = Math.max(0, Number(invItem.stock_qty) - qty);
-            await sb.from('merchant_inventory').update({ stock_qty: newStock }).eq('id', invItem.id);
-          }
-        }
+        if (error) throw new Error(error.message);
+        const sale = Array.isArray(data) ? data[0] : data;
+        if (!sale || !sale.request_id) throw new Error('لم يرجع النظام رقم عملية البيع');
 
         closeDirectSaleModal();
-        showToast(`✅ تم تسجيل البيع (+${lineTotal.toLocaleString()} دج) وإصدار الوصل!`);
+        showToast('✅ تم تسجيل البيع في دفتر المعاملات وإصدار الوصل بقيمة ' + Number(sale.amount || lineTotal).toLocaleString() + ' دج');
         await loadAllData();
-        openInvoiceModalForOrder(insertedReq.id);
+        openInvoiceModalForOrder(sale.request_id);
       } catch (err) {
         showToast('تعذر تسجيل البيع: ' + err.message, true);
       } finally {
@@ -1858,225 +1969,186 @@
       }
     }
 
+    function setProfitPeriod(period) {
+      selectedProfitPeriod = period;
+      renderCurrentTab();
+    }
+
+    function setProfitDate(dateValue) {
+      selectedProfitDate = dateValue || getLocalDateKey(new Date().toISOString());
+      selectedProfitPeriod = 'day';
+      renderCurrentTab();
+    }
+
     function renderMerchantProfitsView() {
       const settings = getDeliverySettingsForMerchant(currentProfile);
       const hasPin = Boolean(settings.profit_pin);
       const isLocked = hasPin && !profitUnlocked;
+      const now = new Date();
+      let rangeStart;
+      let rangeEnd;
+      let rangeLabel = '';
 
-      const todayKey = getLocalDateKey(new Date().toISOString());
-      const yesterdayObj = new Date();
-      yesterdayObj.setDate(yesterdayObj.getDate() - 1);
-      const yesterdayKey = getLocalDateKey(yesterdayObj.toISOString());
+      if (selectedProfitPeriod === 'day') {
+        const parts = (selectedProfitDate || getLocalDateKey(now.toISOString())).split('-').map(Number);
+        rangeStart = new Date(parts[0], parts[1] - 1, parts[2]);
+        rangeEnd = new Date(parts[0], parts[1] - 1, parts[2] + 1);
+        rangeLabel = rangeStart.toLocaleDateString('ar-DZ');
+      } else if (selectedProfitPeriod === 'week') {
+        rangeStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        rangeStart.setDate(rangeStart.getDate() - ((rangeStart.getDay() + 6) % 7));
+        rangeEnd = new Date(rangeStart);
+        rangeEnd.setDate(rangeEnd.getDate() + 7);
+        rangeLabel = rangeStart.toLocaleDateString('ar-DZ') + ' — ' + new Date(rangeEnd.getTime() - 1).toLocaleDateString('ar-DZ');
+      } else if (selectedProfitPeriod === 'month') {
+        rangeStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        rangeEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        rangeLabel = rangeStart.toLocaleDateString('ar-DZ', { month: 'long', year: 'numeric' });
+      } else {
+        rangeStart = new Date(now.getFullYear(), 0, 1);
+        rangeEnd = new Date(now.getFullYear() + 1, 0, 1);
+        rangeLabel = String(now.getFullYear());
+      }
 
-      const dayDelivered = merchantDeliveredRequests.filter(r => getLocalDateKey(r.created_at) === selectedProfitDate);
-      const yesterdayDelivered = merchantDeliveredRequests.filter(r => getLocalDateKey(r.created_at) === yesterdayKey);
+      const dayDelivered = merchantTransactions.filter(tx => {
+        const date = new Date(tx.transaction_at || tx.created_at);
+        return date >= rangeStart && date < rangeEnd;
+      });
       const inTransitOrders = historyRequests;
-
       let confirmedRevenue = 0;
       let confirmedCost = 0;
       let confirmedProfit = 0;
       let confirmedDeliveryTotal = 0;
       let appSalesRev = 0;
       let directSalesRev = 0;
+      let unknownCostRevenue = 0;
+      let knownRevenue = 0;
       const productProfitMap = {};
 
-      for (const req of dayDelivered) {
-        const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
-        const fin = computeOrderFinancials(req, offer);
-        confirmedRevenue += fin.productsRevenue;
-        confirmedCost += fin.totalCost;
-        confirmedProfit += fin.netProfit;
-        confirmedDeliveryTotal += fin.deliveryFee;
+      for (const tx of dayDelivered) {
+        const amount = Number(tx.amount || 0);
+        confirmedRevenue += amount;
+        confirmedDeliveryTotal += Number(tx.delivery_fee || 0);
+        if (tx.transaction_type === 'direct_sale') directSalesRev += amount;
+        else appSalesRev += amount;
 
-        if ((req.title || '').startsWith('[بيع مباشر]')) directSalesRev += fin.productsRevenue;
-        else appSalesRev += fin.productsRevenue;
-
-        for (const it of fin.items) {
-          if (it.available === false || Number(it.price) <= 0) continue;
-          const qtyNum = parseFloat(String(it.qty || '1').replace(/[^\d.]/g, '')) || 1;
-          let unitCost = Number(it.cost_price || 0);
-          if (unitCost <= 0 && merchantInventory.length > 0) {
-            const matched = matchInventoryItem(it, merchantInventory);
-            if (matched) unitCost = Number(matched.cost_price || 0);
+        if (tx.cost_known) {
+          knownRevenue += amount;
+          confirmedCost += Number(tx.cost_amount || 0);
+          confirmedProfit += Number(tx.profit_amount || 0);
+          const items = Array.isArray(tx.metadata?.items) ? tx.metadata.items : [];
+          for (const it of items) {
+            if (it.available === false || Number(it.price || 0) <= 0) continue;
+            const qtyNum = parseFloat(String(it.qty || '1').replace(/[^\d.]/g, '')) || 1;
+            const unitCost = Number(it.cost_price || 0);
+            const itemProfit = Number(it.price || 0) - (unitCost * qtyNum);
+            const key = it.name || 'سلعة';
+            if (!productProfitMap[key]) productProfitMap[key] = { name: key, qty: 0, rev: 0, profit: 0 };
+            productProfitMap[key].qty += qtyNum;
+            productProfitMap[key].rev += Number(it.price || 0);
+            productProfitMap[key].profit += itemProfit;
           }
-          const itemProfit = Number(it.price) - (unitCost * qtyNum);
-          const key = it.name;
-          if (!productProfitMap[key]) productProfitMap[key] = { name: key, qty: 0, rev: 0, profit: 0 };
-          productProfitMap[key].qty += qtyNum;
-          productProfitMap[key].rev += Number(it.price);
-          productProfitMap[key].profit += itemProfit;
+        } else {
+          unknownCostRevenue += amount;
         }
       }
 
-      let yesterdayRevenue = 0;
-      for (const req of yesterdayDelivered) {
-        const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
-        yesterdayRevenue += computeOrderFinancials(req, offer).productsRevenue;
-      }
+      const todayKey = getLocalDateKey(now.toISOString());
+      const yesterdayObj = new Date(now);
+      yesterdayObj.setDate(yesterdayObj.getDate() - 1);
+      const yesterdayKey = getLocalDateKey(yesterdayObj.toISOString());
+      const yesterdayRevenue = selectedProfitPeriod === 'day'
+        ? merchantTransactions.filter(tx => getLocalDateKey(tx.transaction_at || tx.created_at) === yesterdayKey).reduce((sum, tx) => sum + Number(tx.amount || 0), 0)
+        : 0;
 
       let growthBadge = '';
-      if (selectedProfitDate === todayKey && yesterdayRevenue > 0) {
+      if (selectedProfitPeriod === 'day' && selectedProfitDate === todayKey && yesterdayRevenue > 0) {
         const pct = Math.round(((confirmedRevenue - yesterdayRevenue) / yesterdayRevenue) * 100);
         growthBadge = pct >= 0
-          ? `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">▲ +${pct}% مقارنة بأمس</span>`
-          : `<span class="bg-red-100 text-red-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">▼ ${pct}% مقارنة بأمس</span>`;
+          ? '<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">▲ +' + pct + '% مقارنة بأمس</span>'
+          : '<span class="bg-red-100 text-red-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">▼ ' + pct + '% مقارنة بأمس</span>';
       }
 
       let transitRevenue = 0;
       let transitProfit = 0;
       for (const req of inTransitOrders) {
-        const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
+        const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && ['accepted','selected'].includes(o.status));
         const fin = computeOrderFinancials(req, offer);
         transitRevenue += fin.productsRevenue;
         transitProfit += fin.netProfit;
       }
 
       const topProducts = Object.values(productProfitMap).sort((a, b) => b.profit - a.profit).slice(0, 3);
-      const profitMarginPct = confirmedRevenue > 0 ? Math.round((confirmedProfit / confirmedRevenue) * 100) : 0;
+      const profitMarginPct = knownRevenue > 0 ? Math.round((confirmedProfit / knownRevenue) * 100) : 0;
+      const periodButtons = [
+        ['day','يومي'],['week','أسبوعي'],['month','شهري'],['year','سنوي']
+      ].map(item => '<button onclick="setProfitPeriod(&quot;' + item[0] + '&quot;)" class="flex-1 min-w-0 px-2 py-2 rounded-xl text-[11px] font-extrabold ' +
+        (selectedProfitPeriod === item[0] ? 'bg-white text-emerald-800 shadow' : 'bg-white/15 text-white') + '">' + item[1] + '</button>').join('');
+      const dateControl = selectedProfitPeriod === 'day'
+        ? '<input type="date" value="' + escapeHTML(selectedProfitDate) + '" onchange="setProfitDate(this.value)" class="w-full mt-2 px-3 py-2 rounded-xl text-xs font-bold text-gray-800 bg-white outline-none">'
+        : '<div class="text-center text-xs text-emerald-50 mt-2 font-bold">' + escapeHTML(rangeLabel) + '</div>';
 
-      return `
-        <div class="space-y-4">
-          <div class="bg-gradient-to-r from-emerald-700 to-teal-800 rounded-2xl p-4 text-white shadow-md">
-            <div class="flex justify-between items-start">
-              <div>
-                <h2 class="font-extrabold text-base flex items-center gap-2"><span>💰</span> يوميتي والأرباح الصافية</h2>
-                <p class="text-xs text-emerald-100 mt-0.5">متابعة المبيعات المحصّلة، رأس المال، وصافي الربح الحقيقي</p>
-              </div>
-              ${hasPin && !isLocked ? `<button onclick="lockProfitDashboard()" class="bg-white/20 px-2.5 py-1 rounded-xl text-xs font-bold">🔒 قفل</button>` : ''}
-            </div>
+      const transactionRows = dayDelivered.map(tx => {
+        const title = tx.metadata?.title || ('عملية بيع ' + String(tx.request_id).slice(0,8));
+        const total = Number(tx.amount || 0) + Number(tx.delivery_fee || 0);
+        const profitLabel = tx.cost_known
+          ? '<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">ربح: +' + Number(tx.profit_amount || 0).toLocaleString() + ' دج</span>'
+          : '<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded-full">تكلفة الشراء غير مكتملة</span>';
+        return '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 flex justify-between items-center gap-2">' +
+          '<div class="min-w-0"><div class="font-extrabold text-xs text-gray-900 truncate">' + escapeHTML(title) + '</div>' +
+          '<div class="text-[11px] text-gray-400 mt-0.5">' + (tx.transaction_type === 'direct_sale' ? '🏪 بيع مباشر' : '📱 عبر التطبيق') + ' • ' + formatTimeAgo(tx.transaction_at || tx.created_at) + '</div>' +
+          '<div class="flex items-center flex-wrap gap-2 mt-1"><span class="text-xs font-extrabold text-gray-800">المبلغ: ' + total.toLocaleString() + ' دج</span>' +
+          (!isLocked ? profitLabel : '') + '</div></div>' +
+          '<button onclick="openInvoiceModalForOrder(&quot;' + tx.request_id + '&quot;)" class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-bold shrink-0 shadow-sm">🧾 الفاتورة</button>' +
+        '</div>';
+      }).join('');
 
-            <div class="flex items-center gap-2 mt-3">
-              <button onclick="selectedProfitDate='${todayKey}';renderCurrentTab()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${selectedProfitDate === todayKey ? 'bg-white text-emerald-800' : 'bg-white/15 text-white'}">اليوم</button>
-              <button onclick="selectedProfitDate='${yesterdayKey}';renderCurrentTab()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${selectedProfitDate === yesterdayKey ? 'bg-white text-emerald-800' : 'bg-white/15 text-white'}">أمس</button>
-              <input type="date" value="${selectedProfitDate}" onchange="selectedProfitDate=this.value;renderCurrentTab()" class="flex-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-gray-800 bg-white outline-none">
-            </div>
-          </div>
+      return '<div class="space-y-4">' +
+        '<div class="bg-gradient-to-r from-emerald-700 to-teal-800 rounded-2xl p-4 text-white shadow-md">' +
+          '<div class="flex justify-between items-start"><div><h2 class="font-extrabold text-base">💰 المبيعات والأرباح</h2>' +
+          '<p class="text-xs text-emerald-100 mt-0.5">دفتر موحد للطلبات المسلّمة والبيع المباشر</p></div>' +
+          (hasPin && !isLocked ? '<button onclick="lockProfitDashboard()" class="bg-white/20 px-2.5 py-1 rounded-xl text-xs font-bold">🔒 قفل</button>' : '') + '</div>' +
+          '<div class="flex gap-1 mt-3">' + periodButtons + '</div>' + dateControl +
+        '</div>' +
 
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
-            <div class="flex justify-between items-center">
-              <span class="text-xs font-bold text-gray-500">إجمالي مبيعات السلع المحصّلة (${dayDelivered.length} عملية):</span>
-              ${growthBadge}
-            </div>
-            <div class="text-2xl font-extrabold text-gray-900">${confirmedRevenue.toLocaleString()} <span class="text-sm font-bold text-gray-500">دج</span></div>
+        '<div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">' +
+          '<div class="flex justify-between items-center"><span class="text-xs font-bold text-gray-500">إجمالي مبيعات السلع (' + dayDelivered.length + ' عملية)</span>' + growthBadge + '</div>' +
+          '<div class="text-2xl font-extrabold text-gray-900">' + confirmedRevenue.toLocaleString() + ' <span class="text-sm font-bold text-gray-500">دج</span></div>' +
+          '<div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 text-xs">' +
+            '<div class="bg-emerald-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">📱 عبر التطبيق:</div><div class="font-extrabold text-emerald-800 mt-0.5">' + appSalesRev.toLocaleString() + ' دج</div></div>' +
+            '<div class="bg-blue-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">🏪 بيع مباشر بالمحل:</div><div class="font-extrabold text-blue-800 mt-0.5">' + directSalesRev.toLocaleString() + ' دج</div></div>' +
+          '</div>' +
+          '<div class="flex justify-between items-center text-xs bg-gray-50 px-3 py-2 rounded-xl"><span class="text-gray-500">🚚 مصاريف التوصيل (منفصلة):</span><span class="font-extrabold text-gray-700">' + confirmedDeliveryTotal.toLocaleString() + ' دج</span></div>' +
+          '<button onclick="openDirectSaleModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">➕ تسجيل بيع مباشر في المحل الآن</button>' +
+        '</div>' +
 
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 text-xs">
-              <div class="bg-emerald-50/70 p-2.5 rounded-xl">
-                <div class="text-[11px] text-gray-500">📱 عبر التطبيق:</div>
-                <div class="font-extrabold text-emerald-800 mt-0.5">${appSalesRev.toLocaleString()} دج</div>
-              </div>
-              <div class="bg-blue-50/70 p-2.5 rounded-xl">
-                <div class="text-[11px] text-gray-500">🏪 بيع مباشر بالمحل:</div>
-                <div class="font-extrabold text-blue-800 mt-0.5">${directSalesRev.toLocaleString()} دج</div>
-              </div>
-            </div>
+        (isLocked
+          ? '<div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center space-y-2.5"><div class="text-2xl">🔒</div><h3 class="font-extrabold text-sm text-amber-900">تفاصيل صافي الربح ورأس المال محمية برمز سري</h3><p class="text-[11px] text-amber-700">أدخل الرمز السري المكون من 4 أرقام لإظهار أرباحك الصافية</p><div class="flex gap-2 max-w-xs mx-auto"><input type="password" id="profit-pin-input" maxlength="4" inputmode="numeric" placeholder="••••" class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-center font-extrabold text-sm tracking-widest outline-none"><button onclick="unlockProfitDashboard()" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">فتح</button></div></div>'
+          : '<div class="grid grid-cols-2 gap-2.5">' +
+            '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-200"><div class="text-[11px] font-bold text-gray-500">💵 صافي الربح (للتكلفة المسجلة)</div><div class="text-lg font-extrabold text-emerald-700 mt-1">' + confirmedProfit.toLocaleString() + ' دج</div><div class="text-[10px] font-bold text-emerald-600 mt-0.5">هامش الربح: ' + profitMarginPct + '%</div></div>' +
+            '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100"><div class="text-[11px] font-bold text-gray-500">📦 تكلفة السلع المسجلة</div><div class="text-lg font-extrabold text-gray-800 mt-1">' + confirmedCost.toLocaleString() + ' دج</div><div class="text-[10px] text-gray-400 mt-0.5">حسب تكلفة الشراء المدخلة</div></div>' +
+            '<div class="col-span-2 bg-amber-50 rounded-2xl p-3 border border-amber-200"><div class="text-xs font-extrabold text-amber-900">⚠️ مبيعات لم تُسجل تكلفة شرائها</div><div class="text-sm font-extrabold text-amber-800 mt-1">' + unknownCostRevenue.toLocaleString() + ' دج</div><p class="text-[10px] text-amber-700 mt-1">لم أحتسبها ضمن صافي الربح حتى لا أعرض أرباحاً غير دقيقة.</p></div>' +
+          '</div>') +
 
-            <div class="flex justify-between items-center text-xs bg-gray-50 px-3 py-2 rounded-xl">
-              <span class="text-gray-500">🚚 مصاريف التوصيل (معزولة عن الربح):</span>
-              <span class="font-extrabold text-gray-700">${confirmedDeliveryTotal.toLocaleString()} دج</span>
-            </div>
+        '<div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 flex justify-between items-center"><div><div class="text-xs font-extrabold text-amber-900">🚚 مبيعات قيد التوصيل (' + inTransitOrders.length + ' طلبات)</div><div class="text-[11px] text-amber-700 mt-0.5">تُضاف بعد تأكيد التسليم</div></div><div class="text-left"><div class="text-sm font-extrabold text-amber-900">' + transitRevenue.toLocaleString() + ' دج</div>' + (!isLocked ? '<div class="text-[10px] font-bold text-emerald-700">ربح متوقع: +' + transitProfit.toLocaleString() + ' دج</div>' : '') + '</div></div>' +
 
-            <button onclick="openDirectSaleModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">
-              ➕ تسجيل بيع مباشر في المحل الآن
-            </button>
-          </div>
+        (!isLocked && topProducts.length ? '<div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2"><h3 class="font-extrabold text-xs text-gray-800">🏆 أكثر السلع تحقيقاً للربح في الفترة:</h3>' +
+          topProducts.map((p, idx) => '<div class="flex justify-between items-center bg-gray-50 px-3 py-2 rounded-xl text-xs"><div><span class="font-extrabold text-emerald-700">#' + (idx + 1) + '</span> <span class="font-bold text-gray-800">' + escapeHTML(p.name) + '</span> <span class="text-[11px] text-gray-400">(' + p.qty + ' وحدة)</span></div><span class="font-extrabold text-emerald-700">+' + p.profit.toLocaleString() + ' دج</span></div>').join('') +
+        '</div>' : '') +
 
-          ${isLocked ? `
-            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center space-y-2.5">
-              <div class="text-2xl">🔒</div>
-              <h3 class="font-extrabold text-sm text-amber-900">تفاصيل صافي الربح ورأس المال محمية برمز سري</h3>
-              <p class="text-[11px] text-amber-700">أدخل الرمز السري المكون من 4 أرقام لإظهار أرباحك الصافية</p>
-              <div class="flex gap-2 max-w-xs mx-auto">
-                <input type="password" id="profit-pin-input" maxlength="4" inputmode="numeric" placeholder="••••" class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-center font-extrabold text-sm tracking-widest outline-none">
-                <button onclick="unlockProfitDashboard()" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">فتح</button>
-              </div>
-            </div>
-          ` : `
-            <div class="grid grid-cols-2 gap-2.5">
-              <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-200">
-                <div class="text-[11px] font-bold text-gray-500">💵 صافي الربح المحصّل</div>
-                <div class="text-lg font-extrabold text-emerald-700 mt-1">${confirmedProfit.toLocaleString()} دج</div>
-                <div class="text-[10px] font-bold text-emerald-600 mt-0.5">هامش الربح: ${profitMarginPct}%</div>
-              </div>
-              <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100">
-                <div class="text-[11px] font-bold text-gray-500">📦 رأس مال السلع المباعة</div>
-                <div class="text-lg font-extrabold text-gray-800 mt-1">${confirmedCost.toLocaleString()} دج</div>
-                <div class="text-[10px] text-gray-400 mt-0.5">حسب سعر الشراء المسجل</div>
-              </div>
-            </div>
+        '<div class="space-y-2.5"><div class="flex justify-between items-center px-1"><h3 class="font-extrabold text-sm text-gray-800">🧾 فواتير وعمليات البيع (' + dayDelivered.length + '):</h3>' +
+          '<button onclick="shareDailyClosingReport(&quot;' + escapeHTML(rangeLabel) + '&quot;,' + confirmedRevenue + ',' + (isLocked ? 'null' : confirmedProfit) + ',' + dayDelivered.length + ')" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl text-[11px] font-bold">📤 مشاركة الملخص</button></div>' +
+          (transactionRows || '<p class="text-xs text-gray-400 text-center py-6 bg-white rounded-2xl border border-gray-100">لا توجد عمليات بيع في هذه الفترة</p>') +
+        '</div>' +
 
-            <div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 flex justify-between items-center">
-              <div>
-                <div class="text-xs font-extrabold text-amber-900">🚚 مبيعات قيد التوصيل (${inTransitOrders.length} طلبات)</div>
-                <div class="text-[11px] text-amber-700 mt-0.5">تُضاف للأرباح المؤكدة فور تسليمها للزبون</div>
-              </div>
-              <div class="text-left">
-                <div class="text-sm font-extrabold text-amber-900">${transitRevenue.toLocaleString()} دج</div>
-                <div class="text-[10px] font-bold text-emerald-700">ربح متوقع: +${transitProfit.toLocaleString()} دج</div>
-              </div>
-            </div>
-
-            ${topProducts.length > 0 ? `
-              <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2">
-                <h3 class="font-extrabold text-xs text-gray-800">🏆 أكثر السلع تحقيقاً للربح في هذا اليوم:</h3>
-                ${topProducts.map((p, idx) => `
-                  <div class="flex justify-between items-center bg-gray-50 px-3 py-2 rounded-xl text-xs">
-                    <div>
-                      <span class="font-extrabold text-emerald-700">#${idx + 1}</span>
-                      <span class="font-bold text-gray-800">${escapeHTML(p.name)}</span>
-                      <span class="text-[11px] text-gray-400">(${p.qty} وحدة)</span>
-                    </div>
-                    <span class="font-extrabold text-emerald-700">+${p.profit.toLocaleString()} دج</span>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
-
-            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 space-y-2">
-              <div class="text-xs font-extrabold text-gray-800">🔐 حماية الأرباح برمز سري (PIN) عند ترك الهاتف للعامل:</div>
-              <div class="flex gap-2">
-                <input type="password" id="new-profit-pin-input" maxlength="4" inputmode="numeric" value="${escapeHTML(settings.profit_pin || '')}" placeholder="4 أرقام (مثال: 1234)" class="flex-1 px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold outline-none">
-                <button onclick="setOrUpdateProfitPin()" class="bg-gray-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold">حفظ الرمز</button>
-              </div>
-            </div>
-          `}
-
-          <div class="space-y-2.5">
-            <div class="flex justify-between items-center px-1">
-              <h3 class="font-extrabold text-sm text-gray-800">🧾 فواتير وعمليات البيع (${dayDelivered.length}):</h3>
-              <button onclick="shareDailyClosingReport('${selectedProfitDate}', ${confirmedRevenue}, ${confirmedProfit}, ${dayDelivered.length})" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl text-[11px] font-bold">📤 مشاركة ملخص اليوم</button>
-            </div>
-
-            ${dayDelivered.length === 0 ? `<p class="text-xs text-gray-400 text-center py-6 bg-white rounded-2xl border border-gray-100">لا توجد مبيعات مسلّمة في هذا التاريخ</p>` :
-              dayDelivered.map(req => {
-                const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
-                const fin = computeOrderFinancials(req, offer);
-                const isDirect = (req.title || '').startsWith('[بيع مباشر]');
-                const customerName = isDirect ? (req.municipality || 'زبون المحل') : (req.profiles?.full_name || 'زبون');
-                return `
-                  <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 flex justify-between items-center gap-2">
-                    <div>
-                      <div class="font-extrabold text-xs text-gray-900">${escapeHTML(req.title)}</div>
-                      <div class="text-[11px] text-gray-400 mt-0.5">${escapeHTML(customerName)} • ${formatTimeAgo(req.created_at)}</div>
-                      <div class="flex items-center gap-2 mt-1">
-                        <span class="text-xs font-extrabold text-gray-800">المبلغ: ${fin.grandTotal.toLocaleString()} دج</span>
-                        ${!isLocked ? `<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">ربح: +${fin.netProfit.toLocaleString()} دج</span>` : ''}
-                      </div>
-                    </div>
-                    <button onclick="openInvoiceModalForOrder('${req.id}')" class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-bold shrink-0 shadow-sm">
-                      🧾 الفاتورة
-                    </button>
-                  </div>
-                `;
-              }).join('')
-            }
-          </div>
-        </div>
-      `;
+        (!isLocked ? '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 space-y-2"><div class="text-xs font-extrabold text-gray-800">🔐 حماية الأرباح برمز سري (PIN)</div><div class="flex gap-2"><input type="password" id="new-profit-pin-input" maxlength="4" inputmode="numeric" value="' + escapeHTML(settings.profit_pin || '') + '" placeholder="4 أرقام" class="flex-1 px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold outline-none"><button onclick="setOrUpdateProfitPin()" class="bg-gray-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold">حفظ الرمز</button></div></div>' : '') +
+      '</div>';
     }
 
     function shareDailyClosingReport(dateStr, revenue, profit, count) {
       const shop = currentProfile.shop_name || currentProfile.full_name;
-      const text = `📊 *تقرير الإغلاق اليومي — ${shop}*\n📅 التاريخ: ${dateStr}\n🛒 عدد العمليات: ${count}\n💰 إجمالي المبيعات: ${Number(revenue).toLocaleString()} دج\n💵 صافي الربح: ${Number(profit).toLocaleString()} دج\n— عبر تطبيق تسعيرتي DZ`;
+      const profitLine = profit === null || profit === undefined ? '' : `\n💵 صافي الربح المسجل: ${Number(profit).toLocaleString()} دج`;
+      const text = `📊 *تقرير المبيعات — ${shop}*\n📅 الفترة: ${dateStr}\n🛒 عدد العمليات: ${count}\n💰 إجمالي المبيعات: ${Number(revenue).toLocaleString()} دج${profitLine}\n— عبر تطبيق تسعيرتي DZ`;
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 
@@ -2090,7 +2162,7 @@
       if (currentProfile.role === 'merchant') {
         req = [...merchantDeliveredRequests, ...historyRequests].find(r => String(r.id) === String(reqId));
         if (!req) return showToast('تعذر العثور على بيانات الطلب', true);
-        offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
+        offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && ['accepted','selected','pending'].includes(o.status));
         merchant = currentProfile;
         const isDirectSale = (req.title || '').startsWith('[بيع مباشر]');
         customer = isDirectSale
@@ -2708,10 +2780,10 @@
                       <span class="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-bold">${CATEGORIES[m.category]?.short || 'محل'}</span>
                     </div>
                     ${m.latitude && m.longitude ? `<div class="pt-1"><a href="https://maps.google.com/?q=${m.latitude},${m.longitude}" target="_blank" class="block bg-blue-50 text-blue-700 py-1.5 rounded-lg text-xs font-bold text-center">🗺️ عرض موقع المحل على خريطة Google Maps</a></div>` : ''}
-                    <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-100">
-                      <a href="tel:${escapeHTML(m.phone || '')}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-xs font-bold text-center">📞 اتصال</a>
+                    ${m.phone ? `<div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-100">
+                      <a href="tel:${escapeHTML(m.phone)}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-xs font-bold text-center">📞 اتصال</a>
                       <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-1.5 rounded-lg text-xs font-bold text-center">💬 واتساب</a>
-                    </div>
+                    </div>` : ''}
                   </div>`;
               }).join('')
             }
@@ -2850,9 +2922,9 @@
                           </a>
                         </div>` : ''}
 
-                      <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-100">
-                        <a href="tel:${escapeHTML(customer.phone || '')}" class="bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال بالزبون</a>
-                        <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-xs font-bold text-center">💬 واتساب</a>
+                      <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100">
+                        ${customer.phone ? `<a href="tel:${escapeHTML(customer.phone)}" class="bg-emerald-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
+                        <button onclick="openOrderChat('${req.id}','${currentProfile.id}')" class="bg-blue-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 دردشة</button>
                       </div>
 
                       <div class="grid grid-cols-2 gap-2">
@@ -3074,9 +3146,6 @@
       const deliveryType = document.getElementById('deal-order-delivery').value;
       const deliveryFee = deliveryType === 'delivery' ? Number(activeDealForModal.delivery_fee || 0) : 0;
       const totalPrice = basePrice + deliveryFee;
-      const phone = normalizeDzPhone(document.getElementById('deal-order-phone').value.trim());
-
-      if (!isValidDzPhone(phone)) return showToast('يرجى كتابة رقم هاتف جزائري صحيح', true);
 
       const btn = document.getElementById('submit-deal-btn');
       if (btn) btn.disabled = true;
@@ -3184,9 +3253,9 @@
                   </a>
                 </div>` : '<div class="text-xs text-amber-600 font-bold">⚠️ موقع الزبون غير مسجل بدقة</div>'}
 
-              <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-100">
-                <a href="tel:${escapeHTML(customer.phone || '')}" class="bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال بالزبون</a>
-                <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-xs font-bold text-center">💬 واتساب</a>
+              <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100">
+                ${customer.phone ? `<a href="tel:${escapeHTML(customer.phone)}" class="bg-emerald-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
+                ${req.customer_id !== currentProfile.id ? `<button onclick="openOrderChat('${req.id}','${currentProfile.id}')" class="bg-blue-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 دردشة</button>` : ''}
               </div>
 
               <div class="grid grid-cols-2 gap-2">
@@ -3224,14 +3293,18 @@
     }
 
     async function markOrderAsDelivered(reqId) {
-      const { error } = await sb.from('quote_requests').update({ status: 'delivered' }).eq('id', reqId);
+      const { data, error } = await sb.rpc('merchant_mark_order_delivered', { p_request_id: reqId });
       if (error) {
-        showToast('خطأ في الأرشفة: ' + error.message, true);
-      } else {
-        showToast('✅ تم تسليم الطلب وإصدار الفاتورة وإضافته لأرباح اليوم!');
-        await loadAllData();
-        openInvoiceModalForOrder(reqId);
+        showToast('تعذر تأكيد التسليم: ' + error.message, true);
+        return;
       }
+      if (!data || data.success !== true) {
+        showToast('لم يؤكد النظام التسليم. أعد المحاولة.', true);
+        return;
+      }
+      showToast('✅ تم تأكيد التسليم وتسجيل العملية في دفتر المبيعات مرة واحدة.');
+      await loadAllData();
+      openInvoiceModalForOrder(reqId);
     }
 
     // --- طلبات الزبون والاقتراح الذكي للسلع (search_product_suggestions RPC) ---
@@ -3375,6 +3448,7 @@
       const cat = CATEGORIES[selectedCategory] || CATEGORIES.supermarket;
       return `
         <div class="space-y-4">
+          ${renderPushActivationBanner()}
           <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-2.5">
             <div class="flex items-center justify-between">
               <h2 class="font-extrabold text-sm text-gray-800">1. اختر مجال المشتريات</h2>
@@ -3608,6 +3682,7 @@
                         <div>
                           <div class="flex items-center gap-1.5">
                             <span class="font-extrabold text-xs cursor-pointer text-emerald-700 hover:underline" onclick="viewUserProfile('${of.merchant_id}')">${escapeHTML(of.profiles?.shop_name || 'محل تجاري')} ⭐</span>
+                            ${of.is_auto ? '<span class="text-[9px] px-2 py-0.5 rounded-full font-extrabold bg-blue-100 text-blue-700">⚡ تسعير آلي</span>' : ''}
                             ${totalReqItems > 0 ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${availCount === totalReqItems ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">متوفر ${availCount}/${totalReqItems}</span>` : ''}
                           </div>
                           <div>${distText}</div>
@@ -3636,9 +3711,9 @@
                         </div>
                       </div>
 
-                      <div class="grid grid-cols-2 gap-2 pt-1">
-                        <a href="tel:${escapeHTML(of.profiles?.phone || '')}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-xs font-bold text-center">📞 اتصال</a>
-                        <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-1.5 rounded-lg text-xs font-bold text-center">💬 واتساب</a>
+                      <div class="grid grid-cols-3 gap-2 pt-1">
+                        ${of.profiles?.phone ? `<a href="tel:${escapeHTML(of.profiles.phone)}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-1.5 rounded-lg text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
+                        <button onclick="openOrderChat('${req.id}','${of.merchant_id}')" class="bg-blue-600 text-white py-1.5 rounded-lg text-[11px] font-bold text-center">💬 دردشة</button>
                       </div>
 
                       ${!isConfirmedOrDelivered ? `
@@ -3674,6 +3749,18 @@
     }
 
     // --- لوحة طلبات التاجر ---
+    function renderProHomeBanner() {
+      const expires = currentProfile.pro_expires_at ? new Date(currentProfile.pro_expires_at) : null;
+      const active = Boolean(currentProfile.is_pro) && (!expires || expires.getTime() > Date.now());
+      const status = active
+        ? 'باقة Pro فعالة' + (expires ? ' حتى ' + expires.toLocaleDateString('ar-DZ') : '')
+        : 'فعّل باقة Pro لمدة 30 يوماً';
+      return '<div class="bg-gradient-to-r from-amber-50 to-white border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2">' +
+        '<div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">TASAIRATI PRO</div><div class="text-xs font-extrabold text-gray-900 mt-1">' + escapeHTML(status) + '</div><div class="text-[10px] text-gray-500 mt-0.5">1000 دج أو 4 USDT / 30 يوماً</div></div>' +
+        '<button onclick="switchTab(&quot;profile&quot;)" class="bg-amber-600 text-white px-3 py-2 rounded-xl text-[11px] font-extrabold shrink-0">إدارة Pro ⭐</button>' +
+      '</div>';
+    }
+
     function renderMerchantDashboard() {
       return `<div class="space-y-4">
         <div class="bg-white p-3 rounded-2xl border border-gray-100 flex justify-between items-center">
@@ -3682,6 +3769,8 @@
             ${showAllWilayas ? '🌍 كل الولايات (58)' : `📍 ${escapeHTML(currentProfile.wilaya)} فقط`}
           </button>
         </div>
+        ${renderProHomeBanner()}
+        ${renderPushActivationBanner()}
 
         ${openRequests.length === 0 ? `
           <div class="text-center py-12 bg-white rounded-2xl border border-gray-100 p-6">
@@ -3797,6 +3886,81 @@
       if (box) box.classList.toggle('hidden', val !== 'facture');
     }
 
+    function renderProSubscriptionCard() {
+      const expires = currentProfile.pro_expires_at ? new Date(currentProfile.pro_expires_at) : null;
+      const active = Boolean(currentProfile.is_pro) && (!expires || expires.getTime() > Date.now());
+      const latest = merchantSubscriptionRequests[0] || null;
+      const pending = merchantSubscriptionRequests.some(r => r.status === 'pending');
+      const statusText = active
+        ? '✓ باقة Pro نشطة'
+        : (pending ? '⏳ طلبك قيد المراجعة' : (latest?.status === 'rejected' ? 'لم تتم الموافقة على آخر طلب' : 'غير مشترك حالياً'));
+      const expiryText = active && expires
+        ? 'صالحة حتى ' + expires.toLocaleDateString('ar-DZ')
+        : (active ? 'الاشتراك نشط' : 'التفعيل لمدة 30 يوماً بعد موافقة الإدارة');
+      const requestForm = pending
+        ? '<div class="mt-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 text-xs font-bold">طلب اشتراك قيد المراجعة حالياً. لا تحتاج إلى إرسال طلب آخر.</div>'
+        : '<div class="mt-3 space-y-2">' +
+          '<label class="block text-[11px] font-bold text-gray-700">رقم هاتف للتواصل بشأن الدفع</label>' +
+          '<input id="pro-phone" type="tel" dir="ltr" value="' + escapeHTML(currentProfile.phone || '') + '" placeholder="0550123456" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none">' +
+          '<label class="block text-[11px] font-bold text-gray-700">طريقة الدفع</label>' +
+          '<select id="pro-currency" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm"><option value="DZD">1000 دينار جزائري</option><option value="USDT">4 USDT</option></select>' +
+          '<label class="block text-[11px] font-bold text-gray-700">صورة وصل الدفع (JPG أو PNG)</label>' +
+          '<input id="pro-receipt" type="file" accept="image/jpeg,image/png" capture="environment" class="w-full text-xs file:mr-2 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700">' +
+          '<button type="button" onclick="submitProRequest()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-2.5 rounded-xl text-xs">📨 إرسال طلب الاشتراك للإدارة</button>' +
+          '</div>';
+
+      return '<section class="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 space-y-3">' +
+        '<div class="flex items-center justify-between gap-2"><div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">TASAIRATI PRO</div><h3 class="font-extrabold text-base text-gray-900 mt-0.5">باقة التاجر Pro</h3></div><span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-[10px] font-extrabold">PRO</span></div>' +
+        '<div class="grid grid-cols-2 gap-2"><div class="bg-white rounded-xl border border-amber-100 p-3"><div class="text-[10px] text-gray-500">السعر</div><div class="font-extrabold text-sm text-gray-900 mt-1">1000 دج أو 4 USDT</div></div><div class="bg-white rounded-xl border border-amber-100 p-3"><div class="text-[10px] text-gray-500">مدة الصلاحية</div><div class="font-extrabold text-sm text-gray-900 mt-1">30 يوماً</div></div></div>' +
+        '<div class="bg-white rounded-xl border border-gray-100 p-3"><div class="text-xs font-extrabold text-gray-800 mb-2">مزايا أدوات التاجر</div><ul class="text-[11px] text-gray-600 space-y-1.5"><li>✓ إدارة مخزون السلع والأسعار.</li><li>✓ الاستجابة الآلية لطلبات التسعير حسب المخزون.</li><li>✓ سجل المبيعات وتقارير الأرباح.</li><li>✓ إدارة العروض ومتابعة الطلبات.</li></ul></div>' +
+        '<div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-gray-100 p-3"><div><div class="text-[11px] font-extrabold ' + (active ? 'text-emerald-700' : 'text-gray-700') + '">' + statusText + '</div><div class="text-[10px] text-gray-500 mt-1">' + expiryText + '</div></div>' +
+        (active ? '<span class="text-xl">⭐</span>' : '<span class="text-xl">🔒</span>') + '</div>' +
+        (latest?.status === 'rejected' && !pending ? '<div class="text-[10px] text-red-700 bg-red-50 p-2 rounded-lg">تم رفض آخر طلب. يمكنك إرسال طلب جديد بعد مراجعة بيانات الدفع.</div>' : '') +
+        requestForm +
+        '<p class="text-[10px] text-gray-400 leading-5">تتم مراجعة الوصل من الإدارة عبر تيليغرام. لا يتم تفعيل الباقة تلقائياً عند رفع الصورة.</p>' +
+      '</section>';
+    }
+
+    async function submitProRequest() {
+      if (merchantSubscriptionRequests.some(r => r.status === 'pending')) {
+        return showToast('لديك طلب اشتراك قيد المراجعة بالفعل.', true);
+      }
+      const rawPhone = document.getElementById('pro-phone')?.value.trim() || '';
+      const phone = normalizeDzPhone(rawPhone);
+      const file = document.getElementById('pro-receipt')?.files?.[0];
+      const currency = document.getElementById('pro-currency')?.value === 'USDT' ? 'USDT' : 'DZD';
+      const amount = currency === 'USDT' ? 4 : 1000;
+      if (!isValidDzPhone(phone)) return showToast('أدخل رقم هاتف صحيحاً للتواصل بشأن الدفع.', true);
+      if (!file || !['image/jpeg','image/png'].includes(file.type)) return showToast('أرفق صورة وصل بصيغة JPG أو PNG.', true);
+      if (file.size > 10 * 1024 * 1024) return showToast('حجم صورة الوصل يجب ألا يتجاوز 10 ميغابايت.', true);
+
+      const ext = file.type === 'image/png' ? 'png' : 'jpg';
+      const path = currentProfile.id + '/' + Date.now() + '_' + Math.random().toString(36).slice(2,8) + '.' + ext;
+      showToast('⏳ جاري رفع وصل الدفع...');
+      const { error: uploadError } = await sb.storage.from('pro-receipts').upload(path,file,{
+        contentType:file.type,cacheControl:'3600',upsert:false
+      });
+      if (uploadError) return showToast('تعذر رفع الوصل: ' + uploadError.message,true);
+
+      const { error } = await sb.from('subscription_requests').insert({
+        merchant_id:currentProfile.id,
+        merchant_name:currentProfile.shop_name || currentProfile.full_name,
+        phone,
+        receipt_url:path,
+        payment_currency:currency,
+        payment_amount:amount,
+        duration_days:30
+      });
+      if (error) {
+        await sb.storage.from('pro-receipts').remove([path]);
+        return showToast('تعذر إرسال طلب الاشتراك: ' + error.message,true);
+      }
+
+      showToast('✅ تم إرسال طلب Pro إلى الإدارة للمراجعة.');
+      await loadAllData();
+      renderCurrentTab();
+    }
+
     function renderProfileView() {
       const isMerchant = currentProfile.role === 'merchant';
       const avatarDisplay = editAvatarUrl || currentProfile.avatar_url;
@@ -3817,6 +3981,7 @@
             <h2 class="font-extrabold text-base text-gray-900 mt-1">${escapeHTML(currentProfile.shop_name || currentProfile.full_name)}</h2>
             <p class="text-xs text-gray-400">تعديل بيانات الحساب الشخصي وموقع المحل على الخريطة</p>
           </div>
+          ${isMerchant ? renderProSubscriptionCard() : ''}
 
           <div class="space-y-3">
             <div>
@@ -3833,9 +3998,12 @@
                 <select id="edit-category" class="category-select w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm bg-white outline-none"></select>
               </div>
             ` : ''}
-            <div>
-              <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف</label>
-              <input type="tel" id="edit-phone" value="${escapeHTML(currentProfile.phone || '')}" dir="ltr" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-right outline-none">
+            <div class="space-y-2">
+              <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف (اختياري)</label>
+              <input type="tel" id="edit-phone" value="${escapeHTML(currentProfile.phone || '')}" dir="ltr" placeholder="0550123456" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-right outline-none">
+              <p class="text-[10px] text-gray-500">رقمك لا يظهر للآخرين قبل تأكيده. يمكنك استخدام الدردشة دون مشاركة رقمك.</p>
+              <div class="text-[10px] font-bold ${currentProfile.phone_verified ? 'text-emerald-700' : 'text-amber-700'}">${currentProfile.phone_verified ? '✓ رقم الهاتف مؤكد' : '⚠ رقم الهاتف غير مؤكد'}</div>
+              ${currentProfile.phone_verified ? `<label class="flex items-center gap-2 text-xs text-gray-700"><input type="checkbox" id="edit-phone-public" ${currentProfile.phone_public ? 'checked' : ''}> أوافق على مشاركة رقمي مع أطراف الطلبات التي أتواصل معها</label>` : ''}
             </div>
             <div class="grid grid-cols-2 gap-2">
               <div>
@@ -3884,16 +4052,22 @@
 
     async function saveProfileChanges() {
       const fullName = document.getElementById('edit-name').value.trim();
-      const phone = normalizeDzPhone(document.getElementById('edit-phone').value.trim());
+      const rawPhone = document.getElementById('edit-phone').value.trim();
+      const phone = rawPhone ? normalizeDzPhone(rawPhone) : null;
       const wilaya = document.getElementById('edit-wilaya').value;
       const municipality = document.getElementById('edit-municipality').value.trim();
       const shopName = document.getElementById('edit-shop') ? document.getElementById('edit-shop').value.trim() : null;
       const category = document.getElementById('edit-category') ? document.getElementById('edit-category').value : null;
 
       if (!fullName) return showToast('يرجى كتابة الاسم الكامل', true);
-      if (!isValidDzPhone(phone)) return showToast('يرجى إدخال رقم هاتف جزائري صحيح', true);
+      if (rawPhone && !isValidDzPhone(phone)) return showToast('يرجى إدخال رقم هاتف جزائري صحيح', true);
 
       const updateData = { full_name: fullName, phone, wilaya, municipality };
+      if (currentProfile.phone_verified && phone === currentProfile.phone) {
+        updateData.phone_public = Boolean(document.getElementById('edit-phone-public')?.checked);
+      } else {
+        updateData.phone_public = false;
+      }
       if (shopName !== null) updateData.shop_name = shopName;
       if (category !== null) updateData.category = category;
       if (editAvatarUrl) updateData.avatar_url = editAvatarUrl;
@@ -3916,6 +4090,14 @@
 
     async function handleLogout() {
       localStorage.removeItem('tasairati_cached_profile');
+      localStorage.removeItem('tasairati_current_tab');
+      localStorage.removeItem('tasairati_chat_conversation');
+      if (window.OneSignalDeferred) {
+        window.OneSignalDeferred.push(async function(OneSignal) {
+          try { await OneSignal.logout(); } catch (e) {}
+        });
+      }
+      try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
       await sb.auth.signOut();
       currentUser = null;
       currentProfile = null;
@@ -3942,13 +4124,17 @@
     });
   </script>
 
+  <script src="/chat.js" defer></script>
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.OneSignalDeferred.push(async function(OneSignal) {
       await OneSignal.init({
         appId: "598d034c-3d51-4e39-bf11-ae84a66dc028",
+        serviceWorkerPath: "/sw.js",
+        serviceWorkerParam: { scope: "/" },
       });
+      syncNotificationButton(OneSignal);
     });
   </script>
   <script>
