@@ -376,6 +376,7 @@
     let currentProfile = null;
     let authMode = 'login';
     let authMethod = 'phone';
+    let pushNotificationsEnabled = false;
     let currentTab = 'home';
     let selectedCategory = 'supermarket';
     let categorySearchQuery = '';
@@ -812,12 +813,27 @@
 
     function syncNotificationButton(OneSignal) {
       const btn = document.getElementById('notification-enable-btn');
-      if (!btn) return;
       const enabled = Boolean(OneSignal?.User?.PushSubscription?.optedIn);
+      const changed = pushNotificationsEnabled !== enabled;
+      pushNotificationsEnabled = enabled;
       btn.textContent = enabled ? '🔔✓' : '🔔';
       btn.title = enabled ? 'الإشعارات مفعلة على هذا الجهاز' : 'اضغط لتفعيل الإشعارات على هذا الجهاز';
-      btn.classList.toggle('bg-emerald-400', enabled);
-      btn.classList.toggle('text-emerald-950', enabled);
+      if (btn) {
+        btn.classList.toggle('bg-emerald-400', enabled);
+        btn.classList.toggle('text-emerald-950', enabled);
+      }
+      if (changed && currentProfile && currentTab === 'home') renderCurrentTab();
+    }
+
+    function renderPushActivationBanner() {
+      if (pushNotificationsEnabled) return '';
+      const denied = 'Notification' in window && Notification.permission === 'denied';
+      const message = denied
+        ? 'الإشعارات محظورة من إعدادات المتصفح. افتح إعدادات الموقع في Chrome واسمح بالإشعارات.'
+        : 'فعّل الإشعارات لتصلك الطلبات الجديدة والرسائل وعروض الأسعار فوراً، حتى عندما لا يكون التطبيق مفتوحاً.';
+      return '<div class="bg-blue-50 border border-blue-200 rounded-2xl p-3 flex items-center gap-3">' +
+        '<div class="text-2xl">🔔</div><div class="flex-1"><div class="text-xs font-extrabold text-blue-900">لا تفوّت أي طلب أو رسالة</div><p class="text-[10px] text-blue-700 mt-1">' + message + '</p></div>' +
+        '<button onclick="requestNotificationPermission()" class="bg-blue-600 text-white px-3 py-2 rounded-xl text-[10px] font-extrabold shrink-0">تفعيل</button></div>';
     }
 
     async function requestNotificationPermission() {
@@ -3432,6 +3448,7 @@
       const cat = CATEGORIES[selectedCategory] || CATEGORIES.supermarket;
       return `
         <div class="space-y-4">
+          ${renderPushActivationBanner()}
           <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-2.5">
             <div class="flex items-center justify-between">
               <h2 class="font-extrabold text-sm text-gray-800">1. اختر مجال المشتريات</h2>
@@ -3753,6 +3770,7 @@
           </button>
         </div>
         ${renderProHomeBanner()}
+        ${renderPushActivationBanner()}
 
         ${openRequests.length === 0 ? `
           <div class="text-center py-12 bg-white rounded-2xl border border-gray-100 p-6">
