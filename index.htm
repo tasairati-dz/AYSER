@@ -1422,6 +1422,12 @@
     function switchTab(tab) {
       currentTab = tab;
       localStorage.setItem('tasairati_current_tab', tab);
+      try {
+        const url = new URL(window.location.href);
+        url.searchParams.set('tab', tab);
+        if (tab !== 'chat') url.searchParams.delete('conversation_id');
+        window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+      } catch (e) {}
       const isMer = currentProfile.role === 'merchant';
       const tabsList = isMer ? ['home', 'inventory', 'profits', 'deals', 'market', 'history', 'profile', 'chat'] : ['home', 'deals', 'market', 'merchants', 'orders', 'profile', 'chat'];
       tabsList.forEach(t => {
@@ -4054,6 +4060,12 @@
       localStorage.removeItem('tasairati_cached_profile');
       localStorage.removeItem('tasairati_current_tab');
       localStorage.removeItem('tasairati_chat_conversation');
+      if (window.OneSignalDeferred) {
+        window.OneSignalDeferred.push(async function(OneSignal) {
+          try { await OneSignal.logout(); } catch (e) {}
+        });
+      }
+      try { window.history.replaceState({}, document.title, window.location.pathname); } catch (e) {}
       await sb.auth.signOut();
       currentUser = null;
       currentProfile = null;
