@@ -397,6 +397,7 @@
     let historyRequests = [];
     let merchantDeliveredRequests = [];
     let merchantTransactions = [];
+    let merchantSubscriptionRequests = [];
     let allMerchants = [];
     let merchantInventory = [];
     let wilayaCatalogSuggestions = [];
@@ -1515,6 +1516,13 @@
           } else {
             merchantTransactions = transactionData || [];
           }
+          const { data: subscriptionData, error: subscriptionError } = await sb
+            .from('subscription_requests')
+            .select('*')
+            .eq('merchant_id', currentProfile.id)
+            .order('created_at', { ascending: false })
+            .limit(5);
+          merchantSubscriptionRequests = subscriptionError ? [] : (subscriptionData || []);
         }
       } catch (err) {
         loadOfflineInventoryFallback();
@@ -3820,6 +3828,81 @@
       if (box) box.classList.toggle('hidden', val !== 'facture');
     }
 
+    function renderProSubscriptionCard() {
+      const expires = currentProfile.pro_expires_at ? new Date(currentProfile.pro_expires_at) : null;
+      const active = Boolean(currentProfile.is_pro) && (!expires || expires.getTime() > Date.now());
+      const latest = merchantSubscriptionRequests[0] || null;
+      const pending = merchantSubscriptionRequests.some(r => r.status === 'pending');
+      const statusText = active
+        ? '✓ باقة Pro نشطة'
+        : (pending ? '⏳ طلبك قيد المراجعة' : (latest?.status === 'rejected' ? 'لم تتم الموافقة على آخر طلب' : 'غير مشترك حالياً'));
+      const expiryText = active && expires
+        ? 'صالحة حتى ' + expires.toLocaleDateString('ar-DZ')
+        : (active ? 'الاشتراك نشط' : 'التفعيل لمدة 30 يوماً بعد موافقة الإدارة');
+      const requestForm = pending
+        ? '<div class="mt-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 text-xs font-bold">طلب اشتراك قيد المراجعة حالياً. لا تحتاج إلى إرسال طلب آخر.</div>'
+        : '<div class="mt-3 space-y-2">' +
+          '<label class="block text-[11px] font-bold text-gray-700">رقم هاتف للتواصل بشأن الدفع</label>' +
+          '<input id="pro-phone" type="tel" dir="ltr" value="' + escapeHTML(currentProfile.phone || '') + '" placeholder="0550123456" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none">' +
+          '<label class="block text-[11px] font-bold text-gray-700">طريقة الدفع</label>' +
+          '<select id="pro-currency" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm"><option value="DZD">1000 دينار جزائري</option><option value="USDT">4 USDT</option></select>' +
+          '<label class="block text-[11px] font-bold text-gray-700">صورة وصل الدفع (JPG أو PNG)</label>' +
+          '<input id="pro-receipt" type="file" accept="image/jpeg,image/png" capture="environment" class="w-full text-xs file:mr-2 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700">' +
+          '<button type="button" onclick="submitProRequest()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-2.5 rounded-xl text-xs">📨 إرسال طلب الاشتراك للإدارة</button>' +
+          '</div>';
+
+      return '<section class="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 space-y-3">' +
+        '<div class="flex items-center justify-between gap-2"><div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">TASAIRATI PRO</div><h3 class="font-extrabold text-base text-gray-900 mt-0.5">باقة التاجر Pro</h3></div><span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-[10px] font-extrabold">PRO</span></div>' +
+        '<div class="grid grid-cols-2 gap-2"><div class="bg-white rounded-xl border border-amber-100 p-3"><div class="text-[10px] text-gray-500">السعر</div><div class="font-extrabold text-sm text-gray-900 mt-1">1000 دج أو 4 USDT</div></div><div class="bg-white rounded-xl border border-amber-100 p-3"><div class="text-[10px] text-gray-500">مدة الصلاحية</div><div class="font-extrabold text-sm text-gray-900 mt-1">30 يوماً</div></div></div>' +
+        '<div class="bg-white rounded-xl border border-gray-100 p-3"><div class="text-xs font-extrabold text-gray-800 mb-2">مزايا أدوات التاجر</div><ul class="text-[11px] text-gray-600 space-y-1.5"><li>✓ إدارة مخزون السلع والأسعار.</li><li>✓ الاستجابة الآلية لطلبات التسعير حسب المخزون.</li><li>✓ سجل المبيعات وتقارير الأرباح.</li><li>✓ إدارة العروض ومتابعة الطلبات.</li></ul></div>' +
+        '<div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-gray-100 p-3"><div><div class="text-[11px] font-extrabold ' + (active ? 'text-emerald-700' : 'text-gray-700') + '">' + statusText + '</div><div class="text-[10px] text-gray-500 mt-1">' + expiryText + '</div></div>' +
+        (active ? '<span class="text-xl">⭐</span>' : '<span class="text-xl">🔒</span>') + '</div>' +
+        (latest?.status === 'rejected' && !pending ? '<div class="text-[10px] text-red-700 bg-red-50 p-2 rounded-lg">تم رفض آخر طلب. يمكنك إرسال طلب جديد بعد مراجعة بيانات الدفع.</div>' : '') +
+        requestForm +
+        '<p class="text-[10px] text-gray-400 leading-5">تتم مراجعة الوصل من الإدارة عبر تيليغرام. لا يتم تفعيل الباقة تلقائياً عند رفع الصورة.</p>' +
+      '</section>';
+    }
+
+    async function submitProRequest() {
+      if (merchantSubscriptionRequests.some(r => r.status === 'pending')) {
+        return showToast('لديك طلب اشتراك قيد المراجعة بالفعل.', true);
+      }
+      const rawPhone = document.getElementById('pro-phone')?.value.trim() || '';
+      const phone = normalizeDzPhone(rawPhone);
+      const file = document.getElementById('pro-receipt')?.files?.[0];
+      const currency = document.getElementById('pro-currency')?.value === 'USDT' ? 'USDT' : 'DZD';
+      const amount = currency === 'USDT' ? 4 : 1000;
+      if (!isValidDzPhone(phone)) return showToast('أدخل رقم هاتف صحيحاً للتواصل بشأن الدفع.', true);
+      if (!file || !['image/jpeg','image/png'].includes(file.type)) return showToast('أرفق صورة وصل بصيغة JPG أو PNG.', true);
+      if (file.size > 10 * 1024 * 1024) return showToast('حجم صورة الوصل يجب ألا يتجاوز 10 ميغابايت.', true);
+
+      const ext = file.type === 'image/png' ? 'png' : 'jpg';
+      const path = currentProfile.id + '/' + Date.now() + '_' + Math.random().toString(36).slice(2,8) + '.' + ext;
+      showToast('⏳ جاري رفع وصل الدفع...');
+      const { error: uploadError } = await sb.storage.from('pro-receipts').upload(path,file,{
+        contentType:file.type,cacheControl:'3600',upsert:false
+      });
+      if (uploadError) return showToast('تعذر رفع الوصل: ' + uploadError.message,true);
+
+      const { error } = await sb.from('subscription_requests').insert({
+        merchant_id:currentProfile.id,
+        merchant_name:currentProfile.shop_name || currentProfile.full_name,
+        phone,
+        receipt_url:path,
+        payment_currency:currency,
+        payment_amount:amount,
+        duration_days:30
+      });
+      if (error) {
+        await sb.storage.from('pro-receipts').remove([path]);
+        return showToast('تعذر إرسال طلب الاشتراك: ' + error.message,true);
+      }
+
+      showToast('✅ تم إرسال طلب Pro إلى الإدارة للمراجعة.');
+      await loadAllData();
+      renderCurrentTab();
+    }
+
     function renderProfileView() {
       const isMerchant = currentProfile.role === 'merchant';
       const avatarDisplay = editAvatarUrl || currentProfile.avatar_url;
@@ -3840,6 +3923,7 @@
             <h2 class="font-extrabold text-base text-gray-900 mt-1">${escapeHTML(currentProfile.shop_name || currentProfile.full_name)}</h2>
             <p class="text-xs text-gray-400">تعديل بيانات الحساب الشخصي وموقع المحل على الخريطة</p>
           </div>
+          ${isMerchant ? renderProSubscriptionCard() : ''}
 
           <div class="space-y-3">
             <div>
