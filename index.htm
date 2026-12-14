@@ -3705,6 +3705,18 @@
     }
 
     // --- لوحة طلبات التاجر ---
+    function renderProHomeBanner() {
+      const expires = currentProfile.pro_expires_at ? new Date(currentProfile.pro_expires_at) : null;
+      const active = Boolean(currentProfile.is_pro) && (!expires || expires.getTime() > Date.now());
+      const status = active
+        ? 'باقة Pro فعالة' + (expires ? ' حتى ' + expires.toLocaleDateString('ar-DZ') : '')
+        : 'فعّل باقة Pro لمدة 30 يوماً';
+      return '<div class="bg-gradient-to-r from-amber-50 to-white border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2">' +
+        '<div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">TASAIRATI PRO</div><div class="text-xs font-extrabold text-gray-900 mt-1">' + escapeHTML(status) + '</div><div class="text-[10px] text-gray-500 mt-0.5">1000 دج أو 4 USDT / 30 يوماً</div></div>' +
+        '<button onclick="switchTab(&quot;profile&quot;)" class="bg-amber-600 text-white px-3 py-2 rounded-xl text-[11px] font-extrabold shrink-0">إدارة Pro ⭐</button>' +
+      '</div>';
+    }
+
     function renderMerchantDashboard() {
       return `<div class="space-y-4">
         <div class="bg-white p-3 rounded-2xl border border-gray-100 flex justify-between items-center">
@@ -3713,6 +3725,7 @@
             ${showAllWilayas ? '🌍 كل الولايات (58)' : `📍 ${escapeHTML(currentProfile.wilaya)} فقط`}
           </button>
         </div>
+        ${renderProHomeBanner()}
 
         ${openRequests.length === 0 ? `
           <div class="text-center py-12 bg-white rounded-2xl border border-gray-100 p-6">
