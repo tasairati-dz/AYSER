@@ -1,12 +1,22 @@
+
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
-// غيّر هذا الرقم مع كل تحديث لإجبار المتصفحات على تحميل النسخة الجديدة
-const CACHE_VERSION = 'tasairati-v2026-11-21';
-const PRECACHE = ['/', '/index.html', '/manifest.json', '/icon-192.png', '/icon-512.png'];
+// تحديث رقم النسخة لإجبار المتصفح على تحميل الكاش الجديد
+const CACHE_VERSION = 'tasairati-v2026-12-14-1';
+
+const PRECACHE = [
+  '/',
+  '/index.htm',
+  '/manifest.json',
+  '/icon-192.png',
+  '/icon-512.png'
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_VERSION).then((cache) => cache.addAll(PRECACHE)).catch(() => {})
+    caches.open(CACHE_VERSION)
+      .then((cache) => cache.addAll(PRECACHE))
+      .catch(() => {})
   );
   self.skipWaiting();
 });
@@ -14,33 +24,56 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE_VERSION).map((k) => caches.delete(k))))
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key !== CACHE_VERSION)
+            .map((key) => caches.delete(key))
+        )
+      )
       .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('message', (event) => {
-  if (event.data === 'SKIP_WAITING') self.skipWaiting();
+  if (event.data === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
 });
 
-// الشبكة أولاً للصفحات (حتى تظهر التحديثات فوراً) مع الرجوع للكاش عند انقطاع الإنترنت
+// الشبكة أولاً، ثم الكاش عند انقطاع الإنترنت
 self.addEventListener('fetch', (event) => {
   const req = event.request;
+
   if (req.method !== 'GET') return;
+
   const url = new URL(req.url);
+
   if (url.origin !== self.location.origin) return;
 
   event.respondWith(
     fetch(req)
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_VERSION).then((cache) => cache.put(req, copy));
+      .then((response) => {
+        if (response && response.ok) {
+          const copy = response.clone();
+
+          caches.open(CACHE_VERSION)
+            .then((cache) => cache.put(req, copy))
+            .catch(() => {});
         }
-        return res;
+
+        return response;
       })
       .catch(() =>
-        caches.match(req).then((cached) => cached || (req.mode === 'navigate' ? caches.match('/index.html') : undefined))
+        caches.match(req).then((cached) => {
+          if (cached) return cached;
+
+          if (req.mode === 'navigate') {
+            return caches.match('/index.htm');
+          }
+
+          return undefined;
+        })
       )
   );
 });
