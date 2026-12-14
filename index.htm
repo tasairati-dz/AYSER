@@ -797,9 +797,22 @@
 
     async function requestNotificationPermission() {
       if (!("Notification" in window)) return showToast('متصفحك لا يدعم الإشعارات الفورية', true);
-      const permission = await Notification.requestPermission();
-      if (permission === "granted") showToast('✅ تم تفعيل الإشعارات الفورية بنجاح!');
-      else showToast('يرجى السماح بالإشعارات من إعدادات المتصفح', true);
+      if (!window.OneSignalDeferred) return showToast('خدمة الإشعارات لم تكتمل جاهزيتها، أعد المحاولة بعد لحظات', true);
+
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          await OneSignal.Notifications.requestPermission();
+          if (OneSignal.Notifications.permission) {
+            await OneSignal.User.PushSubscription.optIn();
+            showToast('✅ تم طلب تفعيل إشعارات تسعيرتي عبر OneSignal');
+          } else {
+            showToast('لم يتم السماح بالإشعارات. يمكنك تفعيلها من إعدادات المتصفح', true);
+          }
+        } catch (error) {
+          console.error('OneSignal permission error:', error);
+          showToast('تعذر تفعيل الإشعارات حالياً. تحقق من إعدادات المتصفح وحاول مجدداً', true);
+        }
+      });
     }
 
     function triggerBackgroundNotification(title, body) {
@@ -832,10 +845,10 @@
     }
 
     async function viewUserProfile(userId) {
-      const { data: userData, error } = await sb.from('profiles').select('*').eq('id', userId).single();
+      const { data: userData, error } = await sb.from('merchant_public_profiles').select('*').eq('id', userId).single();
       if (error || !userData) return showToast('تعذر تحميل الملف الشخصي', true);
 
-      const { data: reviewsData } = await sb.from('merchant_reviews').select('*, profiles:customer_id(full_name)').eq('merchant_id', userId).order('created_at', { ascending: false });
+      const { data: reviewsData } = await sb.from('merchant_reviews').select('*, profiles:customer_public_profiles!merchant_reviews_customer_id_fkey(full_name)').eq('merchant_id', userId).order('created_at', { ascending: false });
       const reviews = reviewsData || [];
       let avgRating = 5;
       if (reviews.length > 0) {
@@ -1223,104 +1236,6 @@
       return null;
     }
 
-    async function runInstantAutoPricingForRequest(reqObj) {
-      if (!reqObj || !reqObj.id || !reqObj.items || reqObj.items.length === 0) return 0;
-
-      try {
-        const { data: merchants } = await sb
-          .from('profiles')
-          .select('*')
-          .eq('role', 'merchant')
-          .eq('wilaya', reqObj.wilaya);
-
-        const eligibleMerchants = (merchants || []).filter(m => {
-          const catOk = !m.category || m.category === reqObj.category;
-          const delivSettings = getDeliverySettingsForMerchant(m);
-          return catOk && delivSettings.auto_respond_enabled !== false;
-        });
-
-        if (eligibleMerchants.length === 0) return 0;
-
-        const merchantIds = eligibleMerchants.map(m => m.id);
-        const { data: allInv } = await sb
-          .from('merchant_inventory')
-          .select('*')
-          .in('merchant_id', merchantIds);
-
-        if (!allInv || allInv.length === 0) return 0;
-
-        const { data: existingOffers } = await sb
-          .from('quote_offers')
-          .select('merchant_id')
-          .eq('request_id', reqObj.id);
-        const alreadyRepliedIds = new Set((existingOffers || []).map(o => o.merchant_id));
-
-        const invByMerchant = {};
-        for (const item of allInv) {
-          if (!invByMerchant[item.merchant_id]) invByMerchant[item.merchant_id] = [];
-          invByMerchant[item.merchant_id].push(item);
-        }
-
-        const offersToInsert = [];
-        for (const merchant of eligibleMerchants) {
-          if (alreadyRepliedIds.has(merchant.id)) continue;
-          const mInv = invByMerchant[merchant.id] || [];
-          if (mInv.length === 0) continue;
-
-          let itemsSum = 0;
-          let matchedCount = 0;
-          const pricedItems = [];
-
-          for (const reqItem of reqObj.items) {
-            const matchedInv = matchInventoryItem(reqItem, mInv);
-            const qtyNum = parseFloat(String(reqItem.qty || '1').replace(/[^\d.]/g, '')) || 1;
-            if (matchedInv && Number(matchedInv.unit_price) > 0) {
-              const linePrice = Number(matchedInv.unit_price) * qtyNum;
-              itemsSum += linePrice;
-              matchedCount++;
-              pricedItems.push({
-                name: reqItem.name,
-                qty: reqItem.qty,
-                price: linePrice,
-                unit_price: Number(matchedInv.unit_price),
-                cost_price: Number(matchedInv.cost_price || 0),
-                matched_name: matchedInv.item_name,
-                available: true
-              });
-            } else {
-              pricedItems.push({
-                name: reqItem.name,
-                qty: reqItem.qty,
-                price: 0,
-                cost_price: 0,
-                available: false
-              });
-            }
-          }
-
-          if (matchedCount > 0) {
-            const deliveryFee = calcMerchantDeliveryFeeForWilaya(merchant, reqObj.wilaya, reqObj.delivery_type);
-            offersToInsert.push({
-              request_id: reqObj.id,
-              merchant_id: merchant.id,
-              total_price: itemsSum + deliveryFee,
-              delivery_fee: deliveryFee,
-              priced_items: pricedItems,
-              status: 'pending'
-            });
-          }
-        }
-
-        if (offersToInsert.length > 0) {
-          await sb.from('quote_offers').insert(offersToInsert);
-        }
-        return offersToInsert.length;
-      } catch (e) {
-        console.error('Auto-pricing error:', e);
-        return 0;
-      }
-    }
-
     async function checkAndAutoRespondInventory(req) {
       if (req.status !== 'open' || (req.title || '').startsWith('[عرض سريع]') || (req.title || '').startsWith('[بيع مباشر]')) return;
       if (!req.items || req.items.length === 0) return;
@@ -1442,7 +1357,7 @@
         const nowIso = new Date().toISOString();
         const { data: dealsData } = await sb
           .from('flash_deals')
-          .select('*, profiles(shop_name, phone, avatar_url, wilaya, municipality, latitude, longitude)')
+          .select('*, profiles:merchant_public_profiles!flash_deals_merchant_id_fkey(shop_name, phone, avatar_url, wilaya, municipality, latitude, longitude)')
           .eq('wilaya', currentProfile.wilaya)
           .gt('expires_at', nowIso)
           .order('created_at', { ascending: false });
@@ -1455,7 +1370,7 @@
           .order('created_at', { ascending: false });
         dailyMarketAds = marketData || [];
 
-        const { data: merchData } = await sb.from('profiles').select('*').eq('role', 'merchant');
+        const { data: merchData } = await sb.from('merchant_public_profiles').select('*');
         allMerchants = merchData || [];
 
         if (currentProfile.role === 'merchant') {
@@ -1470,7 +1385,7 @@
           const localMerchantIds = allMerchants.filter(m => m.wilaya === currentProfile.wilaya).map(m => m.id);
           if (localMerchantIds.length > 0) {
             const { data: catItems } = await sb
-              .from('merchant_inventory')
+              .from('merchant_public_inventory')
               .select('item_name, unit_price, merchant_id')
               .in('merchant_id', localMerchantIds)
               .limit(150);
@@ -1483,7 +1398,7 @@
         if (currentProfile.role === 'customer') {
           const { data } = await sb
             .from('quote_requests')
-            .select('*, quote_offers(*, profiles(shop_name, full_name, phone, wilaya, municipality, avatar_url, category, latitude, longitude, delivery_settings))')
+            .select('*, quote_offers(*, profiles:merchant_public_profiles!quote_offers_merchant_id_fkey(shop_name, full_name, phone, wilaya, municipality, avatar_url, category, latitude, longitude, delivery_settings))')
             .eq('customer_id', currentProfile.id)
             .order('created_at', { ascending: false });
           myRequests = (data || []).filter(r => !(r.title || '').startsWith('[بيع مباشر]'));
@@ -1491,7 +1406,7 @@
         } else {
           let query = sb
             .from('quote_requests')
-            .select('*, profiles(id, full_name, phone, avatar_url, wilaya, municipality, latitude, longitude), quote_offers(*)')
+            .select('*, profiles:request_customer_profiles!quote_requests_customer_id_fkey(id, full_name, phone, avatar_url, wilaya, municipality, latitude, longitude), quote_offers(*)')
             .order('created_at', { ascending: false });
           
           if (!showAllWilayas) {
@@ -3592,16 +3507,10 @@
         if (error) {
           showToast('حدث خطأ: ' + error.message, true);
         } else {
-          const autoRepliesCount = await runInstantAutoPricingForRequest(insertedReq || reqPayload);
-
           draftItems = [];
           draftReqTitle = '';
           draftDeliveryType = 'delivery';
-          if (autoRepliesCount > 0) {
-            showToast(`⚡ وصلتك ${autoRepliesCount} تسعيرات آلية فورية من محلات ولايتك!`);
-          } else {
-            showToast('✅ تم إرسال طلبك للتجار بنجاح!');
-          }
+          showToast('✅ تم إرسال طلبك. ستظهر العروض فور وصولها من التجار.');
           await loadAllData();
           switchTab('orders');
         }
@@ -3616,11 +3525,11 @@
     async function refreshAutoQuotesForOrder(reqId) {
       const reqObj = myRequests.find(r => String(r.id) === String(reqId));
       if (!reqObj) return;
-      showToast('🔄 جاري البحث عن تسعيرات آلية إضافية...');
-      const count = await runInstantAutoPricingForRequest(reqObj);
-      if (count > 0) showToast(`⚡ تم إضافة ${count} تسعيرات جديدة!`);
-      else showToast('لا توجد تسعيرات آلية جديدة حالياً');
+      showToast('🔄 جاري تحديث العروض المستلمة...');
       await loadAllData();
+      const refreshedReq = myRequests.find(r => String(r.id) === String(reqId));
+      const offerCount = (refreshedReq?.quote_offers || []).length;
+      showToast(offerCount ? `تم تحديث الطلب، عدد العروض: ${offerCount}` : 'لا توجد عروض جديدة حتى الآن');
     }
 
     async function cancelCustomerRequest(reqId) {
