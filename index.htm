@@ -1350,14 +1350,19 @@
         const deliveryFee = calcMerchantDeliveryFeeForWilaya(currentProfile, req.wilaya, req.delivery_type);
         const totalPrice = sum + deliveryFee;
 
-        await sb.from('quote_offers').insert({
+        const { error: autoOfferError } = await sb.from('quote_offers').insert({
           request_id: req.id,
           merchant_id: currentProfile.id,
           total_price: totalPrice,
           delivery_fee: deliveryFee,
           priced_items: pricedItems,
-          status: 'pending'
+          status: 'pending',
+          is_auto: true,
+          notes: 'تسعير آلي حسب مخزون التاجر'
         });
+        if (autoOfferError && !String(autoOfferError.message || '').toLowerCase().includes('duplicate')) {
+          console.warn('تعذر حفظ العرض الآلي:', autoOfferError.message);
+        }
       }
     }
 
@@ -3639,6 +3644,7 @@
                         <div>
                           <div class="flex items-center gap-1.5">
                             <span class="font-extrabold text-xs cursor-pointer text-emerald-700 hover:underline" onclick="viewUserProfile('${of.merchant_id}')">${escapeHTML(of.profiles?.shop_name || 'محل تجاري')} ⭐</span>
+                            ${of.is_auto ? '<span class="text-[9px] px-2 py-0.5 rounded-full font-extrabold bg-blue-100 text-blue-700">⚡ تسعير آلي</span>' : ''}
                             ${totalReqItems > 0 ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${availCount === totalReqItems ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">متوفر ${availCount}/${totalReqItems}</span>` : ''}
                           </div>
                           <div>${distText}</div>
