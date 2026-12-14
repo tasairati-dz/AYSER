@@ -797,9 +797,22 @@
 
     async function requestNotificationPermission() {
       if (!("Notification" in window)) return showToast('متصفحك لا يدعم الإشعارات الفورية', true);
-      const permission = await Notification.requestPermission();
-      if (permission === "granted") showToast('✅ تم تفعيل الإشعارات الفورية بنجاح!');
-      else showToast('يرجى السماح بالإشعارات من إعدادات المتصفح', true);
+      if (!window.OneSignalDeferred) return showToast('خدمة الإشعارات لم تكتمل جاهزيتها، أعد المحاولة بعد لحظات', true);
+
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          await OneSignal.Notifications.requestPermission();
+          if (OneSignal.Notifications.permission) {
+            await OneSignal.User.PushSubscription.optIn();
+            showToast('✅ تم طلب تفعيل إشعارات تسعيرتي عبر OneSignal');
+          } else {
+            showToast('لم يتم السماح بالإشعارات. يمكنك تفعيلها من إعدادات المتصفح', true);
+          }
+        } catch (error) {
+          console.error('OneSignal permission error:', error);
+          showToast('تعذر تفعيل الإشعارات حالياً. تحقق من إعدادات المتصفح وحاول مجدداً', true);
+        }
+      });
     }
 
     function triggerBackgroundNotification(title, body) {
