@@ -917,10 +917,10 @@
           </div>
         ` : ''}
 
-        <div class="grid grid-cols-2 gap-2 mt-3">
-          <a href="tel:${escapeHTML(userData.phone || '')}" class="bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال</a>
+        ${userData.phone ? `<div class="grid grid-cols-2 gap-2 mt-3">
+          <a href="tel:${escapeHTML(userData.phone)}" class="bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال</a>
           <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-xs font-bold text-center">💬 واتساب</a>
-        </div>
+        </div>` : `<div class="mt-3 bg-blue-50 text-blue-700 text-xs rounded-xl p-3 text-center">رقم الهاتف غير مشارك. يمكنك التواصل عبر الدردشة داخل التطبيق.</div>`}
 
         ${canReview ? `
           <div class="mt-4 pt-3 border-t border-gray-100 text-right space-y-2">
@@ -2727,10 +2727,10 @@
                       <span class="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-bold">${CATEGORIES[m.category]?.short || 'محل'}</span>
                     </div>
                     ${m.latitude && m.longitude ? `<div class="pt-1"><a href="https://maps.google.com/?q=${m.latitude},${m.longitude}" target="_blank" class="block bg-blue-50 text-blue-700 py-1.5 rounded-lg text-xs font-bold text-center">🗺️ عرض موقع المحل على خريطة Google Maps</a></div>` : ''}
-                    <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-100">
-                      <a href="tel:${escapeHTML(m.phone || '')}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-xs font-bold text-center">📞 اتصال</a>
+                    ${m.phone ? `<div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-100">
+                      <a href="tel:${escapeHTML(m.phone)}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-xs font-bold text-center">📞 اتصال</a>
                       <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-1.5 rounded-lg text-xs font-bold text-center">💬 واتساب</a>
-                    </div>
+                    </div>` : ''}
                   </div>`;
               }).join('')
             }
@@ -2869,9 +2869,9 @@
                           </a>
                         </div>` : ''}
 
-                      <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-100">
-                        <a href="tel:${escapeHTML(customer.phone || '')}" class="bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال بالزبون</a>
-                        <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-xs font-bold text-center">💬 واتساب</a>
+                      <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100">
+                        ${customer.phone ? `<a href="tel:${escapeHTML(customer.phone)}" class="bg-emerald-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
+                        <button onclick="openOrderChat('${req.id}','${currentProfile.id}')" class="bg-blue-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 دردشة</button>
                       </div>
 
                       <div class="grid grid-cols-2 gap-2">
@@ -3204,8 +3204,7 @@
                 </div>` : '<div class="text-xs text-amber-600 font-bold">⚠️ موقع الزبون غير مسجل بدقة</div>'}
 
               <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100">
-                <a href="tel:${escapeHTML(customer.phone || '')}" class="bg-emerald-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">📞 اتصال</a>
-                <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 واتساب</a>
+                ${customer.phone ? `<a href="tel:${escapeHTML(customer.phone)}" class="bg-emerald-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
                 <button onclick="openOrderChat('${req.id}','${currentProfile.id}')" class="bg-blue-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 دردشة</button>
               </div>
 
@@ -3661,8 +3660,7 @@
                       </div>
 
                       <div class="grid grid-cols-3 gap-2 pt-1">
-                        <a href="tel:${escapeHTML(of.profiles?.phone || '')}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-[11px] font-bold text-center">📞 اتصال</a>
-                        <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-1.5 rounded-lg text-[11px] font-bold text-center">💬 واتساب</a>
+                        ${of.profiles?.phone ? `<a href="tel:${escapeHTML(of.profiles.phone)}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-1.5 rounded-lg text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
                         <button onclick="openOrderChat('${req.id}','${of.merchant_id}')" class="bg-blue-600 text-white py-1.5 rounded-lg text-[11px] font-bold text-center">💬 دردشة</button>
                       </div>
 
