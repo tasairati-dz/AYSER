@@ -3255,7 +3255,7 @@
 
               <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100">
                 ${customer.phone ? `<a href="tel:${escapeHTML(customer.phone)}" class="bg-emerald-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
-                <button onclick="openOrderChat('${req.id}','${currentProfile.id}')" class="bg-blue-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 دردشة</button>
+                ${req.customer_id !== currentProfile.id ? `<button onclick="openOrderChat('${req.id}','${currentProfile.id}')" class="bg-blue-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 دردشة</button>` : ''}
               </div>
 
               <div class="grid grid-cols-2 gap-2">
