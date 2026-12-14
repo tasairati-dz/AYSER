@@ -379,6 +379,7 @@
     let flashDeals = [];
     let historyRequests = [];
     let merchantDeliveredRequests = [];
+    let merchantTransactions = [];
     let allMerchants = [];
     let merchantInventory = [];
     let wilayaCatalogSuggestions = [];
@@ -394,6 +395,7 @@
 
     // متغيرات الأرباح والفواتير
     let selectedProfitDate = new Date().toISOString().split('T')[0];
+    let selectedProfitPeriod = 'day';
     let profitUnlocked = false;
     let activeInvoiceData = null;
     let invoicePrintFormat = 'a4';
@@ -1443,9 +1445,21 @@
           });
 
           merchantDeliveredRequests = allReqs.filter(r => {
-            const hasAcceptedOffer = (r.quote_offers || []).some(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
-            return hasAcceptedOffer && r.status === 'delivered';
+            const isOwnDirectSale = r.customer_id === currentProfile.id && (r.title || '').startsWith('[بيع مباشر]') && r.status === 'delivered';
+            const hasAcceptedOffer = (r.quote_offers || []).some(o => o.merchant_id === currentProfile.id && ['accepted','selected'].includes(o.status));
+            return isOwnDirectSale || (hasAcceptedOffer && r.status === 'delivered');
           });
+          const { data: transactionData, error: transactionError } = await sb
+            .from('merchant_transactions')
+            .select('*')
+            .order('transaction_at', { ascending: false })
+            .limit(1000);
+          if (transactionError) {
+            console.warn('تعذر تحميل دفتر المعاملات:', transactionError.message);
+            merchantTransactions = [];
+          } else {
+            merchantTransactions = transactionData || [];
+          }
         }
       } catch (err) {
         loadOfflineInventoryFallback();
@@ -1816,58 +1830,30 @@
       const unitSell = Number(document.getElementById('ds-sell-price').value || 0);
       const unitCost = Number(document.getElementById('ds-cost-price').value || 0);
       const customerLabel = document.getElementById('ds-customer-name').value.trim() || 'زبون المحل (بيع مباشر)';
-      const selectedInvId = document.getElementById('ds-inv-select')?.value;
+      const selectedInvId = document.getElementById('ds-inv-select')?.value || null;
 
       if (!itemName || unitSell <= 0) return showToast('يرجى إدخال اسم السلعة وسعر البيع', true);
-
       const lineTotal = unitSell * qty;
       const btn = document.getElementById('submit-ds-btn');
       if (btn) btn.disabled = true;
 
       try {
-        const pricedItem = {
-          name: itemName,
-          qty: String(qty),
-          price: lineTotal,
-          unit_price: unitSell,
-          cost_price: unitCost,
-          available: true
-        };
-
-        const { data: insertedReq, error } = await sb.from('quote_requests').insert({
-          customer_id: currentProfile.id,
-          category: currentProfile.category || 'supermarket',
-          wilaya: currentProfile.wilaya,
-          municipality: customerLabel,
-          title: `[بيع مباشر] ${itemName} (${qty})`,
-          items: [pricedItem],
-          delivery_type: 'pickup',
-          status: 'delivered'
-        }).select('*').single();
-
-        if (error) throw new Error(error.message);
-
-        await sb.from('quote_offers').insert({
-          request_id: insertedReq.id,
-          merchant_id: currentProfile.id,
-          total_price: lineTotal,
-          delivery_fee: 0,
-          priced_items: [pricedItem],
-          status: 'accepted'
+        const { data, error } = await sb.rpc('merchant_register_direct_sale', {
+          p_item_name: itemName,
+          p_qty: qty,
+          p_unit_sell: unitSell,
+          p_unit_cost: unitCost,
+          p_customer_label: customerLabel,
+          p_inventory_id: selectedInvId
         });
-
-        if (selectedInvId) {
-          const invItem = merchantInventory.find(i => String(i.id) === String(selectedInvId));
-          if (invItem && Number(invItem.stock_qty) > 0) {
-            const newStock = Math.max(0, Number(invItem.stock_qty) - qty);
-            await sb.from('merchant_inventory').update({ stock_qty: newStock }).eq('id', invItem.id);
-          }
-        }
+        if (error) throw new Error(error.message);
+        const sale = Array.isArray(data) ? data[0] : data;
+        if (!sale || !sale.request_id) throw new Error('لم يرجع النظام رقم عملية البيع');
 
         closeDirectSaleModal();
-        showToast(`✅ تم تسجيل البيع (+${lineTotal.toLocaleString()} دج) وإصدار الوصل!`);
+        showToast('✅ تم تسجيل البيع في دفتر المعاملات وإصدار الوصل بقيمة ' + Number(sale.amount || lineTotal).toLocaleString() + ' دج');
         await loadAllData();
-        openInvoiceModalForOrder(insertedReq.id);
+        openInvoiceModalForOrder(sale.request_id);
       } catch (err) {
         showToast('تعذر تسجيل البيع: ' + err.message, true);
       } finally {
@@ -1875,225 +1861,185 @@
       }
     }
 
+    function setProfitPeriod(period) {
+      selectedProfitPeriod = period;
+      renderCurrentTab();
+    }
+
+    function setProfitDate(dateValue) {
+      selectedProfitDate = dateValue || getLocalDateKey(new Date().toISOString());
+      selectedProfitPeriod = 'day';
+      renderCurrentTab();
+    }
+
     function renderMerchantProfitsView() {
       const settings = getDeliverySettingsForMerchant(currentProfile);
       const hasPin = Boolean(settings.profit_pin);
       const isLocked = hasPin && !profitUnlocked;
+      const now = new Date();
+      let rangeStart;
+      let rangeEnd;
+      let rangeLabel = '';
 
-      const todayKey = getLocalDateKey(new Date().toISOString());
-      const yesterdayObj = new Date();
-      yesterdayObj.setDate(yesterdayObj.getDate() - 1);
-      const yesterdayKey = getLocalDateKey(yesterdayObj.toISOString());
+      if (selectedProfitPeriod === 'day') {
+        const parts = (selectedProfitDate || getLocalDateKey(now.toISOString())).split('-').map(Number);
+        rangeStart = new Date(parts[0], parts[1] - 1, parts[2]);
+        rangeEnd = new Date(parts[0], parts[1] - 1, parts[2] + 1);
+        rangeLabel = rangeStart.toLocaleDateString('ar-DZ');
+      } else if (selectedProfitPeriod === 'week') {
+        rangeStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        rangeStart.setDate(rangeStart.getDate() - ((rangeStart.getDay() + 6) % 7));
+        rangeEnd = new Date(rangeStart);
+        rangeEnd.setDate(rangeEnd.getDate() + 7);
+        rangeLabel = rangeStart.toLocaleDateString('ar-DZ') + ' — ' + new Date(rangeEnd.getTime() - 1).toLocaleDateString('ar-DZ');
+      } else if (selectedProfitPeriod === 'month') {
+        rangeStart = new Date(now.getFullYear(), now.getMonth(), 1);
+        rangeEnd = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+        rangeLabel = rangeStart.toLocaleDateString('ar-DZ', { month: 'long', year: 'numeric' });
+      } else {
+        rangeStart = new Date(now.getFullYear(), 0, 1);
+        rangeEnd = new Date(now.getFullYear() + 1, 0, 1);
+        rangeLabel = String(now.getFullYear());
+      }
 
-      const dayDelivered = merchantDeliveredRequests.filter(r => getLocalDateKey(r.created_at) === selectedProfitDate);
-      const yesterdayDelivered = merchantDeliveredRequests.filter(r => getLocalDateKey(r.created_at) === yesterdayKey);
+      const dayDelivered = merchantTransactions.filter(tx => {
+        const date = new Date(tx.transaction_at || tx.created_at);
+        return date >= rangeStart && date < rangeEnd;
+      });
       const inTransitOrders = historyRequests;
-
       let confirmedRevenue = 0;
       let confirmedCost = 0;
       let confirmedProfit = 0;
       let confirmedDeliveryTotal = 0;
       let appSalesRev = 0;
       let directSalesRev = 0;
+      let unknownCostRevenue = 0;
+      let knownRevenue = 0;
       const productProfitMap = {};
 
-      for (const req of dayDelivered) {
-        const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
-        const fin = computeOrderFinancials(req, offer);
-        confirmedRevenue += fin.productsRevenue;
-        confirmedCost += fin.totalCost;
-        confirmedProfit += fin.netProfit;
-        confirmedDeliveryTotal += fin.deliveryFee;
+      for (const tx of dayDelivered) {
+        const amount = Number(tx.amount || 0);
+        confirmedRevenue += amount;
+        confirmedDeliveryTotal += Number(tx.delivery_fee || 0);
+        if (tx.transaction_type === 'direct_sale') directSalesRev += amount;
+        else appSalesRev += amount;
 
-        if ((req.title || '').startsWith('[بيع مباشر]')) directSalesRev += fin.productsRevenue;
-        else appSalesRev += fin.productsRevenue;
-
-        for (const it of fin.items) {
-          if (it.available === false || Number(it.price) <= 0) continue;
-          const qtyNum = parseFloat(String(it.qty || '1').replace(/[^\d.]/g, '')) || 1;
-          let unitCost = Number(it.cost_price || 0);
-          if (unitCost <= 0 && merchantInventory.length > 0) {
-            const matched = matchInventoryItem(it, merchantInventory);
-            if (matched) unitCost = Number(matched.cost_price || 0);
+        if (tx.cost_known) {
+          knownRevenue += amount;
+          confirmedCost += Number(tx.cost_amount || 0);
+          confirmedProfit += Number(tx.profit_amount || 0);
+          const items = Array.isArray(tx.metadata?.items) ? tx.metadata.items : [];
+          for (const it of items) {
+            if (it.available === false || Number(it.price || 0) <= 0) continue;
+            const qtyNum = parseFloat(String(it.qty || '1').replace(/[^\d.]/g, '')) || 1;
+            const unitCost = Number(it.cost_price || 0);
+            const itemProfit = Number(it.price || 0) - (unitCost * qtyNum);
+            const key = it.name || 'سلعة';
+            if (!productProfitMap[key]) productProfitMap[key] = { name: key, qty: 0, rev: 0, profit: 0 };
+            productProfitMap[key].qty += qtyNum;
+            productProfitMap[key].rev += Number(it.price || 0);
+            productProfitMap[key].profit += itemProfit;
           }
-          const itemProfit = Number(it.price) - (unitCost * qtyNum);
-          const key = it.name;
-          if (!productProfitMap[key]) productProfitMap[key] = { name: key, qty: 0, rev: 0, profit: 0 };
-          productProfitMap[key].qty += qtyNum;
-          productProfitMap[key].rev += Number(it.price);
-          productProfitMap[key].profit += itemProfit;
+        } else {
+          unknownCostRevenue += amount;
         }
       }
 
-      let yesterdayRevenue = 0;
-      for (const req of yesterdayDelivered) {
-        const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
-        yesterdayRevenue += computeOrderFinancials(req, offer).productsRevenue;
-      }
+      const todayKey = getLocalDateKey(now.toISOString());
+      const yesterdayObj = new Date(now);
+      yesterdayObj.setDate(yesterdayObj.getDate() - 1);
+      const yesterdayKey = getLocalDateKey(yesterdayObj.toISOString());
+      const yesterdayRevenue = selectedProfitPeriod === 'day'
+        ? merchantTransactions.filter(tx => getLocalDateKey(tx.transaction_at || tx.created_at) === yesterdayKey).reduce((sum, tx) => sum + Number(tx.amount || 0), 0)
+        : 0;
 
       let growthBadge = '';
-      if (selectedProfitDate === todayKey && yesterdayRevenue > 0) {
+      if (selectedProfitPeriod === 'day' && selectedProfitDate === todayKey && yesterdayRevenue > 0) {
         const pct = Math.round(((confirmedRevenue - yesterdayRevenue) / yesterdayRevenue) * 100);
         growthBadge = pct >= 0
-          ? `<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">▲ +${pct}% مقارنة بأمس</span>`
-          : `<span class="bg-red-100 text-red-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">▼ ${pct}% مقارنة بأمس</span>`;
+          ? '<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">▲ +' + pct + '% مقارنة بأمس</span>'
+          : '<span class="bg-red-100 text-red-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">▼ ' + pct + '% مقارنة بأمس</span>';
       }
 
       let transitRevenue = 0;
       let transitProfit = 0;
       for (const req of inTransitOrders) {
-        const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
+        const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && ['accepted','selected'].includes(o.status));
         const fin = computeOrderFinancials(req, offer);
         transitRevenue += fin.productsRevenue;
         transitProfit += fin.netProfit;
       }
 
       const topProducts = Object.values(productProfitMap).sort((a, b) => b.profit - a.profit).slice(0, 3);
-      const profitMarginPct = confirmedRevenue > 0 ? Math.round((confirmedProfit / confirmedRevenue) * 100) : 0;
+      const profitMarginPct = knownRevenue > 0 ? Math.round((confirmedProfit / knownRevenue) * 100) : 0;
+      const periodButtons = [
+        ['day','يومي'],['week','أسبوعي'],['month','شهري'],['year','سنوي']
+      ].map(item => '<button onclick="setProfitPeriod(&quot;' + item[0] + '&quot;)" class="flex-1 min-w-0 px-2 py-2 rounded-xl text-[11px] font-extrabold ' +
+        (selectedProfitPeriod === item[0] ? 'bg-white text-emerald-800 shadow' : 'bg-white/15 text-white') + '">' + item[1] + '</button>').join('');
+      const dateControl = selectedProfitPeriod === 'day'
+        ? '<input type="date" value="' + escapeHTML(selectedProfitDate) + '" onchange="setProfitDate(this.value)" class="w-full mt-2 px-3 py-2 rounded-xl text-xs font-bold text-gray-800 bg-white outline-none">'
+        : '<div class="text-center text-xs text-emerald-50 mt-2 font-bold">' + escapeHTML(rangeLabel) + '</div>';
 
-      return `
-        <div class="space-y-4">
-          <div class="bg-gradient-to-r from-emerald-700 to-teal-800 rounded-2xl p-4 text-white shadow-md">
-            <div class="flex justify-between items-start">
-              <div>
-                <h2 class="font-extrabold text-base flex items-center gap-2"><span>💰</span> يوميتي والأرباح الصافية</h2>
-                <p class="text-xs text-emerald-100 mt-0.5">متابعة المبيعات المحصّلة، رأس المال، وصافي الربح الحقيقي</p>
-              </div>
-              ${hasPin && !isLocked ? `<button onclick="lockProfitDashboard()" class="bg-white/20 px-2.5 py-1 rounded-xl text-xs font-bold">🔒 قفل</button>` : ''}
-            </div>
+      const transactionRows = dayDelivered.map(tx => {
+        const title = tx.metadata?.title || ('عملية بيع ' + String(tx.request_id).slice(0,8));
+        const total = Number(tx.amount || 0) + Number(tx.delivery_fee || 0);
+        const profitLabel = tx.cost_known
+          ? '<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">ربح: +' + Number(tx.profit_amount || 0).toLocaleString() + ' دج</span>'
+          : '<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded-full">تكلفة الشراء غير مكتملة</span>';
+        return '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 flex justify-between items-center gap-2">' +
+          '<div class="min-w-0"><div class="font-extrabold text-xs text-gray-900 truncate">' + escapeHTML(title) + '</div>' +
+          '<div class="text-[11px] text-gray-400 mt-0.5">' + (tx.transaction_type === 'direct_sale' ? '🏪 بيع مباشر' : '📱 عبر التطبيق') + ' • ' + formatTimeAgo(tx.transaction_at || tx.created_at) + '</div>' +
+          '<div class="flex items-center flex-wrap gap-2 mt-1"><span class="text-xs font-extrabold text-gray-800">المبلغ: ' + total.toLocaleString() + ' دج</span>' +
+          (!isLocked ? profitLabel : '') + '</div></div>' +
+          '<button onclick="openInvoiceModalForOrder(&quot;' + tx.request_id + '&quot;)" class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-bold shrink-0 shadow-sm">🧾 الفاتورة</button>' +
+        '</div>';
+      }).join('');
 
-            <div class="flex items-center gap-2 mt-3">
-              <button onclick="selectedProfitDate='${todayKey}';renderCurrentTab()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${selectedProfitDate === todayKey ? 'bg-white text-emerald-800' : 'bg-white/15 text-white'}">اليوم</button>
-              <button onclick="selectedProfitDate='${yesterdayKey}';renderCurrentTab()" class="px-3 py-1.5 rounded-xl text-xs font-extrabold ${selectedProfitDate === yesterdayKey ? 'bg-white text-emerald-800' : 'bg-white/15 text-white'}">أمس</button>
-              <input type="date" value="${selectedProfitDate}" onchange="selectedProfitDate=this.value;renderCurrentTab()" class="flex-1 px-2.5 py-1.5 rounded-xl text-xs font-bold text-gray-800 bg-white outline-none">
-            </div>
-          </div>
+      return '<div class="space-y-4">' +
+        '<div class="bg-gradient-to-r from-emerald-700 to-teal-800 rounded-2xl p-4 text-white shadow-md">' +
+          '<div class="flex justify-between items-start"><div><h2 class="font-extrabold text-base">💰 المبيعات والأرباح</h2>' +
+          '<p class="text-xs text-emerald-100 mt-0.5">دفتر موحد للطلبات المسلّمة والبيع المباشر</p></div>' +
+          (hasPin && !isLocked ? '<button onclick="lockProfitDashboard()" class="bg-white/20 px-2.5 py-1 rounded-xl text-xs font-bold">🔒 قفل</button>' : '') + '</div>' +
+          '<div class="flex gap-1 mt-3">' + periodButtons + '</div>' + dateControl +
+        '</div>' +
 
-          <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">
-            <div class="flex justify-between items-center">
-              <span class="text-xs font-bold text-gray-500">إجمالي مبيعات السلع المحصّلة (${dayDelivered.length} عملية):</span>
-              ${growthBadge}
-            </div>
-            <div class="text-2xl font-extrabold text-gray-900">${confirmedRevenue.toLocaleString()} <span class="text-sm font-bold text-gray-500">دج</span></div>
+        '<div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">' +
+          '<div class="flex justify-between items-center"><span class="text-xs font-bold text-gray-500">إجمالي مبيعات السلع (' + dayDelivered.length + ' عملية)</span>' + growthBadge + '</div>' +
+          '<div class="text-2xl font-extrabold text-gray-900">' + confirmedRevenue.toLocaleString() + ' <span class="text-sm font-bold text-gray-500">دج</span></div>' +
+          '<div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 text-xs">' +
+            '<div class="bg-emerald-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">📱 عبر التطبيق:</div><div class="font-extrabold text-emerald-800 mt-0.5">' + appSalesRev.toLocaleString() + ' دج</div></div>' +
+            '<div class="bg-blue-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">🏪 بيع مباشر بالمحل:</div><div class="font-extrabold text-blue-800 mt-0.5">' + directSalesRev.toLocaleString() + ' دج</div></div>' +
+          '</div>' +
+          '<div class="flex justify-between items-center text-xs bg-gray-50 px-3 py-2 rounded-xl"><span class="text-gray-500">🚚 مصاريف التوصيل (منفصلة):</span><span class="font-extrabold text-gray-700">' + confirmedDeliveryTotal.toLocaleString() + ' دج</span></div>' +
+          '<button onclick="openDirectSaleModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">➕ تسجيل بيع مباشر في المحل الآن</button>' +
+        '</div>' +
 
-            <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 text-xs">
-              <div class="bg-emerald-50/70 p-2.5 rounded-xl">
-                <div class="text-[11px] text-gray-500">📱 عبر التطبيق:</div>
-                <div class="font-extrabold text-emerald-800 mt-0.5">${appSalesRev.toLocaleString()} دج</div>
-              </div>
-              <div class="bg-blue-50/70 p-2.5 rounded-xl">
-                <div class="text-[11px] text-gray-500">🏪 بيع مباشر بالمحل:</div>
-                <div class="font-extrabold text-blue-800 mt-0.5">${directSalesRev.toLocaleString()} دج</div>
-              </div>
-            </div>
+        (isLocked
+          ? '<div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center space-y-2.5"><div class="text-2xl">🔒</div><h3 class="font-extrabold text-sm text-amber-900">تفاصيل صافي الربح ورأس المال محمية برمز سري</h3><p class="text-[11px] text-amber-700">أدخل الرمز السري المكون من 4 أرقام لإظهار أرباحك الصافية</p><div class="flex gap-2 max-w-xs mx-auto"><input type="password" id="profit-pin-input" maxlength="4" inputmode="numeric" placeholder="••••" class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-center font-extrabold text-sm tracking-widest outline-none"><button onclick="unlockProfitDashboard()" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">فتح</button></div></div>'
+          : '<div class="grid grid-cols-2 gap-2.5">' +
+            '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-200"><div class="text-[11px] font-bold text-gray-500">💵 صافي الربح (للتكلفة المسجلة)</div><div class="text-lg font-extrabold text-emerald-700 mt-1">' + confirmedProfit.toLocaleString() + ' دج</div><div class="text-[10px] font-bold text-emerald-600 mt-0.5">هامش الربح: ' + profitMarginPct + '%</div></div>' +
+            '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100"><div class="text-[11px] font-bold text-gray-500">📦 تكلفة السلع المسجلة</div><div class="text-lg font-extrabold text-gray-800 mt-1">' + confirmedCost.toLocaleString() + ' دج</div><div class="text-[10px] text-gray-400 mt-0.5">حسب تكلفة الشراء المدخلة</div></div>' +
+            '<div class="col-span-2 bg-amber-50 rounded-2xl p-3 border border-amber-200"><div class="text-xs font-extrabold text-amber-900">⚠️ مبيعات لم تُسجل تكلفة شرائها</div><div class="text-sm font-extrabold text-amber-800 mt-1">' + unknownCostRevenue.toLocaleString() + ' دج</div><p class="text-[10px] text-amber-700 mt-1">لم أحتسبها ضمن صافي الربح حتى لا أعرض أرباحاً غير دقيقة.</p></div>' +
+          '</div>') +
 
-            <div class="flex justify-between items-center text-xs bg-gray-50 px-3 py-2 rounded-xl">
-              <span class="text-gray-500">🚚 مصاريف التوصيل (معزولة عن الربح):</span>
-              <span class="font-extrabold text-gray-700">${confirmedDeliveryTotal.toLocaleString()} دج</span>
-            </div>
+        '<div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 flex justify-between items-center"><div><div class="text-xs font-extrabold text-amber-900">🚚 مبيعات قيد التوصيل (' + inTransitOrders.length + ' طلبات)</div><div class="text-[11px] text-amber-700 mt-0.5">تُضاف بعد تأكيد التسليم</div></div><div class="text-left"><div class="text-sm font-extrabold text-amber-900">' + transitRevenue.toLocaleString() + ' دج</div><div class="text-[10px] font-bold text-emerald-700">ربح متوقع: +' + transitProfit.toLocaleString() + ' دج</div></div></div>' +
 
-            <button onclick="openDirectSaleModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">
-              ➕ تسجيل بيع مباشر في المحل الآن
-            </button>
-          </div>
+        (topProducts.length ? '<div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2"><h3 class="font-extrabold text-xs text-gray-800">🏆 أكثر السلع تحقيقاً للربح في الفترة:</h3>' +
+          topProducts.map((p, idx) => '<div class="flex justify-between items-center bg-gray-50 px-3 py-2 rounded-xl text-xs"><div><span class="font-extrabold text-emerald-700">#' + (idx + 1) + '</span> <span class="font-bold text-gray-800">' + escapeHTML(p.name) + '</span> <span class="text-[11px] text-gray-400">(' + p.qty + ' وحدة)</span></div><span class="font-extrabold text-emerald-700">+' + p.profit.toLocaleString() + ' دج</span></div>').join('') +
+        '</div>' : '') +
 
-          ${isLocked ? `
-            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center space-y-2.5">
-              <div class="text-2xl">🔒</div>
-              <h3 class="font-extrabold text-sm text-amber-900">تفاصيل صافي الربح ورأس المال محمية برمز سري</h3>
-              <p class="text-[11px] text-amber-700">أدخل الرمز السري المكون من 4 أرقام لإظهار أرباحك الصافية</p>
-              <div class="flex gap-2 max-w-xs mx-auto">
-                <input type="password" id="profit-pin-input" maxlength="4" inputmode="numeric" placeholder="••••" class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-center font-extrabold text-sm tracking-widest outline-none">
-                <button onclick="unlockProfitDashboard()" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">فتح</button>
-              </div>
-            </div>
-          ` : `
-            <div class="grid grid-cols-2 gap-2.5">
-              <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-200">
-                <div class="text-[11px] font-bold text-gray-500">💵 صافي الربح المحصّل</div>
-                <div class="text-lg font-extrabold text-emerald-700 mt-1">${confirmedProfit.toLocaleString()} دج</div>
-                <div class="text-[10px] font-bold text-emerald-600 mt-0.5">هامش الربح: ${profitMarginPct}%</div>
-              </div>
-              <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100">
-                <div class="text-[11px] font-bold text-gray-500">📦 رأس مال السلع المباعة</div>
-                <div class="text-lg font-extrabold text-gray-800 mt-1">${confirmedCost.toLocaleString()} دج</div>
-                <div class="text-[10px] text-gray-400 mt-0.5">حسب سعر الشراء المسجل</div>
-              </div>
-            </div>
+        '<div class="space-y-2.5"><div class="flex justify-between items-center px-1"><h3 class="font-extrabold text-sm text-gray-800">🧾 فواتير وعمليات البيع (' + dayDelivered.length + '):</h3>' +
+          '<button onclick="shareDailyClosingReport(&quot;' + escapeHTML(rangeLabel) + '&quot;,' + confirmedRevenue + ',' + confirmedProfit + ',' + dayDelivered.length + ')" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl text-[11px] font-bold">📤 مشاركة الملخص</button></div>' +
+          (transactionRows || '<p class="text-xs text-gray-400 text-center py-6 bg-white rounded-2xl border border-gray-100">لا توجد عمليات بيع في هذه الفترة</p>') +
+        '</div>' +
 
-            <div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 flex justify-between items-center">
-              <div>
-                <div class="text-xs font-extrabold text-amber-900">🚚 مبيعات قيد التوصيل (${inTransitOrders.length} طلبات)</div>
-                <div class="text-[11px] text-amber-700 mt-0.5">تُضاف للأرباح المؤكدة فور تسليمها للزبون</div>
-              </div>
-              <div class="text-left">
-                <div class="text-sm font-extrabold text-amber-900">${transitRevenue.toLocaleString()} دج</div>
-                <div class="text-[10px] font-bold text-emerald-700">ربح متوقع: +${transitProfit.toLocaleString()} دج</div>
-              </div>
-            </div>
-
-            ${topProducts.length > 0 ? `
-              <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2">
-                <h3 class="font-extrabold text-xs text-gray-800">🏆 أكثر السلع تحقيقاً للربح في هذا اليوم:</h3>
-                ${topProducts.map((p, idx) => `
-                  <div class="flex justify-between items-center bg-gray-50 px-3 py-2 rounded-xl text-xs">
-                    <div>
-                      <span class="font-extrabold text-emerald-700">#${idx + 1}</span>
-                      <span class="font-bold text-gray-800">${escapeHTML(p.name)}</span>
-                      <span class="text-[11px] text-gray-400">(${p.qty} وحدة)</span>
-                    </div>
-                    <span class="font-extrabold text-emerald-700">+${p.profit.toLocaleString()} دج</span>
-                  </div>
-                `).join('')}
-              </div>
-            ` : ''}
-
-            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 space-y-2">
-              <div class="text-xs font-extrabold text-gray-800">🔐 حماية الأرباح برمز سري (PIN) عند ترك الهاتف للعامل:</div>
-              <div class="flex gap-2">
-                <input type="password" id="new-profit-pin-input" maxlength="4" inputmode="numeric" value="${escapeHTML(settings.profit_pin || '')}" placeholder="4 أرقام (مثال: 1234)" class="flex-1 px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold outline-none">
-                <button onclick="setOrUpdateProfitPin()" class="bg-gray-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold">حفظ الرمز</button>
-              </div>
-            </div>
-          `}
-
-          <div class="space-y-2.5">
-            <div class="flex justify-between items-center px-1">
-              <h3 class="font-extrabold text-sm text-gray-800">🧾 فواتير وعمليات البيع (${dayDelivered.length}):</h3>
-              <button onclick="shareDailyClosingReport('${selectedProfitDate}', ${confirmedRevenue}, ${confirmedProfit}, ${dayDelivered.length})" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl text-[11px] font-bold">📤 مشاركة ملخص اليوم</button>
-            </div>
-
-            ${dayDelivered.length === 0 ? `<p class="text-xs text-gray-400 text-center py-6 bg-white rounded-2xl border border-gray-100">لا توجد مبيعات مسلّمة في هذا التاريخ</p>` :
-              dayDelivered.map(req => {
-                const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
-                const fin = computeOrderFinancials(req, offer);
-                const isDirect = (req.title || '').startsWith('[بيع مباشر]');
-                const customerName = isDirect ? (req.municipality || 'زبون المحل') : (req.profiles?.full_name || 'زبون');
-                return `
-                  <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 flex justify-between items-center gap-2">
-                    <div>
-                      <div class="font-extrabold text-xs text-gray-900">${escapeHTML(req.title)}</div>
-                      <div class="text-[11px] text-gray-400 mt-0.5">${escapeHTML(customerName)} • ${formatTimeAgo(req.created_at)}</div>
-                      <div class="flex items-center gap-2 mt-1">
-                        <span class="text-xs font-extrabold text-gray-800">المبلغ: ${fin.grandTotal.toLocaleString()} دج</span>
-                        ${!isLocked ? `<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">ربح: +${fin.netProfit.toLocaleString()} دج</span>` : ''}
-                      </div>
-                    </div>
-                    <button onclick="openInvoiceModalForOrder('${req.id}')" class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-bold shrink-0 shadow-sm">
-                      🧾 الفاتورة
-                    </button>
-                  </div>
-                `;
-              }).join('')
-            }
-          </div>
-        </div>
-      `;
+        (!isLocked ? '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 space-y-2"><div class="text-xs font-extrabold text-gray-800">🔐 حماية الأرباح برمز سري (PIN)</div><div class="flex gap-2"><input type="password" id="new-profit-pin-input" maxlength="4" inputmode="numeric" value="' + escapeHTML(settings.profit_pin || '') + '" placeholder="4 أرقام" class="flex-1 px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold outline-none"><button onclick="setOrUpdateProfitPin()" class="bg-gray-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold">حفظ الرمز</button></div></div>' : '') +
+      '</div>';
     }
 
     function shareDailyClosingReport(dateStr, revenue, profit, count) {
       const shop = currentProfile.shop_name || currentProfile.full_name;
-      const text = `📊 *تقرير الإغلاق اليومي — ${shop}*\n📅 التاريخ: ${dateStr}\n🛒 عدد العمليات: ${count}\n💰 إجمالي المبيعات: ${Number(revenue).toLocaleString()} دج\n💵 صافي الربح: ${Number(profit).toLocaleString()} دج\n— عبر تطبيق تسعيرتي DZ`;
+      const text = `📊 *تقرير المبيعات — ${shop}*\n📅 الفترة: ${dateStr}\n🛒 عدد العمليات: ${count}\n💰 إجمالي المبيعات: ${Number(revenue).toLocaleString()} دج\n💵 صافي الربح المسجل: ${Number(profit).toLocaleString()} دج\n— عبر تطبيق تسعيرتي DZ`;
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 
@@ -2107,7 +2053,7 @@
       if (currentProfile.role === 'merchant') {
         req = [...merchantDeliveredRequests, ...historyRequests].find(r => String(r.id) === String(reqId));
         if (!req) return showToast('تعذر العثور على بيانات الطلب', true);
-        offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && o.status === 'accepted');
+        offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && ['accepted','selected','pending'].includes(o.status));
         merchant = currentProfile;
         const isDirectSale = (req.title || '').startsWith('[بيع مباشر]');
         customer = isDirectSale
@@ -3242,14 +3188,18 @@
     }
 
     async function markOrderAsDelivered(reqId) {
-      const { error } = await sb.from('quote_requests').update({ status: 'delivered' }).eq('id', reqId);
+      const { data, error } = await sb.rpc('merchant_mark_order_delivered', { p_request_id: reqId });
       if (error) {
-        showToast('خطأ في الأرشفة: ' + error.message, true);
-      } else {
-        showToast('✅ تم تسليم الطلب وإصدار الفاتورة وإضافته لأرباح اليوم!');
-        await loadAllData();
-        openInvoiceModalForOrder(reqId);
+        showToast('تعذر تأكيد التسليم: ' + error.message, true);
+        return;
       }
+      if (!data || data.success !== true) {
+        showToast('لم يؤكد النظام التسليم. أعد المحاولة.', true);
+        return;
+      }
+      showToast('✅ تم تأكيد التسليم وتسجيل العملية في دفتر المبيعات مرة واحدة.');
+      await loadAllData();
+      openInvoiceModalForOrder(reqId);
     }
 
     // --- طلبات الزبون والاقتراح الذكي للسلع (search_product_suggestions RPC) ---
