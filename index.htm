@@ -326,7 +326,7 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button onclick="requestNotificationPermission()" class="bg-white/15 p-2 rounded-xl text-xs font-bold" title="تفعيل الإشعارات">🔔</button>
+        <button id="notification-enable-btn" onclick="requestNotificationPermission()" class="bg-white/15 p-2 rounded-xl text-xs font-bold" title="اضغط لتفعيل الإشعارات">🔔</button>
         <button onclick="requestUserGPSLocation(false)" class="bg-white/15 p-2 rounded-xl text-xs font-bold" title="تحديث موقعي">📍</button>
         <button onclick="loadAllData()" class="bg-white/15 p-2 rounded-xl text-xs font-bold">🔄</button>
       </div>
@@ -810,6 +810,16 @@
       reader.readAsDataURL(file);
     }
 
+    function syncNotificationButton(OneSignal) {
+      const btn = document.getElementById('notification-enable-btn');
+      if (!btn) return;
+      const enabled = Boolean(OneSignal?.User?.PushSubscription?.optedIn);
+      btn.textContent = enabled ? '🔔✓' : '🔔';
+      btn.title = enabled ? 'الإشعارات مفعلة على هذا الجهاز' : 'اضغط لتفعيل الإشعارات على هذا الجهاز';
+      btn.classList.toggle('bg-emerald-400', enabled);
+      btn.classList.toggle('text-emerald-950', enabled);
+    }
+
     async function requestNotificationPermission() {
       if (!("Notification" in window)) return showToast('متصفحك لا يدعم الإشعارات الفورية', true);
       if (!window.OneSignalDeferred) return showToast('خدمة الإشعارات لم تكتمل جاهزيتها، أعد المحاولة بعد لحظات', true);
@@ -819,6 +829,7 @@
           await OneSignal.Notifications.requestPermission();
           if (OneSignal.Notifications.permission === true || Notification.permission === 'granted') {
             await OneSignal.User.PushSubscription.optIn();
+            syncNotificationButton(OneSignal);
             if (OneSignal.User.PushSubscription.optedIn) {
               showToast('✅ تم تفعيل اشتراك الإشعارات لهذا الحساب');
             } else {
@@ -4102,6 +4113,7 @@
         serviceWorkerPath: "/sw.js",
         serviceWorkerParam: { scope: "/" },
       });
+      syncNotificationButton(OneSignal);
     });
   </script>
   <script>
