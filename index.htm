@@ -816,9 +816,9 @@
       const enabled = Boolean(OneSignal?.User?.PushSubscription?.optedIn);
       const changed = pushNotificationsEnabled !== enabled;
       pushNotificationsEnabled = enabled;
-      btn.textContent = enabled ? '🔔✓' : '🔔';
-      btn.title = enabled ? 'الإشعارات مفعلة على هذا الجهاز' : 'اضغط لتفعيل الإشعارات على هذا الجهاز';
       if (btn) {
+        btn.textContent = enabled ? '🔔✓' : '🔔';
+        btn.title = enabled ? 'الإشعارات مفعلة على هذا الجهاز' : 'اضغط لتفعيل الإشعارات على هذا الجهاز';
         btn.classList.toggle('bg-emerald-400', enabled);
         btn.classList.toggle('text-emerald-950', enabled);
       }
