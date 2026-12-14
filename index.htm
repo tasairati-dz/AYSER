@@ -215,6 +215,13 @@
       <button id="tab-signup" onclick="switchAuthMode('signup')" class="py-2 rounded-lg text-sm font-bold text-gray-500">حساب جديد</button>
     </div>
 
+    <div class="grid grid-cols-2 gap-2 mb-3">
+      <button type="button" id="auth-method-phone" onclick="switchAuthMethod('phone')" class="py-2 rounded-xl text-xs font-extrabold bg-white text-emerald-700 border border-emerald-300">دخول برقم الهاتف</button>
+      <button type="button" id="auth-method-email" onclick="switchAuthMethod('email')" class="py-2 rounded-xl text-xs font-extrabold bg-gray-50 text-gray-500 border border-gray-200">البريد الإلكتروني</button>
+    </div>
+    <div id="phone-signup-otp-note" class="hidden text-[11px] leading-5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 mb-3">
+      تسجيل حساب جديد برقم الهاتف سيُفعّل بعد ربط مزود رموز OTP. يمكنك حالياً إنشاء حساب بالبريد، أو استخدام رقم الهاتف للدخول إلى حسابك القديم.
+    </div>
     <form id="auth-form" onsubmit="handleAuth(event)" class="space-y-3.5">
       <div id="signup-fields" class="hidden space-y-3.5">
         <div>
@@ -251,6 +258,11 @@
           <label class="block text-xs font-bold text-gray-700 mb-1">الاسم الكامل</label>
           <input type="text" id="reg-name" placeholder="مثال: محمد بن علي" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
         </div>
+        <div id="signup-optional-phone" class="hidden">
+          <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف (اختياري)</label>
+          <input type="tel" id="reg-phone-optional" placeholder="0550123456" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-right outline-none">
+          <p class="text-[10px] text-gray-500 mt-1">لن يظهر رقمك لأي مستخدم قبل تأكيده وموافقتك على مشاركته.</p>
+        </div>
 
         <div id="merchant-only" class="hidden space-y-3.5 bg-amber-50/70 p-3 rounded-xl border border-amber-100">
           <div>
@@ -276,9 +288,13 @@
         </div>
       </div>
 
-      <div>
+      <div id="auth-phone-group">
         <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف الجزائري</label>
         <input type="tel" id="auth-phone" required placeholder="0550123456" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm text-right outline-none">
+      </div>
+      <div id="auth-email-group" class="hidden">
+        <label class="block text-xs font-bold text-gray-700 mb-1">البريد الإلكتروني</label>
+        <input type="email" id="auth-email" placeholder="name@example.com" dir="ltr" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
       </div>
 
       <div>
@@ -364,6 +380,7 @@
     let currentUser = null;
     let currentProfile = null;
     let authMode = 'login';
+    let authMethod = 'phone';
     let currentTab = 'home';
     let selectedCategory = 'supermarket';
     let categorySearchQuery = '';
@@ -1043,14 +1060,29 @@
     function switchAuthMode(mode) {
       authMode = mode;
       const isSignup = mode === 'signup';
+      if (isSignup && authMethod === 'phone') switchAuthMethod('email');
       document.getElementById('signup-fields').classList.toggle('hidden', !isSignup);
-      document.getElementById('tab-login').className = `py-2 rounded-lg text-sm font-bold ${!isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500'}`;
-      document.getElementById('tab-signup').className = `py-2 rounded-lg text-sm font-bold ${isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500'}`;
-      document.getElementById('auth-submit-btn').textContent = isSignup ? 'إنشاء الحساب والدخول' : 'دخول إلى التطبيق';
+      document.getElementById('tab-login').className = \`py-2 rounded-lg text-sm font-bold \${!isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500'}\`;
+      document.getElementById('tab-signup').className = \`py-2 rounded-lg text-sm font-bold \${isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500'}\`;
+      document.getElementById('auth-submit-btn').textContent = isSignup ? 'إنشاء الحساب' : 'دخول إلى التطبيق';
+      switchAuthMethod(authMethod);
       if (isSignup) {
         populateWilayas();
         populateCategorySelects();
       }
+    }
+
+    function switchAuthMethod(method) {
+      authMethod = method === 'email' ? 'email' : 'phone';
+      const useEmail = authMethod === 'email';
+      document.getElementById('auth-phone-group').classList.toggle('hidden', useEmail);
+      document.getElementById('auth-email-group').classList.toggle('hidden', !useEmail);
+      document.getElementById('auth-phone').required = !useEmail;
+      document.getElementById('auth-email').required = useEmail;
+      document.getElementById('signup-optional-phone').classList.toggle('hidden', !(useEmail && authMode === 'signup'));
+      document.getElementById('phone-signup-otp-note').classList.toggle('hidden', !(authMode === 'signup' && !useEmail));
+      document.getElementById('auth-method-phone').className = 'py-2 rounded-xl text-xs font-extrabold border ' + (!useEmail ? 'bg-white text-emerald-700 border-emerald-300' : 'bg-gray-50 text-gray-500 border-gray-200');
+      document.getElementById('auth-method-email').className = 'py-2 rounded-xl text-xs font-extrabold border ' + (useEmail ? 'bg-white text-emerald-700 border-emerald-300' : 'bg-gray-50 text-gray-500 border-gray-200');
     }
 
     function toggleMerchantFields() {
@@ -1099,63 +1131,86 @@
 
     async function handleAuth(e) {
       e.preventDefault();
-      const rawPhone = document.getElementById('auth-phone').value.trim();
-      const phone = normalizeDzPhone(rawPhone);
       const password = document.getElementById('auth-password').value;
-
-      if (!isValidDzPhone(phone)) {
-        return showToast('يرجى إدخال رقم هاتف جزائري صحيح (يبدأ بـ 05 أو 06 أو 07)', true);
-      }
-
-      const fakeEmail = `${phone}@tasairati.dz`;
       const btn = document.getElementById('auth-submit-btn');
       btn.disabled = true;
       btn.textContent = 'جاري المعالجة...';
 
       try {
-        if (authMode === 'login') {
+        if (authMethod === 'phone') {
+          const phone = normalizeDzPhone(document.getElementById('auth-phone').value.trim());
+          if (!isValidDzPhone(phone)) throw new Error('يرجى إدخال رقم هاتف جزائري صحيح');
+          if (authMode === 'signup') {
+            throw new Error('إنشاء حساب جديد برقم الهاتف يتطلب مزود OTP لإرسال رمز التأكيد. استخدم البريد الإلكتروني حالياً، ويمكنك الدخول هنا إلى حسابك الهاتفي القديم.');
+          }
+          const fakeEmail = phone + '@tasairati.dz';
           const { data, error } = await sb.auth.signInWithPassword({ email: fakeEmail, password });
           if (error) throw new Error('رقم الهاتف أو كلمة المرور غير صحيحة');
           currentUser = data.user;
           await loadUserProfile();
-        } else {
-          const fullName = document.getElementById('reg-name').value.trim();
-          const role = document.querySelector('input[name="role"]:checked').value;
-          const wilaya = document.getElementById('reg-wilaya').value;
-          const municipality = document.getElementById('reg-municipality').value.trim();
-          const shopName = document.getElementById('reg-shop').value.trim();
-          const category = document.getElementById('reg-category').value;
-
-          if (!fullName) throw new Error('يرجى كتابة الاسم الكامل');
-          if (role === 'merchant' && !shopName) throw new Error('يرجى كتابة اسم المحل التجاري');
-
-          const { data, error } = await sb.auth.signUp({ email: fakeEmail, password });
-          if (error) throw new Error(error.message);
-          if (!data.user) throw new Error('تأكد من إيقاف Confirm email في إعدادات Supabase');
-
-          const { error: profErr } = await sb.from('profiles').insert({
-            id: data.user.id,
-            full_name: fullName,
-            phone: phone,
-            role: role,
-            wilaya: wilaya,
-            municipality: municipality,
-            shop_name: role === 'merchant' ? shopName : null,
-            category: role === 'merchant' ? category : null,
-            avatar_url: draftAvatarUrl
-          });
-          if (profErr) throw new Error('خطأ في حفظ الملف: ' + profErr.message);
-
-          currentUser = data.user;
-          showToast('تم إنشاء حسابك بنجاح!');
-          requestUserGPSLocation(true);
-          await loadUserProfile();
+          return;
         }
+
+        const email = document.getElementById('auth-email').value.trim().toLowerCase();
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error('يرجى إدخال بريد إلكتروني صحيح');
+
+        if (authMode === 'login') {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password });
+          if (error) throw new Error('البريد الإلكتروني أو كلمة المرور غير صحيحة');
+          currentUser = data.user;
+          await loadUserProfile();
+          return;
+        }
+
+        const fullName = document.getElementById('reg-name').value.trim();
+        const role = document.querySelector('input[name="role"]:checked').value;
+        const wilaya = document.getElementById('reg-wilaya').value;
+        const municipality = document.getElementById('reg-municipality').value.trim();
+        const shopName = document.getElementById('reg-shop').value.trim();
+        const category = document.getElementById('reg-category').value;
+        const rawOptionalPhone = document.getElementById('reg-phone-optional').value.trim();
+        const optionalPhone = rawOptionalPhone ? normalizeDzPhone(rawOptionalPhone) : null;
+
+        if (!fullName) throw new Error('يرجى كتابة الاسم الكامل');
+        if (!wilaya) throw new Error('يرجى اختيار الولاية');
+        if (role === 'merchant' && !shopName) throw new Error('يرجى كتابة اسم المحل التجاري');
+        if (rawOptionalPhone && !isValidDzPhone(optionalPhone)) throw new Error('رقم الهاتف الاختياري غير صحيح');
+
+        const { data, error } = await sb.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: window.location.origin + '/',
+            data: {
+              tasairati_profile: true,
+              full_name: fullName,
+              role,
+              wilaya,
+              municipality,
+              shop_name: role === 'merchant' ? shopName : null,
+              category: role === 'merchant' ? category : null,
+              phone: optionalPhone,
+              avatar_url: draftAvatarUrl
+            }
+          }
+        });
+        if (error) throw new Error(error.message);
+        if (!data.user) throw new Error('تعذر إنشاء الحساب');
+
+        if (!data.session) {
+          showToast('تم إنشاء الحساب. افتح رسالة التأكيد التي أرسلناها إلى بريدك ثم سجّل الدخول.');
+          return;
+        }
+
+        currentUser = data.user;
+        showToast('تم إنشاء حسابك بنجاح!');
+        requestUserGPSLocation(true);
+        await loadUserProfile();
       } catch (err) {
         showToast(err.message, true);
       } finally {
         btn.disabled = false;
-        btn.textContent = authMode === 'signup' ? 'إنشاء الحساب والدخول' : 'دخول إلى التطبيق';
+        btn.textContent = authMode === 'signup' ? 'إنشاء الحساب' : 'دخول إلى التطبيق';
       }
     }
 
