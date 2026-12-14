@@ -407,7 +407,7 @@
     let activeDealForModal = null;
 
     // متغيرات الأرباح والفواتير
-    let selectedProfitDate = new Date().toISOString().split('T')[0];
+    let selectedProfitDate = getLocalDateKey(new Date().toISOString());
     let selectedProfitPeriod = 'day';
     let profitUnlocked = false;
     let activeInvoiceData = null;
@@ -1245,6 +1245,14 @@
           if (currentProfile.role === 'customer' && req.customer_id === currentProfile.id && req.status === 'delivered') {
             triggerBackgroundNotification("🧾 وصلتك فاتورة جديدة!", `تم تسليم طلبك (${req.title}) وإصدار الفاتورة.`);
             showToast("🧾 تم تأكيد تسليم طلبك! يمكنك الآن عرض وطباعة الفاتورة.");
+            loadAllData();
+          }
+        })
+        .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'quote_offers' }, payload => {
+          const offer = payload.new;
+          if (currentProfile.role === 'customer' && myRequests.some(req => req.id === offer.request_id)) {
+            triggerBackgroundNotification(offer.is_auto ? "⚡ وصل عرض تسعير آلي!" : "💰 وصل عرض سعر جديد!", "فتح طلباتك لمراجعة عرض المحل واختياره.");
+            showToast(offer.is_auto ? "⚡ وصل عرض تسعير آلي جديد إلى طلباتك!" : "💰 وصل عرض سعر جديد إلى طلباتك!");
             loadAllData();
           }
         })
@@ -4044,6 +4052,8 @@
 
     async function handleLogout() {
       localStorage.removeItem('tasairati_cached_profile');
+      localStorage.removeItem('tasairati_current_tab');
+      localStorage.removeItem('tasairati_chat_conversation');
       await sb.auth.signOut();
       currentUser = null;
       currentProfile = null;
