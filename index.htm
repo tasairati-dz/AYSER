@@ -848,7 +848,7 @@
       const { data: userData, error } = await sb.from('merchant_public_profiles').select('*').eq('id', userId).single();
       if (error || !userData) return showToast('تعذر تحميل الملف الشخصي', true);
 
-      const { data: reviewsData } = await sb.from('merchant_reviews').select('*, profiles:customer_id(full_name)').eq('merchant_id', userId).order('created_at', { ascending: false });
+      const { data: reviewsData } = await sb.from('merchant_reviews').select('*, profiles:customer_public_profiles!merchant_reviews_customer_id_fkey(full_name)').eq('merchant_id', userId).order('created_at', { ascending: false });
       const reviews = reviewsData || [];
       let avgRating = 5;
       if (reviews.length > 0) {
@@ -1357,7 +1357,7 @@
         const nowIso = new Date().toISOString();
         const { data: dealsData } = await sb
           .from('flash_deals')
-          .select('*, profiles(shop_name, phone, avatar_url, wilaya, municipality, latitude, longitude)')
+          .select('*, profiles:merchant_public_profiles!flash_deals_merchant_id_fkey(shop_name, phone, avatar_url, wilaya, municipality, latitude, longitude)')
           .eq('wilaya', currentProfile.wilaya)
           .gt('expires_at', nowIso)
           .order('created_at', { ascending: false });
@@ -1398,7 +1398,7 @@
         if (currentProfile.role === 'customer') {
           const { data } = await sb
             .from('quote_requests')
-            .select('*, quote_offers(*, profiles(shop_name, full_name, phone, wilaya, municipality, avatar_url, category, latitude, longitude, delivery_settings))')
+            .select('*, quote_offers(*, profiles:merchant_public_profiles!quote_offers_merchant_id_fkey(shop_name, full_name, phone, wilaya, municipality, avatar_url, category, latitude, longitude, delivery_settings))')
             .eq('customer_id', currentProfile.id)
             .order('created_at', { ascending: false });
           myRequests = (data || []).filter(r => !(r.title || '').startsWith('[بيع مباشر]'));
@@ -1406,7 +1406,7 @@
         } else {
           let query = sb
             .from('quote_requests')
-            .select('*, profiles(id, full_name, phone, avatar_url, wilaya, municipality, latitude, longitude), quote_offers(*)')
+            .select('*, profiles:request_customer_profiles!quote_requests_customer_id_fkey(id, full_name, phone, avatar_url, wilaya, municipality, latitude, longitude), quote_offers(*)')
             .order('created_at', { ascending: false });
           
           if (!showAllWilayas) {
