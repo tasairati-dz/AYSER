@@ -993,7 +993,10 @@
 
       if (window.OneSignalDeferred && profile?.id) {
         window.OneSignalDeferred.push(async function(OneSignal) {
-          try { await OneSignal.login(String(profile.id)); } catch (e) {}
+          try {
+            await OneSignal.login(String(profile.id));
+            syncNotificationButton(OneSignal);
+          } catch (e) {}
         });
       }
 
