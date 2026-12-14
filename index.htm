@@ -802,9 +802,13 @@
       window.OneSignalDeferred.push(async function(OneSignal) {
         try {
           await OneSignal.Notifications.requestPermission();
-          if (OneSignal.Notifications.permission) {
+          if (OneSignal.Notifications.permission === true || Notification.permission === 'granted') {
             await OneSignal.User.PushSubscription.optIn();
-            showToast('✅ تم طلب تفعيل إشعارات تسعيرتي عبر OneSignal');
+            if (OneSignal.User.PushSubscription.optedIn) {
+              showToast('✅ تم تفعيل اشتراك الإشعارات لهذا الحساب');
+            } else {
+              showToast('تم السماح بالإشعارات، لكن الاشتراك لم يكتمل. أعد المحاولة بعد تحديث الصفحة.', true);
+            }
           } else {
             showToast('لم يتم السماح بالإشعارات. يمكنك تفعيلها من إعدادات المتصفح', true);
           }
@@ -3964,6 +3968,8 @@
     window.OneSignalDeferred.push(async function(OneSignal) {
       await OneSignal.init({
         appId: "598d034c-3d51-4e39-bf11-ae84a66dc028",
+        serviceWorkerPath: "/sw.js",
+        serviceWorkerParam: { scope: "/" },
       });
     });
   </script>
