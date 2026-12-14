@@ -982,7 +982,13 @@
 
       if (resetTab) {
         setupNav();
-        currentTab = 'home';
+        const allowedTabs = currentProfile.role === 'merchant'
+          ? ['home','inventory','profits','deals','market','history','profile','chat']
+          : ['home','deals','market','merchants','orders','profile','chat'];
+        const params = new URLSearchParams(window.location.search);
+        const requestedTab = params.get('tab');
+        const savedTab = localStorage.getItem('tasairati_current_tab');
+        currentTab = allowedTabs.includes(requestedTab) ? requestedTab : (allowedTabs.includes(savedTab) ? savedTab : 'home');
         renderCurrentTab();
       }
     }
@@ -1159,6 +1165,7 @@
 
       await loadAllData();
       setupRealtimeListeners();
+      if (typeof initChatSystem === 'function') await initChatSystem();
     }
 
     function setupRealtimeListeners() {
@@ -1339,12 +1346,14 @@
             <span class="text-lg mb-0.5">👤</span><span class="truncate">حسابي</span>
           </button>`;
       }
+      if (typeof setupChatNavItem === 'function') setupChatNavItem();
     }
 
     function switchTab(tab) {
       currentTab = tab;
+      localStorage.setItem('tasairati_current_tab', tab);
       const isMer = currentProfile.role === 'merchant';
-      const tabsList = isMer ? ['home', 'inventory', 'profits', 'deals', 'market', 'history', 'profile'] : ['home', 'deals', 'market', 'merchants', 'orders', 'profile'];
+      const tabsList = isMer ? ['home', 'inventory', 'profits', 'deals', 'market', 'history', 'profile', 'chat'] : ['home', 'deals', 'market', 'merchants', 'orders', 'profile', 'chat'];
       tabsList.forEach(t => {
         const el = document.getElementById(`nav-${t}`);
         if (el) el.className = `flex-1 min-w-0 flex flex-col items-center font-bold ${isMer ? 'text-[9px]' : 'text-[10px]'} leading-tight ${t === tab ? 'text-emerald-600' : 'text-gray-400'}`;
@@ -1443,6 +1452,10 @@
 
     function renderCurrentTab() {
       const main = document.getElementById('main-content');
+      if (currentTab === 'chat' && typeof renderChatView === 'function') {
+        renderChatView(main);
+        return;
+      }
       if (currentTab === 'profile') {
         main.innerHTML = renderProfileView();
         populateWilayas();
@@ -3184,9 +3197,10 @@
                   </a>
                 </div>` : '<div class="text-xs text-amber-600 font-bold">⚠️ موقع الزبون غير مسجل بدقة</div>'}
 
-              <div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-100">
-                <a href="tel:${escapeHTML(customer.phone || '')}" class="bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال بالزبون</a>
-                <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-xs font-bold text-center">💬 واتساب</a>
+              <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100">
+                <a href="tel:${escapeHTML(customer.phone || '')}" class="bg-emerald-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">📞 اتصال</a>
+                <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 واتساب</a>
+                <button onclick="openOrderChat('${req.id}','${currentProfile.id}')" class="bg-blue-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 دردشة</button>
               </div>
 
               <div class="grid grid-cols-2 gap-2">
@@ -3636,9 +3650,10 @@
                         </div>
                       </div>
 
-                      <div class="grid grid-cols-2 gap-2 pt-1">
-                        <a href="tel:${escapeHTML(of.profiles?.phone || '')}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-xs font-bold text-center">📞 اتصال</a>
-                        <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-1.5 rounded-lg text-xs font-bold text-center">💬 واتساب</a>
+                      <div class="grid grid-cols-3 gap-2 pt-1">
+                        <a href="tel:${escapeHTML(of.profiles?.phone || '')}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-[11px] font-bold text-center">📞 اتصال</a>
+                        <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-1.5 rounded-lg text-[11px] font-bold text-center">💬 واتساب</a>
+                        <button onclick="openOrderChat('${req.id}','${of.merchant_id}')" class="bg-blue-600 text-white py-1.5 rounded-lg text-[11px] font-bold text-center">💬 دردشة</button>
                       </div>
 
                       ${!isConfirmedOrDelivered ? `
@@ -3942,6 +3957,7 @@
     });
   </script>
 
+  <script src="/chat.js" defer></script>
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
