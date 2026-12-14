@@ -1062,8 +1062,8 @@
       const isSignup = mode === 'signup';
       if (isSignup && authMethod === 'phone') switchAuthMethod('email');
       document.getElementById('signup-fields').classList.toggle('hidden', !isSignup);
-      document.getElementById('tab-login').className = \`py-2 rounded-lg text-sm font-bold \${!isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500'}\`;
-      document.getElementById('tab-signup').className = \`py-2 rounded-lg text-sm font-bold \${isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500'}\`;
+      document.getElementById('tab-login').className = 'py-2 rounded-lg text-sm font-bold ' + (!isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500');
+      document.getElementById('tab-signup').className = 'py-2 rounded-lg text-sm font-bold ' + (isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500');
       document.getElementById('auth-submit-btn').textContent = isSignup ? 'إنشاء الحساب' : 'دخول إلى التطبيق';
       switchAuthMethod(authMethod);
       if (isSignup) {
