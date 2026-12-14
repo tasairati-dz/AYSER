@@ -11,7 +11,7 @@ begin
     into v_definition;
 
   v_api_key := substring(
-    v_definition from $$'Authorization', 'Key ([^']+)'$$
+    v_definition from '''Authorization'', ''Key ([^'']+)'''
   );
 
   if coalesce(v_api_key, '') = '' then
