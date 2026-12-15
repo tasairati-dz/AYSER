@@ -47,6 +47,11 @@
   </style>
 </head>
 <body class="text-gray-800 max-w-md mx-auto min-h-screen bg-gray-50 shadow-xl relative">
+  <div id="connectivity-banner" role="status" aria-live="polite" class="fixed top-0 left-0 right-0 max-w-md mx-auto z-[60] hidden px-3 pt-2">
+    <div class="rounded-xl bg-red-700 text-white px-3 py-2 text-center text-xs font-extrabold shadow-lg">
+      <span aria-hidden="true">📡</span> لا يوجد اتصال بالإنترنت — لن يتم إرسال الطلبات أو الرسائل حتى عودة الاتصال
+    </div>
+  </div>
 
   <script>
     const SUPABASE_URL = 'https://ciiehtavsfaoacafwcxe.supabase.co';
@@ -631,11 +636,23 @@
       }
     }
 
-    window.addEventListener('offline', () => showToast('📡 انقطع الإنترنت — تم تفعيل وضع العمل المحلي للمخزون', true));
+    function updateConnectivityBanner() {
+      const banner = document.getElementById('connectivity-banner');
+      if (!banner) return;
+      banner.classList.toggle('hidden', navigator.onLine);
+    }
+
+    // Keep connectivity visible even after the one-time toast disappears.
+    window.addEventListener('offline', () => {
+      updateConnectivityBanner();
+      showToast('📡 انقطع الإنترنت — لن تُرسل العمليات حتى عودة الاتصال', true);
+    });
     window.addEventListener('online', () => {
-      showToast('🌐 عاد الاتصال بالإنترنت — جاري المزامنة...');
+      updateConnectivityBanner();
+      showToast('🌐 عاد الاتصال بالإنترنت — جاري تحديث البيانات...');
       if (typeof loadAllData === 'function') loadAllData();
     });
+    updateConnectivityBanner();
 
     // --- أدوات ربط اللوجيسيال: لا نعرض مفتاح API وهمياً قبل نشر تكامل آمن ---
     function copyTextToClipboard(text, successMsg) {
