@@ -456,8 +456,15 @@ function hideVoiceCallModal() {
   if (audio) audio.srcObject = null;
 }
 
-function createVoiceCallPeer() {
-  const pc = new RTCPeerConnection({ iceServers: VOICE_CALL_ICE_SERVERS });
+async function createVoiceCallPeer() {
+  let iceServers = VOICE_CALL_ICE_SERVERS;
+  try {
+    const { data, error } = await sb.functions.invoke('voice-ice-config');
+    if (!error && Array.isArray(data?.iceServers) && data.iceServers.length) iceServers = data.iceServers;
+  } catch (error) {
+    console.warn('Using fallback STUN servers for voice calling:', error);
+  }
+  const pc = new RTCPeerConnection({ iceServers });
   voiceCallPeerConnection = pc;
   pc.onicecandidate = event => {
     if (!event.candidate) return;
@@ -564,7 +571,7 @@ async function startVoiceCall() {
   const peer = chatPeer(conversation);
   try {
     showVoiceCallModal(peer.name, 'نطلب إذن الميكروفون ونجهز الاتصال...', 'outgoing');
-    createVoiceCallPeer();
+    await createVoiceCallPeer();
     await prepareVoiceCallMedia();
     const offer = await voiceCallPeerConnection.createOffer({ offerToReceiveAudio: true });
     await voiceCallPeerConnection.setLocalDescription(offer);
@@ -620,7 +627,7 @@ async function acceptVoiceCall() {
   if (!call || String(call.callee_id) !== String(currentProfile?.id) || call.status !== 'ringing') return;
   try {
     showVoiceCallModal('مكالمة صوتية', 'جارٍ الاتصال...', 'active');
-    createVoiceCallPeer();
+    await createVoiceCallPeer();
     await prepareVoiceCallMedia();
     await subscribeVoiceCallSignals(call.id);
     await voiceCallPeerConnection.setRemoteDescription(new RTCSessionDescription(call.offer));
