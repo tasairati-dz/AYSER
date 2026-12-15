@@ -680,16 +680,21 @@
         rc_number: '',
         nif_number: '',
         ai_number: '',
-        profit_pin: ''
+        profit_pin_enabled: false
       };
       if (!merchantObj) return defaults;
       if (merchantObj.delivery_settings && typeof merchantObj.delivery_settings === 'object') {
-        return { ...defaults, ...merchantObj.delivery_settings, wilaya_fees: merchantObj.delivery_settings.wilaya_fees || {} };
+        const saved = { ...merchantObj.delivery_settings };
+        delete saved.profit_pin;
+        return { ...defaults, ...saved, wilaya_fees: saved.wilaya_fees || {} };
       }
-      const localSaved = localStorage.getItem(`tasairati_delivery_58_${merchantObj.id}`);
+      const localKey = `tasairati_delivery_58_${merchantObj.id}`;
+      const localSaved = localStorage.getItem(localKey);
       if (localSaved) {
         try {
           const parsed = JSON.parse(localSaved);
+          delete parsed.profit_pin;
+          localStorage.setItem(localKey, JSON.stringify(parsed));
           return { ...defaults, ...parsed, wilaya_fees: parsed.wilaya_fees || {} };
         } catch (e) {}
       }
@@ -1703,17 +1708,9 @@
             const hasAcceptedOffer = (r.quote_offers || []).some(o => o.merchant_id === currentProfile.id && ['accepted','selected'].includes(o.status));
             return isOwnDirectSale || (hasAcceptedOffer && r.status === 'delivered');
           });
-          const { data: transactionData, error: transactionError } = await sb
-            .from('merchant_transactions')
-            .select('*')
-            .order('transaction_at', { ascending: false })
-            .limit(1000);
-          if (transactionError) {
-            console.warn('تعذر تحميل دفتر المعاملات:', transactionError.message);
-            merchantTransactions = [];
-          } else {
-            merchantTransactions = transactionData || [];
-          }
+          // Financial ledger is loaded only after server-side PIN verification.
+          merchantTransactions = [];
+          profitUnlocked = false;
           const { data: subscriptionData, error: subscriptionError } = await sb
             .from('subscription_requests')
             .select('*')
@@ -2025,39 +2022,64 @@
       return { productsRevenue, totalCost, netProfit, deliveryFee, grandTotal, items };
     }
 
-    function unlockProfitDashboard() {
-      const settings = getDeliverySettingsForMerchant(currentProfile);
+    async function unlockProfitDashboard() {
       const entered = (document.getElementById('profit-pin-input')?.value || '').trim();
-      if (entered === String(settings.profit_pin)) {
+      if (!/^\d{4}$/.test(entered)) return showToast('أدخل الرمز السري المكوّن من 4 أرقام', true);
+      if (!sb) return showToast('تعذر الاتصال بالخادم للتحقق من الرمز', true);
+      try {
+        const { data, error } = await sb.rpc('merchant_get_transactions', { p_pin: entered });
+        if (error) throw error;
+        if (!data?.authorized) {
+          if (data?.locked_until) return showToast('تم قفل المحاولة مؤقتاً بسبب تكرار الرموز الخاطئة', true);
+          if (data?.needs_setup) return showToast('أنشئ رمزاً سرياً أولاً لحماية الأرباح', true);
+          return showToast('الرمز السري غير صحيح', true);
+        }
+        merchantTransactions = Array.isArray(data.transactions) ? data.transactions : [];
         profitUnlocked = true;
-        showToast('🔓 تم فتح تفاصيل الأرباح وسعر التكلفة');
+        showToast('🔓 تم التحقق وفتح بيانات الأرباح بأمان');
         renderCurrentTab();
-      } else {
-        showToast('❌ الرمز السري غير صحيح', true);
+      } catch (err) {
+        console.error('Profit PIN verification failed:', err);
+        showToast('تعذر التحقق من الرمز عبر الخادم: ' + (err.message || 'خطأ غير معروف'), true);
       }
     }
 
     function lockProfitDashboard() {
       profitUnlocked = false;
+      merchantTransactions = [];
       renderCurrentTab();
     }
 
     async function setOrUpdateProfitPin() {
       const newPin = (document.getElementById('new-profit-pin-input')?.value || '').trim();
-      if (newPin && !/^\d{4}$/.test(newPin)) {
-        return showToast('يرجى إدخال رمز سري مكون من 4 أرقام فقط', true);
+      const currentPin = (document.getElementById('current-profit-pin-input')?.value || '').trim();
+      if (!/^\d{4}$/.test(newPin)) return showToast('يرجى إدخال رمز سري جديد مكوّن من 4 أرقام', true);
+      if (!sb) return showToast('تعذر الاتصال بالخادم لحفظ الرمز', true);
+      try {
+        const { data, error } = await sb.rpc('merchant_set_profit_pin', {
+          p_new_pin: newPin,
+          p_current_pin: currentPin || null
+        });
+        if (error) throw error;
+        if (!data?.success) {
+          if (data?.locked_until) return showToast('تم قفل تغيير الرمز مؤقتاً بسبب محاولات خاطئة', true);
+          return showToast(data?.message || 'تعذر حفظ الرمز. تحقق من الرمز الحالي.', true);
+        }
+        currentProfile.delivery_settings = { ...(currentProfile.delivery_settings || {}), profit_pin_enabled: true };
+        delete currentProfile.delivery_settings.profit_pin;
+        localStorage.removeItem(`tasairati_delivery_58_${currentProfile.id}`);
+        localStorage.setItem('tasairati_cached_profile', JSON.stringify(currentProfile));
+        const { data: accessData, error: accessError } = await sb.rpc('merchant_get_transactions', { p_pin: newPin });
+        if (accessError) throw accessError;
+        if (!accessData?.authorized) throw new Error('تم حفظ الرمز لكن تعذر فتح دفتر الأرباح. أعد إدخال الرمز.');
+        merchantTransactions = Array.isArray(accessData.transactions) ? accessData.transactions : [];
+        profitUnlocked = true;
+        showToast('تم حفظ الرمز والتحقق منه على الخادم بنجاح');
+        renderCurrentTab();
+      } catch (err) {
+        console.error('Profit PIN update failed:', err);
+        showToast('تعذر حفظ الرمز: ' + (err.message || 'خطأ غير معروف'), true);
       }
-      const settings = getDeliverySettingsForMerchant(currentProfile);
-      settings.profit_pin = newPin;
-      localStorage.setItem(`tasairati_delivery_58_${currentProfile.id}`, JSON.stringify(settings));
-      currentProfile.delivery_settings = settings;
-      localStorage.setItem('tasairati_cached_profile', JSON.stringify(currentProfile));
-      if (sb) {
-        await sb.from('profiles').update({ delivery_settings: settings }).eq('id', currentProfile.id);
-      }
-      profitUnlocked = true;
-      showToast(newPin ? '🔒 تم تفعيل قفل الأرباح بالرمز السري!' : '🔓 تم إلغاء الرمز السري');
-      renderCurrentTab();
     }
 
     function openDirectSaleModal() {
@@ -2136,8 +2158,8 @@
 
     function renderMerchantProfitsView() {
       const settings = getDeliverySettingsForMerchant(currentProfile);
-      const hasPin = Boolean(settings.profit_pin);
-      const isLocked = hasPin && !profitUnlocked;
+      const hasPin = Boolean(settings.profit_pin_enabled);
+      const isLocked = !profitUnlocked;
       const now = new Date();
       let rangeStart;
       let rangeEnd;
@@ -2164,7 +2186,7 @@
         rangeLabel = String(now.getFullYear());
       }
 
-      const dayDelivered = merchantTransactions.filter(tx => {
+      const dayDelivered = (isLocked ? [] : merchantTransactions).filter(tx => {
         const date = new Date(tx.transaction_at || tx.created_at);
         return date >= rangeStart && date < rangeEnd;
       });
@@ -2225,11 +2247,13 @@
 
       let transitRevenue = 0;
       let transitProfit = 0;
-      for (const req of inTransitOrders) {
-        const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && ['accepted','selected'].includes(o.status));
-        const fin = computeOrderFinancials(req, offer);
-        transitRevenue += fin.productsRevenue;
-        transitProfit += fin.netProfit;
+      if (!isLocked) {
+        for (const req of inTransitOrders) {
+          const offer = (req.quote_offers || []).find(o => o.merchant_id === currentProfile.id && ['accepted','selected'].includes(o.status));
+          const fin = computeOrderFinancials(req, offer);
+          transitRevenue += fin.productsRevenue;
+          transitProfit += fin.netProfit;
+        }
       }
 
       const topProducts = Object.values(productProfitMap).sort((a, b) => b.profit - a.profit).slice(0, 3);
@@ -2273,29 +2297,30 @@
             '<div class="bg-blue-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">🏪 بيع مباشر بالمحل:</div><div class="font-extrabold text-blue-800 mt-0.5">' + directSalesRev.toLocaleString() + ' دج</div></div>' +
           '</div>' +
           '<div class="flex justify-between items-center text-xs bg-gray-50 px-3 py-2 rounded-xl"><span class="text-gray-500">🚚 مصاريف التوصيل (منفصلة):</span><span class="font-extrabold text-gray-700">' + confirmedDeliveryTotal.toLocaleString() + ' دج</span></div>' +
-          '<button onclick="openDirectSaleModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">➕ تسجيل بيع مباشر في المحل الآن</button>' +
+          (!isLocked ? '<button onclick="openDirectSaleModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">➕ تسجيل بيع مباشر في المحل الآن</button>' : '') +
         '</div>' +
 
         (isLocked
-          ? '<div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center space-y-2.5"><div class="text-2xl">🔒</div><h3 class="font-extrabold text-sm text-amber-900">تفاصيل صافي الربح ورأس المال محمية برمز سري</h3><p class="text-[11px] text-amber-700">أدخل الرمز السري المكون من 4 أرقام لإظهار أرباحك الصافية</p><div class="flex gap-2 max-w-xs mx-auto"><input type="password" id="profit-pin-input" maxlength="4" inputmode="numeric" placeholder="••••" class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-center font-extrabold text-sm tracking-widest outline-none"><button onclick="unlockProfitDashboard()" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">فتح</button></div></div>'
+          ? (hasPin
+            ? '<div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center space-y-2.5"><div class="text-2xl">🔒</div><h3 class="font-extrabold text-sm text-amber-900">بيانات المبيعات والأرباح محمية</h3><p class="text-[11px] text-amber-700">أدخل رمزك السري للتحقق منه على الخادم وفتح دفتر المبيعات.</p><div class="flex gap-2 max-w-xs mx-auto"><input type="password" id="profit-pin-input" maxlength="4" inputmode="numeric" placeholder="••••" class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-center font-extrabold text-sm tracking-widest outline-none"><button onclick="unlockProfitDashboard()" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">فتح</button></div></div>'
+            : '<div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center space-y-2.5"><div class="text-2xl">🔐</div><h3 class="font-extrabold text-sm text-amber-900">أنشئ رمزاً سرياً لحماية بياناتك المالية</h3><p class="text-[11px] text-amber-700">يجب إنشاء رمز من 4 أرقام قبل عرض المبيعات والأرباح. يُحفظ مشفّراً على الخادم ولا يُخزّن في جهازك.</p><input type="password" id="new-profit-pin-input" maxlength="4" inputmode="numeric" placeholder="رمز جديد من 4 أرقام" class="w-full max-w-xs mx-auto px-3 py-2 rounded-xl border border-amber-300 bg-white text-center font-extrabold text-sm tracking-widest outline-none"><button onclick="setOrUpdateProfitPin()" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">إنشاء الرمز وفتح الأرباح</button></div>')
           : '<div class="grid grid-cols-2 gap-2.5">' +
             '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-200"><div class="text-[11px] font-bold text-gray-500">💵 صافي الربح (للتكلفة المسجلة)</div><div class="text-lg font-extrabold text-emerald-700 mt-1">' + confirmedProfit.toLocaleString() + ' دج</div><div class="text-[10px] font-bold text-emerald-600 mt-0.5">هامش الربح: ' + profitMarginPct + '%</div></div>' +
             '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100"><div class="text-[11px] font-bold text-gray-500">📦 تكلفة السلع المسجلة</div><div class="text-lg font-extrabold text-gray-800 mt-1">' + confirmedCost.toLocaleString() + ' دج</div><div class="text-[10px] text-gray-400 mt-0.5">حسب تكلفة الشراء المدخلة</div></div>' +
             '<div class="col-span-2 bg-amber-50 rounded-2xl p-3 border border-amber-200"><div class="text-xs font-extrabold text-amber-900">⚠️ مبيعات لم تُسجل تكلفة شرائها</div><div class="text-sm font-extrabold text-amber-800 mt-1">' + unknownCostRevenue.toLocaleString() + ' دج</div><p class="text-[10px] text-amber-700 mt-1">لم أحتسبها ضمن صافي الربح حتى لا أعرض أرباحاً غير دقيقة.</p></div>' +
           '</div>') +
 
-        '<div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 flex justify-between items-center"><div><div class="text-xs font-extrabold text-amber-900">🚚 مبيعات قيد التوصيل (' + inTransitOrders.length + ' طلبات)</div><div class="text-[11px] text-amber-700 mt-0.5">تُضاف بعد تأكيد التسليم</div></div><div class="text-left"><div class="text-sm font-extrabold text-amber-900">' + transitRevenue.toLocaleString() + ' دج</div>' + (!isLocked ? '<div class="text-[10px] font-bold text-emerald-700">ربح متوقع: +' + transitProfit.toLocaleString() + ' دج</div>' : '') + '</div></div>' +
+        (!isLocked ? '<div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 flex justify-between items-center"><div><div class="text-xs font-extrabold text-amber-900">🚚 مبيعات قيد التوصيل (' + inTransitOrders.length + ' طلبات)</div><div class="text-[11px] text-amber-700 mt-0.5">تُضاف بعد تأكيد التسليم</div></div><div class="text-left"><div class="text-sm font-extrabold text-gray-900">' + transitRevenue.toLocaleString() + ' دج</div><div class="text-[10px] font-bold text-emerald-700">ربح متوقع: +' + transitProfit.toLocaleString() + ' دج</div></div></div>' : '') +
 
         (!isLocked && topProducts.length ? '<div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2"><h3 class="font-extrabold text-xs text-gray-800">🏆 أكثر السلع تحقيقاً للربح في الفترة:</h3>' +
           topProducts.map((p, idx) => '<div class="flex justify-between items-center bg-gray-50 px-3 py-2 rounded-xl text-xs"><div><span class="font-extrabold text-emerald-700">#' + (idx + 1) + '</span> <span class="font-bold text-gray-800">' + escapeHTML(p.name) + '</span> <span class="text-[11px] text-gray-400">(' + p.qty + ' وحدة)</span></div><span class="font-extrabold text-emerald-700">+' + p.profit.toLocaleString() + ' دج</span></div>').join('') +
         '</div>' : '') +
 
-        '<div class="space-y-2.5"><div class="flex justify-between items-center px-1"><h3 class="font-extrabold text-sm text-gray-800">🧾 فواتير وعمليات البيع (' + dayDelivered.length + '):</h3>' +
-          '<button onclick="shareDailyClosingReport(&quot;' + escapeHTML(rangeLabel) + '&quot;,' + confirmedRevenue + ',' + (isLocked ? 'null' : confirmedProfit) + ',' + dayDelivered.length + ')" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl text-[11px] font-bold">📤 مشاركة الملخص</button></div>' +
+        (!isLocked ? '<div class="space-y-2.5"><div class="flex justify-between items-center px-1"><h3 class="font-extrabold text-sm text-gray-800">🧾 فواتير وعمليات البيع (' + dayDelivered.length + '):</h3>' +
+          '<button onclick="shareDailyClosingReport(&quot;' + escapeHTML(rangeLabel) + '&quot;,' + confirmedRevenue + ',' + confirmedProfit + ',' + dayDelivered.length + ')" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl text-[11px] font-bold">📤 مشاركة الملخص</button></div>' +
           (transactionRows || '<p class="text-xs text-gray-400 text-center py-6 bg-white rounded-2xl border border-gray-100">لا توجد عمليات بيع في هذه الفترة</p>') +
         '</div>' +
-
-        (!isLocked ? '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 space-y-2"><div class="text-xs font-extrabold text-gray-800">🔐 حماية الأرباح برمز سري (PIN)</div><div class="flex gap-2"><input type="password" id="new-profit-pin-input" maxlength="4" inputmode="numeric" value="' + escapeHTML(settings.profit_pin || '') + '" placeholder="4 أرقام" class="flex-1 px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold outline-none"><button onclick="setOrUpdateProfitPin()" class="bg-gray-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold">حفظ الرمز</button></div></div>' : '') +
+        '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 space-y-2"><div class="text-xs font-extrabold text-gray-800">🔐 تغيير رمز حماية الأرباح</div><p class="text-[10px] text-gray-500">يتطلب إدخال الرمز الحالي. لا يتم حفظ الرمز في التخزين المحلي.</p><div class="grid grid-cols-2 gap-2"><input type="password" id="current-profit-pin-input" maxlength="4" inputmode="numeric" placeholder="الرمز الحالي" class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold outline-none"><input type="password" id="new-profit-pin-input" maxlength="4" inputmode="numeric" placeholder="الرمز الجديد" class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold outline-none"></div><button onclick="setOrUpdateProfitPin()" class="bg-gray-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold">حفظ الرمز الجديد</button></div>' : '') +
       '</div>';
     }
 
