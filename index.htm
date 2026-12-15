@@ -798,7 +798,8 @@
           canvas.toBlob(async (blob) => {
             if (!blob || !sb) return callback(base64Data);
             try {
-              const fileName = `${folder}/${Date.now()}_${Math.random().toString(36).substring(2, 8)}.jpg`;
+              if (!currentProfile?.id) return callback(base64Data);
+              const fileName = `${folder}/${currentProfile.id}/${Date.now()}_${Math.random().toString(36).substring(2, 8)}.jpg`;
               const { error } = await sb.storage.from('uploads').upload(fileName, blob, { contentType: 'image/jpeg', upsert: true });
               if (!error) {
                 const { data: pub } = sb.storage.from('uploads').getPublicUrl(fileName);
