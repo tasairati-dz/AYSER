@@ -101,6 +101,17 @@ async function initChatSystem() {
       if (payload.new) handleVoiceCallUpdate(payload.new);
     })
     .subscribe();
+
+  const requestedVoiceCallId = params.get('voice_call_id');
+  let pendingCallQuery = sb.from('voice_calls').select('*')
+    .eq('callee_id', currentProfile.id).eq('status', 'ringing');
+  if (requestedVoiceCallId) pendingCallQuery = pendingCallQuery.eq('id', requestedVoiceCallId);
+  else pendingCallQuery = pendingCallQuery.gte('created_at', new Date(Date.now() - 90000).toISOString());
+  const { data: pendingVoiceCalls, error: pendingVoiceCallError } = await pendingCallQuery.order('created_at', { ascending: false }).limit(1);
+  if (!pendingVoiceCallError && pendingVoiceCalls?.length) {
+    if (typeof switchTab === 'function') switchTab('chat');
+    await handleIncomingVoiceCall(pendingVoiceCalls[0]);
+  }
 }
 
 async function openOrderChat(quoteRequestId, merchantId) {
