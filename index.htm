@@ -637,35 +637,7 @@
       if (typeof loadAllData === 'function') loadAllData();
     });
 
-    // --- إدارة كود ربط اللوجيسيال وإعدادات التوصيل والفوترة ---
-    function getMerchantPosApiKey() {
-      if (currentProfile && currentProfile.pos_api_key) return currentProfile.pos_api_key;
-      const storageKey = `tasairati_pos_key_${currentProfile.id}`;
-      let key = localStorage.getItem(storageKey);
-      if (!key) {
-        const randPart = () => Math.random().toString(36).substring(2, 6).toUpperCase();
-        key = `TSZ-${randPart()}-${randPart()}-${randPart()}`;
-        localStorage.setItem(storageKey, key);
-        if (sb && currentProfile) {
-          sb.from('profiles').update({ pos_api_key: key }).eq('id', currentProfile.id).then(() => {});
-        }
-      }
-      return key;
-    }
-
-    async function regenerateMerchantPosApiKey() {
-      const randPart = () => Math.random().toString(36).substring(2, 6).toUpperCase();
-      const newKey = `TSZ-${randPart()}-${randPart()}-${randPart()}`;
-      localStorage.setItem(`tasairati_pos_key_${currentProfile.id}`, newKey);
-      currentProfile.pos_api_key = newKey;
-      localStorage.setItem('tasairati_cached_profile', JSON.stringify(currentProfile));
-      if (sb) {
-        await sb.from('profiles').update({ pos_api_key: newKey }).eq('id', currentProfile.id);
-      }
-      showToast('🔑 تم توليد كود ربط جديد بنجاح');
-      renderCurrentTab();
-    }
-
+    // --- أدوات ربط اللوجيسيال: لا نعرض مفتاح API وهمياً قبل نشر تكامل آمن ---
     function copyTextToClipboard(text, successMsg) {
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => showToast('تعذر النسخ التلقائي', true));
@@ -2496,7 +2468,6 @@
     }
 
     function renderMerchantInventoryView() {
-      const apiKey = getMerchantPosApiKey();
       const deliv = getDeliverySettingsForMerchant(currentProfile);
       const customWilayasList = Object.entries(deliv.wilaya_fees || {});
       const filteredInv = merchantInventory.filter(i => {
@@ -2525,21 +2496,13 @@
           </div>
 
           ${inventorySubTab === 'pos_sync' ? `
-            <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-3">
-              <div class="flex items-center justify-between">
-                <h3 class="font-extrabold text-sm text-gray-900">🔑 كود ربط لوجيسيال المحلات (POS API Key)</h3>
-                <span class="bg-emerald-50 text-emerald-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">مفعّل</span>
+            <div class="bg-amber-50 p-4 rounded-2xl border border-amber-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <h3 class="font-extrabold text-sm text-amber-900">🔗 الربط المباشر مع برامج POS</h3>
+                <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">قيد التطوير</span>
               </div>
-              <p class="text-[11px] text-gray-500">استخدم هذا الكود لربط برنامج الكاشير (POS) الخاص بمحلك ومزامنة الأسعار والمخزون تلقائياً:</p>
-              
-              <div class="bg-gray-900 text-emerald-400 p-3 rounded-xl font-mono text-xs flex items-center justify-between gap-2" dir="ltr">
-                <span class="truncate select-all">${escapeHTML(apiKey)}</span>
-                <button onclick="copyTextToClipboard('${escapeHTML(apiKey)}', '✅ تم نسخ كود الربط!')" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg font-sans font-bold text-[11px] shrink-0">نسخ</button>
-              </div>
-              <div class="flex justify-between items-center text-[11px]">
-                <span class="text-gray-400">معرّف المتجر: <code class="text-gray-600">${escapeHTML(currentProfile.id.slice(0, 8))}...</code></span>
-                <button onclick="regenerateMerchantPosApiKey()" class="text-amber-600 font-bold hover:underline">🔄 توليد كود جديد</button>
-              </div>
+              <p class="text-[11px] text-amber-800 leading-5">الربط المباشر عبر API غير مفعّل حالياً. أوقفنا عرض رمز تجريبي حتى لا يظن التاجر أن المزامنة المباشرة تعمل أو يشارك رمزاً غير صالح.</p>
+              <p class="text-[11px] text-emerald-800 leading-5 font-bold">يمكنك حالياً استيراد وتصدير بيانات المخزون بصيغة CSV من القسم التالي. سيُفعّل الربط المباشر بعد تجهيز مفاتيح آمنة وواجهة مزامنة موثقة.</p>
             </div>
 
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-3">
