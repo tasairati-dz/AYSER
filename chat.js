@@ -606,6 +606,12 @@ async function handleIncomingVoiceCall(call) {
   const conversation = chatConversationsCache.find(c => String(c.id) === String(call.conversation_id));
   const callerName = conversation ? chatPeer(conversation).name : 'مستخدم تسعيرتي';
   showVoiceCallModal(callerName, 'مكالمة صوتية واردة...', 'incoming');
+  if (voiceCallRingTimer) clearTimeout(voiceCallRingTimer);
+  voiceCallRingTimer = setTimeout(async () => {
+    if (voiceCallActiveId === call.id && voiceCallActiveRow?.status === 'ringing') {
+      await sb.from('voice_calls').update({ status: 'missed', ended_at: new Date().toISOString() }).eq('id', call.id);
+    }
+  }, 45000);
   if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
 }
 
