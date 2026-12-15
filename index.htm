@@ -686,6 +686,15 @@
       if (merchantObj.delivery_settings && typeof merchantObj.delivery_settings === 'object') {
         const saved = { ...merchantObj.delivery_settings };
         delete saved.profit_pin;
+        delete merchantObj.delivery_settings.profit_pin;
+        localStorage.removeItem(`tasairati_delivery_58_${merchantObj.id}`);
+        try {
+          const cached = JSON.parse(localStorage.getItem('tasairati_cached_profile') || 'null');
+          if (cached?.delivery_settings) {
+            delete cached.delivery_settings.profit_pin;
+            localStorage.setItem('tasairati_cached_profile', JSON.stringify(cached));
+          }
+        } catch (e) {}
         return { ...defaults, ...saved, wilaya_fees: saved.wilaya_fees || {} };
       }
       const localKey = `tasairati_delivery_58_${merchantObj.id}`;
@@ -2289,16 +2298,18 @@
           '<div class="flex gap-1 mt-3">' + periodButtons + '</div>' + dateControl +
         '</div>' +
 
-        '<div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">' +
-          '<div class="flex justify-between items-center"><span class="text-xs font-bold text-gray-500">إجمالي مبيعات السلع (' + dayDelivered.length + ' عملية)</span>' + growthBadge + '</div>' +
-          '<div class="text-2xl font-extrabold text-gray-900">' + confirmedRevenue.toLocaleString() + ' <span class="text-sm font-bold text-gray-500">دج</span></div>' +
-          '<div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 text-xs">' +
-            '<div class="bg-emerald-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">📱 عبر التطبيق:</div><div class="font-extrabold text-emerald-800 mt-0.5">' + appSalesRev.toLocaleString() + ' دج</div></div>' +
-            '<div class="bg-blue-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">🏪 بيع مباشر بالمحل:</div><div class="font-extrabold text-blue-800 mt-0.5">' + directSalesRev.toLocaleString() + ' دج</div></div>' +
-          '</div>' +
-          '<div class="flex justify-between items-center text-xs bg-gray-50 px-3 py-2 rounded-xl"><span class="text-gray-500">🚚 مصاريف التوصيل (منفصلة):</span><span class="font-extrabold text-gray-700">' + confirmedDeliveryTotal.toLocaleString() + ' دج</span></div>' +
-          (!isLocked ? '<button onclick="openDirectSaleModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">➕ تسجيل بيع مباشر في المحل الآن</button>' : '') +
-        '</div>' +
+        (isLocked
+          ? '<div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 text-center text-sm font-bold text-gray-500">🔒 بيانات المبيعات مخفية حتى التحقق من الرمز السري.</div>'
+          : '<div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-3">' +
+            '<div class="flex justify-between items-center"><span class="text-xs font-bold text-gray-500">إجمالي مبيعات السلع (' + dayDelivered.length + ' عملية)</span>' + growthBadge + '</div>' +
+            '<div class="text-2xl font-extrabold text-gray-900">' + confirmedRevenue.toLocaleString() + ' <span class="text-sm font-bold text-gray-500">دج</span></div>' +
+            '<div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 text-xs">' +
+              '<div class="bg-emerald-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">📱 عبر التطبيق:</div><div class="font-extrabold text-emerald-800 mt-0.5">' + appSalesRev.toLocaleString() + ' دج</div></div>' +
+              '<div class="bg-blue-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">🏪 بيع مباشر بالمحل:</div><div class="font-extrabold text-blue-800 mt-0.5">' + directSalesRev.toLocaleString() + ' دج</div></div>' +
+            '</div>' +
+            '<div class="flex justify-between items-center text-xs bg-gray-50 px-3 py-2 rounded-xl"><span class="text-gray-500">🚚 مصاريف التوصيل (منفصلة):</span><span class="font-extrabold text-gray-700">' + confirmedDeliveryTotal.toLocaleString() + ' دج</span></div>' +
+            '<button onclick="openDirectSaleModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">➕ تسجيل بيع مباشر في المحل الآن</button>' +
+          '</div>') +
 
         (isLocked
           ? (hasPin
