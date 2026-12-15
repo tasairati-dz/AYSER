@@ -1031,7 +1031,7 @@
         const { data, error } = await sb.from('app_notifications')
           .select('id,user_id,notif_type,title,body,is_read,created_at,data,image_url')
           .or('user_id.eq.' + userId + ',user_id.is.null')
-          .order('created_at', { ascending:false }).limit(100);
+          .order('created_at', { ascending:false }).limit(500);
         if (error) throw error;
         const rows = data || [];
         const broadcastIds = rows.filter(n => !n.user_id).map(n => n.id);
@@ -1116,13 +1116,20 @@
       await markNotificationRead(notificationId);
       const allowedTabs=['home','orders','history','chat','market','deals','profile','profits','inventory','merchants'];
       const target=allowedTabs.includes(item.data?.tab)?item.data.tab:'home';
-      switchTab(target);
       if(target==='chat'&&item.data?.conversation_id) {
         try {
-          const url=new URL(window.location.href); url.searchParams.set('conversation_id',item.data.conversation_id);
+          const url=new URL(window.location.href);
+          url.searchParams.set('tab','chat');
+          url.searchParams.set('conversation_id',item.data.conversation_id);
+          if(item.data?.voice_call_id) url.searchParams.set('voice_call_id',item.data.voice_call_id);
           window.history.replaceState({},document.title,url.pathname+url.search+url.hash);
           localStorage.setItem('tasairati_chat_conversation',item.data.conversation_id);
         } catch(e) {}
+      }
+      switchTab(target);
+      if(target==='chat'&&typeof initChatSystem==='function') {
+        await initChatSystem();
+        renderCurrentTab();
       }
     }
 
