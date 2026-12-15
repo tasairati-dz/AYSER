@@ -331,7 +331,7 @@
         </div>
       </div>
       <div class="flex items-center gap-1.5">
-        <button id="notification-enable-btn" onclick="requestNotificationPermission()" class="bg-white/15 p-2 rounded-xl text-xs font-bold" title="اضغط لتفعيل الإشعارات">🔔</button>
+        <button id="notification-enable-btn" onclick="openNotifications()" aria-label="مركز الإشعارات" class="relative bg-white/15 p-2 rounded-xl text-sm font-bold" title="مركز الإشعارات">🔔<span id="notification-unread-badge" class="hidden absolute -top-1 -left-1 min-w-[17px] h-[17px] px-1 rounded-full bg-red-500 text-white text-[9px] leading-[17px] text-center">0</span></button>
         <button onclick="requestUserGPSLocation(false)" class="bg-white/15 p-2 rounded-xl text-xs font-bold" title="تحديث موقعي">📍</button>
         <button onclick="loadAllData()" class="bg-white/15 p-2 rounded-xl text-xs font-bold">🔄</button>
       </div>
@@ -382,6 +382,11 @@
     let authMode = 'login';
     let authMethod = 'phone';
     let pushNotificationsEnabled = false;
+    let notificationChannel = null;
+    let notificationsCache = [];
+    let notificationReadIds = new Set();
+    let notificationUnreadCount = 0;
+    let notificationsLoading = false;
     let currentTab = 'home';
     let selectedCategory = 'supermarket';
     let categorySearchQuery = '';
@@ -979,18 +984,154 @@
     function handleDealImageUpload(event) { return handleGalleryImageSelection(event, 'deal'); }
     function handleMarketAdImageUpload(event) { return handleGalleryImageSelection(event, 'market'); }
 
-    function syncNotificationButton(OneSignal) {
+    function updateNotificationBell() {
       const btn = document.getElementById('notification-enable-btn');
+      const badge = document.getElementById('notification-unread-badge');
+      if (badge) {
+        badge.textContent = notificationUnreadCount > 99 ? '99+' : String(notificationUnreadCount);
+        badge.classList.toggle('hidden', notificationUnreadCount < 1);
+      }
+      if (btn) {
+        btn.classList.toggle('ring-2', pushNotificationsEnabled);
+        btn.classList.toggle('ring-emerald-300', pushNotificationsEnabled);
+        btn.title = pushNotificationsEnabled ? 'مركز الإشعارات — تنبيهات الهاتف مفعلة' : 'مركز الإشعارات — اضغط لعرض التنبيهات وتفعيلها';
+      }
+    }
+
+    function syncNotificationButton(OneSignal) {
       const enabled = Boolean(OneSignal?.User?.PushSubscription?.optedIn);
       const changed = pushNotificationsEnabled !== enabled;
       pushNotificationsEnabled = enabled;
-      if (btn) {
-        btn.textContent = enabled ? '🔔✓' : '🔔';
-        btn.title = enabled ? 'الإشعارات مفعلة على هذا الجهاز' : 'اضغط لتفعيل الإشعارات على هذا الجهاز';
-        btn.classList.toggle('bg-emerald-400', enabled);
-        btn.classList.toggle('text-emerald-950', enabled);
+      updateNotificationBell();
+      if (changed && currentProfile && currentTab === 'notifications') renderCurrentTab();
+    }
+
+    function notificationIcon(type) {
+      const icons = {new_request:'📦',new_offer:'💰',offer_accepted:'🎉',order_delivered:'🧾',chat_message:'💬',incoming_voice_call:'📞',info:'🔔',new_order:'🛒',order_update:'🚚',system:'📢'};
+      return icons[type] || '🔔';
+    }
+
+    function notificationDate(value) {
+      try { return new Date(value).toLocaleString('ar-DZ', { dateStyle:'medium', timeStyle:'short' }); }
+      catch (e) { return ''; }
+    }
+
+    async function loadNotifications() {
+      if (!currentProfile?.id || !navigator.onLine) return;
+      notificationsLoading = true;
+      try {
+        const userId = currentProfile.id;
+        const { data, error } = await sb.from('app_notifications')
+          .select('id,user_id,notif_type,title,body,is_read,created_at,data,image_url')
+          .or('user_id.eq.' + userId + ',user_id.is.null')
+          .order('created_at', { ascending:false }).limit(100);
+        if (error) throw error;
+        const rows = data || [];
+        const broadcastIds = rows.filter(n => !n.user_id).map(n => n.id);
+        let receipts = [];
+        if (broadcastIds.length) {
+          const { data: readRows, error: readError } = await sb.from('user_notification_reads')
+            .select('notification_id').eq('user_id', userId).in('notification_id', broadcastIds);
+          if (readError) throw readError;
+          receipts = readRows || [];
+        }
+        notificationReadIds = new Set(receipts.map(x => x.notification_id));
+        notificationsCache = rows.map(n => ({...n,_read:n.user_id ? Boolean(n.is_read) : notificationReadIds.has(n.id)}));
+        notificationUnreadCount = notificationsCache.filter(n => !n._read).length;
+        updateNotificationBell();
+      } catch (error) {
+        console.warn('تعذر تحميل الإشعارات:', error);
+        if (currentTab === 'notifications') showToast('تعذر تحميل الإشعارات. تحقق من الاتصال ثم أعد المحاولة.', true);
+      } finally { notificationsLoading = false; }
+    }
+
+    function setupNotificationRealtime() {
+      if (!currentProfile?.id || notificationChannel) return;
+      notificationChannel = sb.channel('user-notifications-' + currentProfile.id)
+        .on('postgres_changes',{event:'INSERT',schema:'public',table:'app_notifications'},payload=>{
+          const row=payload.new;
+          if (!row || (row.user_id && row.user_id !== currentProfile?.id)) return;
+          loadNotifications().then(()=>{
+            if(document.visibilityState==='visible' && currentTab!=='notifications') showToast('🔔 '+(row.title||'لديك إشعار جديد'));
+            if(currentTab==='notifications') renderCurrentTab();
+          });
+        })
+        .on('postgres_changes',{event:'INSERT',schema:'public',table:'user_notification_reads',filter:'user_id=eq.'+currentProfile.id},()=>{
+          loadNotifications().then(()=>{if(currentTab==='notifications')renderCurrentTab();});
+        }).subscribe();
+    }
+
+    function openNotifications() {
+      if (!currentProfile) return;
+      switchTab('notifications');
+      loadNotifications().then(()=>renderCurrentTab());
+    }
+
+    async function markNotificationRead(notificationId) {
+      const item=notificationsCache.find(n=>n.id===notificationId);
+      if(!item||item._read)return;
+      try {
+        if(item.user_id) {
+          const {error}=await sb.from('app_notifications').update({is_read:true}).eq('id',notificationId).eq('user_id',currentProfile.id);
+          if(error)throw error;
+        } else {
+          const {error}=await sb.from('user_notification_reads').upsert({notification_id:notificationId,user_id:currentProfile.id},{onConflict:'notification_id,user_id',ignoreDuplicates:true});
+          if(error)throw error;
+        }
+        item._read=true; notificationReadIds.add(notificationId);
+        notificationUnreadCount=notificationsCache.filter(n=>!n._read).length; updateNotificationBell();
+      } catch(error) { showToast('تعذر تحديث حالة الإشعار: '+(error.message||''),true); }
+    }
+
+    async function markAllNotificationsRead() {
+      if(!currentProfile?.id)return;
+      const unread=notificationsCache.filter(n=>!n._read);
+      if(!unread.length)return;
+      try {
+        const ownIds=unread.filter(n=>n.user_id===currentProfile.id).map(n=>n.id);
+        const broadcastIds=unread.filter(n=>!n.user_id).map(n=>n.id);
+        if(ownIds.length) {
+          const {error}=await sb.from('app_notifications').update({is_read:true}).eq('user_id',currentProfile.id).in('id',ownIds);
+          if(error)throw error;
+        }
+        if(broadcastIds.length) {
+          const {error}=await sb.from('user_notification_reads').upsert(broadcastIds.map(notification_id=>({notification_id,user_id:currentProfile.id})),{onConflict:'notification_id,user_id',ignoreDuplicates:true});
+          if(error)throw error;
+        }
+        notificationsCache.forEach(n=>{n._read=true;}); notificationUnreadCount=0; updateNotificationBell();
+        renderCurrentTab(); showToast('تم تحديد جميع الإشعارات كمقروءة');
+      } catch(error) { showToast('تعذر تحديث الإشعارات: '+(error.message||''),true); }
+    }
+
+    async function activateNotificationItem(notificationId) {
+      const item=notificationsCache.find(n=>n.id===notificationId);
+      if(!item)return;
+      await markNotificationRead(notificationId);
+      const allowedTabs=['home','orders','history','chat','market','deals','profile','profits','inventory','merchants'];
+      const target=allowedTabs.includes(item.data?.tab)?item.data.tab:'home';
+      switchTab(target);
+      if(target==='chat'&&item.data?.conversation_id) {
+        try {
+          const url=new URL(window.location.href); url.searchParams.set('conversation_id',item.data.conversation_id);
+          window.history.replaceState({},document.title,url.pathname+url.search+url.hash);
+          localStorage.setItem('tasairati_chat_conversation',item.data.conversation_id);
+        } catch(e) {}
       }
-      if (changed && currentProfile && currentTab === 'home') renderCurrentTab();
+    }
+
+    function renderNotificationsView() {
+      const cards=notificationsCache.map(n=>{
+        const title=escapeHTML(n.title||'إشعار جديد'), body=escapeHTML(n.body||''), date=escapeHTML(notificationDate(n.created_at));
+        const unread=!n._read;
+        return '<button onclick="activateNotificationItem(\\''+n.id+'\\')" class="w-full text-right border rounded-2xl p-3 flex gap-3 items-start shadow-sm '+(unread?'border-emerald-200 bg-emerald-50/60':'border-gray-100 bg-white')+'">'+
+          '<span class="w-10 h-10 rounded-xl flex items-center justify-center bg-gray-100 text-xl shrink-0">'+notificationIcon(n.notif_type)+'</span>'+
+          '<span class="flex-1 min-w-0"><span class="flex items-center gap-2"><span class="font-extrabold text-xs text-gray-900">'+title+'</span>'+(unread?'<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>':'')+'</span>'+
+          '<span class="block text-[11px] text-gray-600 mt-1 leading-5">'+body+'</span><span class="block text-[9px] text-gray-400 mt-1">'+date+'</span></span></button>';
+      }).join('');
+      return '<div class="space-y-3 pb-4"><div class="bg-white border border-gray-100 rounded-2xl p-4 flex items-center justify-between"><div><h2 class="font-extrabold text-base text-gray-900">🔔 مركز الإشعارات</h2><p class="text-[10px] text-gray-500 mt-1">'+notificationUnreadCount+' إشعار غير مقروء</p></div><button onclick="markAllNotificationsRead()" '+(notificationUnreadCount?'':'disabled')+' class="text-[10px] font-extrabold text-emerald-700 disabled:text-gray-300">تحديد الكل كمقروء</button></div>'+
+      (!pushNotificationsEnabled?renderPushActivationBanner():'<div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-[10px] text-emerald-800">✅ إشعارات الهاتف مفعّلة على هذا الجهاز.</div>')+
+      (notificationsLoading&&!notificationsCache.length?'<div class="text-center py-10 text-xs text-gray-400">جارٍ تحميل الإشعارات…</div>':cards||'<div class="bg-white rounded-2xl border border-gray-100 p-8 text-center"><div class="text-3xl mb-2">🔕</div><p class="font-bold text-sm text-gray-600">لا توجد إشعارات حالياً</p><p class="text-[10px] text-gray-400 mt-1">ستظهر هنا الطلبات والرسائل والتحديثات الجديدة.</p></div>')+
+      '<button onclick="loadNotifications().then(()=>renderCurrentTab())" class="w-full py-2.5 rounded-xl bg-gray-100 text-gray-600 text-xs font-bold">تحديث الإشعارات ↻</button></div>';
     }
 
     function renderPushActivationBanner() {
@@ -1030,9 +1171,8 @@
     }
 
     function triggerBackgroundNotification(title, body) {
-      if ("Notification" in window && Notification.permission === "granted") {
-        try { new Notification(title, { body }); } catch (e) {}
-      }
+      // Persistent records and background push are generated server-side; avoid duplicate local notifications.
+      if (document.visibilityState === 'visible' && currentTab !== 'notifications') showToast(String(title || 'إشعار جديد') + (body ? ' — ' + String(body) : ''));
     }
 
     function requestUserGPSLocation(silent = false) {
@@ -1421,6 +1561,8 @@
       await loadAllData();
       setupRealtimeListeners();
       if (typeof initChatSystem === 'function') await initChatSystem();
+      await loadNotifications();
+      setupNotificationRealtime();
     }
 
     function setupRealtimeListeners() {
@@ -1737,6 +1879,10 @@
 
     function renderCurrentTab() {
       const main = document.getElementById('main-content');
+      if (currentTab === 'notifications') {
+        main.innerHTML = renderNotificationsView();
+        return;
+      }
       if (currentTab === 'chat' && typeof renderChatView === 'function') {
         renderChatView(main);
         return;
@@ -4276,6 +4422,8 @@
       localStorage.removeItem('tasairati_cached_profile');
       localStorage.removeItem('tasairati_current_tab');
       localStorage.removeItem('tasairati_chat_conversation');
+      if (notificationChannel) { try { sb.removeChannel(notificationChannel); } catch (e) {} notificationChannel = null; }
+      notificationsCache = []; notificationReadIds = new Set(); notificationUnreadCount = 0; updateNotificationBell();
       if (window.OneSignalDeferred) {
         window.OneSignalDeferred.push(async function(OneSignal) {
           try { await OneSignal.logout(); } catch (e) {}
