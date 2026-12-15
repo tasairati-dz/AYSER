@@ -17,6 +17,7 @@ let voiceCallPendingRemoteCandidates = [];
 let voiceCallSeenSignals = new Set();
 let voiceCallRemoteDescriptionReady = false;
 let voiceCallFinishing = false;
+let voiceCallRingTimer = null;
 const VOICE_CALL_ICE_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun.cloudflare.com:3478' }
@@ -414,6 +415,7 @@ function ensureVoiceCallModal() {
     '<div id="voice-call-actions" class="grid grid-cols-2 gap-3">' +
       '<button id="voice-call-accept" type="button" onclick="acceptVoiceCall()" class="hidden bg-emerald-600 text-white rounded-xl py-3 font-extrabold">قبول</button>' +
       '<button id="voice-call-reject" type="button" onclick="rejectVoiceCall()" class="hidden bg-gray-200 text-gray-800 rounded-xl py-3 font-extrabold">رفض</button>' +
+      '<button id="voice-call-mute" type="button" onclick="toggleVoiceCallMute()" class="hidden bg-gray-100 text-gray-800 rounded-xl py-3 font-extrabold">كتم الميكروفون</button>' +
       '<button id="voice-call-end" type="button" onclick="endVoiceCall()" class="hidden col-span-2 bg-red-600 text-white rounded-xl py-3 font-extrabold">إنهاء المكالمة</button>' +
     '</div><p class="text-[10px] text-gray-400">تحتاج المكالمة إلى السماح باستخدام الميكروفون واتصال إنترنت.</p></div>';
   document.body.appendChild(modal);
@@ -428,10 +430,12 @@ function showVoiceCallModal(title, status, mode) {
   const accept = document.getElementById('voice-call-accept');
   const reject = document.getElementById('voice-call-reject');
   const end = document.getElementById('voice-call-end');
+  const mute = document.getElementById('voice-call-mute');
   accept.classList.toggle('hidden', mode !== 'incoming');
   reject.classList.toggle('hidden', mode !== 'incoming');
   end.classList.toggle('hidden', mode !== 'active' && mode !== 'outgoing');
-  end.classList.toggle('col-span-2', mode !== 'incoming');
+  end.classList.toggle('col-span-2', mode !== 'active');
+  mute.classList.toggle('hidden', mode !== 'active');
 }
 
 function hideVoiceCallModal() {
@@ -566,6 +570,13 @@ async function startVoiceCall() {
     await subscribeVoiceCallSignals(data.id);
     await flushLocalVoiceCallCandidates();
     showVoiceCallModal(peer.name, 'جارٍ الاتصال... انتظر رد الطرف الآخر.', 'outgoing');
+    voiceCallRingTimer = setTimeout(async () => {
+      if (voiceCallActiveId === data.id && voiceCallActiveRow?.status === 'ringing') {
+        await sb.from('voice_calls').update({ status: 'missed', ended_at: new Date().toISOString() }).eq('id', data.id);
+      }
+    }, 45000);
+    const { data: latestCall } = await sb.from('voice_calls').select('*').eq('id', data.id).maybeSingle();
+    if (latestCall) await handleVoiceCallUpdate(latestCall);
   } catch (error) {
     console.error('Voice call start failed:', error);
     await cleanupVoiceCall();
@@ -617,6 +628,16 @@ async function acceptVoiceCall() {
   }
 }
 
+function toggleVoiceCallMute() {
+  if (!voiceCallLocalStream) return;
+  const tracks = voiceCallLocalStream.getAudioTracks();
+  if (!tracks.length) return;
+  const nextEnabled = !tracks[0].enabled;
+  tracks.forEach(track => { track.enabled = nextEnabled; });
+  const button = document.getElementById('voice-call-mute');
+  if (button) button.textContent = nextEnabled ? 'كتم الميكروفون' : 'تشغيل الميكروفون';
+}
+
 async function rejectVoiceCall() {
   if (!voiceCallActiveId) return;
   await sb.from('voice_calls').update({ status: 'rejected', ended_at: new Date().toISOString() }).eq('id', voiceCallActiveId);
@@ -636,6 +657,10 @@ async function endVoiceCall(silent) {
 }
 
 async function cleanupVoiceCall() {
+  if (voiceCallRingTimer) {
+    clearTimeout(voiceCallRingTimer);
+    voiceCallRingTimer = null;
+  }
   if (voiceCallSignalChannel) {
     try { await sb.removeChannel(voiceCallSignalChannel); } catch (_) {}
     voiceCallSignalChannel = null;
