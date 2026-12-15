@@ -206,6 +206,5 @@ revoke all on function public.merchant_set_profit_pin(text, text) from public, a
 grant execute on function public.merchant_get_transactions(text) to authenticated;
 grant execute on function public.merchant_set_profit_pin(text, text) to authenticated;
 
--- Financial rows are no longer directly selectable from the client.
-drop policy if exists "Merchants read own transactions" on public.merchant_transactions;
-revoke all on public.merchant_transactions from anon, authenticated;
+-- Direct table access remains temporarily compatible with the current production UI.
+-- A separate cutover migration will revoke it after this RPC-based UI is released.
