@@ -1123,7 +1123,7 @@
       const cards=notificationsCache.map(n=>{
         const title=escapeHTML(n.title||'إشعار جديد'), body=escapeHTML(n.body||''), date=escapeHTML(notificationDate(n.created_at));
         const unread=!n._read;
-        return '<button onclick="activateNotificationItem(\\''+n.id+'\\')" class="w-full text-right border rounded-2xl p-3 flex gap-3 items-start shadow-sm '+(unread?'border-emerald-200 bg-emerald-50/60':'border-gray-100 bg-white')+'">'+
+        return '<button onclick="activateNotificationItem(\''+n.id+'\')" class="w-full text-right border rounded-2xl p-3 flex gap-3 items-start shadow-sm '+(unread?'border-emerald-200 bg-emerald-50/60':'border-gray-100 bg-white')+'">'+
           '<span class="w-10 h-10 rounded-xl flex items-center justify-center bg-gray-100 text-xl shrink-0">'+notificationIcon(n.notif_type)+'</span>'+
           '<span class="flex-1 min-w-0"><span class="flex items-center gap-2"><span class="font-extrabold text-xs text-gray-900">'+title+'</span>'+(unread?'<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>':'')+'</span>'+
           '<span class="block text-[11px] text-gray-600 mt-1 leading-5">'+body+'</span><span class="block text-[9px] text-gray-400 mt-1">'+date+'</span></span></button>';
