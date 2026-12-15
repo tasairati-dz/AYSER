@@ -1059,7 +1059,6 @@
           const row=payload.new;
           if (!row || (row.user_id && row.user_id !== currentProfile?.id)) return;
           loadNotifications().then(()=>{
-            if(document.visibilityState==='visible' && currentTab!=='notifications') showToast('🔔 '+(row.title||'لديك إشعار جديد'));
             if(currentTab==='notifications') renderCurrentTab();
           });
         })
