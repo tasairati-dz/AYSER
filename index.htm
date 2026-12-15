@@ -995,6 +995,13 @@
         btn.classList.toggle('ring-2', pushNotificationsEnabled);
         btn.classList.toggle('ring-emerald-300', pushNotificationsEnabled);
         btn.title = pushNotificationsEnabled ? 'مركز الإشعارات — تنبيهات الهاتف مفعلة' : 'مركز الإشعارات — اضغط لعرض التنبيهات وتفعيلها';
+        const status = btn.querySelector('[data-push-status]');
+        if (pushNotificationsEnabled && !status) {
+          const dot = document.createElement('span');
+          dot.dataset.pushStatus = 'true';
+          dot.className = 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-300 border border-white';
+          btn.appendChild(dot);
+        } else if (!pushNotificationsEnabled && status) status.remove();
       }
     }
 
@@ -1320,6 +1327,10 @@
           try {
             await OneSignal.login(String(profile.id));
             syncNotificationButton(OneSignal);
+            try {
+              OneSignal.User.PushSubscription.addEventListener('change', () => syncNotificationButton(OneSignal));
+              OneSignal.Notifications.addEventListener('permissionChange', () => syncNotificationButton(OneSignal));
+            } catch (e) {}
           } catch (e) {}
         });
       }
@@ -1374,6 +1385,12 @@
         if (session) {
           currentUser = session.user;
           await loadUserProfile();
+          const deepLinkParams = new URLSearchParams(window.location.search);
+          const deepLinkTab = deepLinkParams.get('tab');
+          const allowedDeepTabs = ['home','orders','history','chat','market','deals','profile','profits','inventory','merchants'];
+          if (allowedDeepTabs.includes(deepLinkTab)) switchTab(deepLinkTab);
+          const deepConversationId = deepLinkParams.get('conversation_id');
+          if (deepConversationId) localStorage.setItem('tasairati_chat_conversation', deepConversationId);
         } else {
           localStorage.removeItem('tasairati_cached_profile');
           showAuthView();
