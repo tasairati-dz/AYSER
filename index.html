@@ -137,4 +137,50 @@ function sendChatMessage(e){e.preventDefault();const input=document.getElementBy
 function filterChats(q){const v=q.trim().toLowerCase();document.querySelectorAll('.chat-contact').forEach(c=>c.style.display=c.dataset.search.includes(v)?'flex':'none')}
 function assistantPrompt(v){document.getElementById('assistantInput').value=v;document.getElementById('assistantInput').focus()}
 function askAssistant(e){e.preventDefault();const input=document.getElementById('assistantInput');if(!input.value.trim())return;toast('تم استلام سؤالك في نموذج المساعد التجريبي');input.value=''}
+
+/* AYSER role-specific demo entry points */
+(function(){
+ const params=new URLSearchParams(location.search);
+ const role=params.get('role')==='merchant'?'merchant':'customer';
+ document.documentElement.dataset.demoRole=role;
+ const hero=document.getElementById('homeHero');
+ const home=document.getElementById('homePage');
+ if(!hero||!home)return;
+ const quick=hero.querySelector('.quick');
+ const h=hero.querySelector('h2');
+ const p=hero.querySelector('p');
+ if(role==='merchant'){
+   if(h)h.textContent='لوحة التاجر — إدارة نشاطك بسهولة';
+   if(p)p.textContent='متجرك وطلباتك ومبيعاتك في مكان واحد';
+   if(quick)quick.innerHTML=
+    '<button onclick="showPage(\'business\')"><span class="ico">🏪</span><small>إدارة المتجر</small></button>'+
+    '<button onclick="showPage(\'orders\')"><span class="ico">📦</span><small>الطلبات</small></button>'+
+    '<button onclick="toast(\'إضافة منتج تجريبية — غير محفوظة\')"><span class="ico">➕</span><small>إضافة منتج</small></button>'+
+    '<button onclick="toast(\'تقارير المبيعات التجريبية\')"><span class="ico">📊</span><small>التقارير</small></button>';
+   home.innerHTML=
+    '<section class="section"><div class="panel" style="background:linear-gradient(125deg,#172653,#315bd9);color:white"><span class="badge">حساب تاجر تجريبي</span><h2 style="margin-top:12px">مرحباً بك في AYSER Business</h2><p style="font-size:12px;line-height:1.8;opacity:.9">تابع متجرك، منتجاتك، طلبات الزبائن وأداء نشاطك التجاري من لوحة واحدة.</p></div>'+
+    '<div class="sectionhead"><h3>ملخص النشاط</h3><span class="muted">بيانات توضيحية</span></div>'+
+    '<div class="tiles"><div class="tile">📦<b>الطلبات الجديدة</b><small>3 طلبات تجريبية</small></div><div class="tile">🛍️<b>المنتجات</b><small>24 منتجاً في العرض</small></div><div class="tile">💰<b>المبيعات</b><small>إحصائيات توضيحية</small></div><div class="tile">⭐<b>تقييم المتجر</b><small>4.8 / 5 تجريبي</small></div></div>'+
+    '<div class="sectionhead" style="margin-top:22px"><h3>إدارة نشاطك التجاري</h3></div>'+
+    '<div class="tiles"><button class="tile" onclick="showPage(\'business\')">🏪<b>لوحة المتجر</b><small>الملف التجاري والفروع</small></button><button class="tile" onclick="toast(\'إضافة منتج تجريبية — غير محفوظة\')">➕<b>إضافة منتج</b><small>صور وأسعار ومخزون</small></button><button class="tile" onclick="showPage(\'orders\')">🧾<b>إدارة الطلبات</b><small>مراجعة وتحديث الحالات</small></button><button class="tile" onclick="toast(\'تقارير تجريبية فقط\')">📈<b>التقارير والتحليلات</b><small>المبيعات والأداء</small></button><button class="tile" onclick="toast(\'إدارة العملاء — نموذج تجريبي\')">👥<b>العملاء</b><small>الرسائل والمتابعة</small></button><button class="tile" onclick="showPage(\'plans\')">💎<b>الباقات</b><small>ترقية حساب النشاط</small></button></div>'+
+    '<div class="notice">هذه معاينة تفاعلية فقط. لا يتم إنشاء متجر حقيقي أو حفظ المنتجات أو استقبال مدفوعات وطلبات فعلية.</div></section>';
+ }else{
+   if(h)h.textContent='كل ما تحتاجه في مكان واحد';
+   if(p)p.textContent='اكتشف، تواصل، تسوّق، وأنجز بسهولة';
+   if(quick)quick.innerHTML=
+    '<button onclick="showPage(\'market\')"><span class="ico">🛒</span><small>السوبرماركت والسوق</small></button>'+
+    '<button onclick="showPage(\'orders\')"><span class="ico">📦</span><small>الطلبات</small></button>'+
+    '<button onclick="showPage(\'services\')"><span class="ico">🧰</span><small>الخدمات</small></button>'+
+    '<button onclick="showPage(\'assistant\')"><span class="ico">🤖</span><small>مساعد AYSER</small></button>';
+   const roleNote=document.createElement('div');
+   roleNote.className='section';
+   roleNote.innerHTML='<div class="notice">👤 أنت تستعرض الآن <b>تجربة حساب الزبون</b>. يمكنك تصفح السوق ومتابعة الطلبات والتواصل مع المتاجر.</div>';
+   home.prepend(roleNote);
+ }
+ const switcher=document.createElement('div');
+ switcher.className='section';
+ switcher.innerHTML='<div class="panel" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div><b>وضع المعاينة</b><small class="muted" style="display:block">'+(role==='merchant'?'حساب التاجر':'حساب الزبون')+'</small></div><div style="display:flex;gap:6px"><button class="secondary" onclick="location.href='?role=customer'">الزبون</button><button class="secondary" onclick="location.href='?role=merchant'">التاجر</button></div></div>';
+ home.prepend(switcher);
+})();
+
 </script></body></html>
