@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#059669">
+  <link rel="manifest" href="/manifest.json">
+  <title>تحميل وتثبيت تسعيرتي DZ</title>
+  <style>
+    *{box-sizing:border-box}body{margin:0;padding:24px 16px;background:#f3f4f6;color:#1f2937;font-family:Arial,Tahoma,sans-serif}
+    main{max-width:460px;margin:28px auto;background:#fff;border:1px solid #e5e7eb;border-radius:22px;padding:24px;box-shadow:0 8px 30px #0000000a}
+    .logo{width:68px;height:68px;margin:0 auto 14px;border-radius:20px;background:#059669;color:#fff;display:grid;place-items:center;font-weight:900;font-size:22px}
+    h1{text-align:center;font-size:22px;margin:8px 0}.sub{text-align:center;color:#6b7280;font-size:13px;line-height:1.8}
+    button,a{display:block;width:100%;border:0;border-radius:12px;padding:14px 16px;text-align:center;text-decoration:none;font-weight:800;font-size:14px;cursor:pointer;margin-top:14px}
+    #install{background:#059669;color:white}#open{background:#eff6ff;color:#1d4ed8}
+    .steps{margin-top:22px;background:#f9fafb;border:1px solid #e5e7eb;border-radius:14px;padding:14px;font-size:13px;line-height:2}
+    #status{display:none;margin-top:12px;padding:12px;border-radius:10px;background:#fffbeb;color:#92400e;font-size:12px;line-height:1.8}
+    .back{color:#6b7280;font-size:12px;margin-top:18px}
+  </style>
+</head>
+<body>
+  <main>
+    <div class="logo">DZ</div>
+    <h1>تطبيق تسعيرتي DZ</h1>
+    <p class="sub">ثبّت التطبيق على هاتفك للوصول إليه بسرعة، مثل التطبيقات العادية.</p>
+    <button id="install" type="button">📲 تثبيت التطبيق الآن</button>
+    <a id="open" href="/">فتح تطبيق تسعيرتي DZ</a>
+    <div id="status" role="status"></div>
+    <section class="steps">
+      <strong>إذا لم يظهر خيار التثبيت تلقائياً:</strong><br>
+      <strong>Android:</strong> افتح التطبيق في Chrome، ثم اضغط ⋮ واختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».<br>
+      <strong>iPhone:</strong> افتح الموقع في Safari، واضغط زر المشاركة ثم «إضافة إلى الشاشة الرئيسية».
+    </section>
+    <p class="sub back">يجب فتح الموقع عبر اتصال آمن HTTPS حتى يعمل التثبيت.</p>
+  </main>
+  <script>
+    let installPrompt = null;
+    const installButton = document.getElementById('install');
+    const statusBox = document.getElementById('status');
+    function showStatus(message){statusBox.textContent=message;statusBox.style.display='block';}
+    window.addEventListener('beforeinstallprompt', event => {
+      event.preventDefault();
+      installPrompt = event;
+      installButton.disabled = false;
+      installButton.textContent = '📲 تثبيت التطبيق الآن';
+    });
+    installButton.addEventListener('click', async () => {
+      if (installPrompt) {
+        installPrompt.prompt();
+        const choice = await installPrompt.userChoice;
+        installPrompt = null;
+        showStatus(choice.outcome === 'accepted' ? 'تم اختيار تثبيت التطبيق. أكمل الخطوات التي تظهر على هاتفك.' : 'لم يتم التثبيت. يمكنك المحاولة لاحقاً أو اتباع التعليمات أدناه.');
+        return;
+      }
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+        showStatus('التطبيق مثبت بالفعل على هذا الجهاز.');
+      } else {
+        showStatus('لا يتيح المتصفح نافذة التثبيت حالياً. اتبع تعليمات Android أو iPhone أدناه، أو افتح التطبيق أولاً ثم أعد المحاولة.');
+      }
+    });
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+    }
+    if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+      showStatus('التطبيق مثبت بالفعل على هذا الجهاز.');
+      installButton.textContent = 'التطبيق مثبت بالفعل';
+    }
+  </script>
+</body>
+</html>
