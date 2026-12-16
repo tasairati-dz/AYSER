@@ -138,49 +138,59 @@ function filterChats(q){const v=q.trim().toLowerCase();document.querySelectorAll
 function assistantPrompt(v){document.getElementById('assistantInput').value=v;document.getElementById('assistantInput').focus()}
 function askAssistant(e){e.preventDefault();const input=document.getElementById('assistantInput');if(!input.value.trim())return;toast('تم استلام سؤالك في نموذج المساعد التجريبي');input.value=''}
 
-/* AYSER role-specific demo entry points */
+/* AYSER role-specific demo entry points: customer / merchant / owner-admin */
 (function(){
  const params=new URLSearchParams(location.search);
- const role=params.get('role')==='merchant'?'merchant':'customer';
+ const host=location.hostname.toLowerCase();
+ const hostRole=host.includes('ayser-merchant-preview')?'merchant':host.includes('ayser-admin-preview')?'admin':host.includes('ayser-customer-preview')?'customer':null;
+ const role=hostRole||(['customer','merchant','admin'].includes(params.get('role'))?params.get('role'):'customer');
  document.documentElement.dataset.demoRole=role;
  const hero=document.getElementById('homeHero');
  const home=document.getElementById('homePage');
+ const nav=document.querySelector('.bottom');
  if(!hero||!home)return;
  const quick=hero.querySelector('.quick');
- const h=hero.querySelector('h2');
- const p=hero.querySelector('p');
- if(role==='merchant'){
-   if(h)h.textContent='لوحة التاجر — إدارة نشاطك بسهولة';
-   if(p)p.textContent='متجرك وطلباتك ومبيعاتك في مكان واحد';
-   if(quick)quick.innerHTML=
-    '<button onclick="showPage(\'business\')"><span class="ico">🏪</span><small>إدارة المتجر</small></button>'+
-    '<button onclick="showPage(\'orders\')"><span class="ico">📦</span><small>الطلبات</small></button>'+
-    '<button onclick="toast(\'إضافة منتج تجريبية — غير محفوظة\')"><span class="ico">➕</span><small>إضافة منتج</small></button>'+
-    '<button onclick="toast(\'تقارير المبيعات التجريبية\')"><span class="ico">📊</span><small>التقارير</small></button>';
-   home.innerHTML=
-    '<section class="section"><div class="panel" style="background:linear-gradient(125deg,#172653,#315bd9);color:white"><span class="badge">حساب تاجر تجريبي</span><h2 style="margin-top:12px">مرحباً بك في AYSER Business</h2><p style="font-size:12px;line-height:1.8;opacity:.9">تابع متجرك، منتجاتك، طلبات الزبائن وأداء نشاطك التجاري من لوحة واحدة.</p></div>'+
-    '<div class="sectionhead"><h3>ملخص النشاط</h3><span class="muted">بيانات توضيحية</span></div>'+
-    '<div class="tiles"><div class="tile">📦<b>الطلبات الجديدة</b><small>3 طلبات تجريبية</small></div><div class="tile">🛍️<b>المنتجات</b><small>24 منتجاً في العرض</small></div><div class="tile">💰<b>المبيعات</b><small>إحصائيات توضيحية</small></div><div class="tile">⭐<b>تقييم المتجر</b><small>4.8 / 5 تجريبي</small></div></div>'+
-    '<div class="sectionhead" style="margin-top:22px"><h3>إدارة نشاطك التجاري</h3></div>'+
-    '<div class="tiles"><button class="tile" onclick="showPage(\'business\')">🏪<b>لوحة المتجر</b><small>الملف التجاري والفروع</small></button><button class="tile" onclick="toast(\'إضافة منتج تجريبية — غير محفوظة\')">➕<b>إضافة منتج</b><small>صور وأسعار ومخزون</small></button><button class="tile" onclick="showPage(\'orders\')">🧾<b>إدارة الطلبات</b><small>مراجعة وتحديث الحالات</small></button><button class="tile" onclick="toast(\'تقارير تجريبية فقط\')">📈<b>التقارير والتحليلات</b><small>المبيعات والأداء</small></button><button class="tile" onclick="toast(\'إدارة العملاء — نموذج تجريبي\')">👥<b>العملاء</b><small>الرسائل والمتابعة</small></button><button class="tile" onclick="showPage(\'plans\')">💎<b>الباقات</b><small>ترقية حساب النشاط</small></button></div>'+
-    '<div class="notice">هذه معاينة تفاعلية فقط. لا يتم إنشاء متجر حقيقي أو حفظ المنتجات أو استقبال مدفوعات وطلبات فعلية.</div></section>';
- }else{
-   if(h)h.textContent='كل ما تحتاجه في مكان واحد';
-   if(p)p.textContent='اكتشف، تواصل، تسوّق، وأنجز بسهولة';
-   if(quick)quick.innerHTML=
-    '<button onclick="showPage(\'market\')"><span class="ico">🛒</span><small>السوبرماركت والسوق</small></button>'+
-    '<button onclick="showPage(\'orders\')"><span class="ico">📦</span><small>الطلبات</small></button>'+
-    '<button onclick="showPage(\'services\')"><span class="ico">🧰</span><small>الخدمات</small></button>'+
-    '<button onclick="showPage(\'assistant\')"><span class="ico">🤖</span><small>مساعد AYSER</small></button>';
-   const roleNote=document.createElement('div');
-   roleNote.className='section';
-   roleNote.innerHTML='<div class="notice">👤 أنت تستعرض الآن <b>تجربة حساب الزبون</b>. يمكنك تصفح السوق ومتابعة الطلبات والتواصل مع المتاجر.</div>';
-   home.prepend(roleNote);
- }
+ const h=hero.querySelector('h2'), p=hero.querySelector('p');
  const switcher=document.createElement('div');
  switcher.className='section';
- switcher.innerHTML='<div class="panel" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div><b>وضع المعاينة</b><small class="muted" style="display:block">'+(role==='merchant'?'حساب التاجر':'حساب الزبون')+'</small></div><div style="display:flex;gap:6px"><button class="secondary" onclick="location.href='?role=customer'">الزبون</button><button class="secondary" onclick="location.href='?role=merchant'">التاجر</button></div></div>';
- home.prepend(switcher);
+ switcher.innerHTML='<div class="panel" style="display:flex;align-items:center;justify-content:space-between;gap:8px"><div><b>التجربة التفاعلية</b><small class="muted" style="display:block">اختر نوع الواجهة للمعاينة</small></div><div style="display:flex;gap:5px;flex-wrap:wrap"><button class="secondary" onclick="location.href='https://ayser-customer-preview.vercel.app/'">الزبون</button><button class="secondary" onclick="location.href='https://ayser-merchant-preview.vercel.app/'">التاجر</button><button class="secondary" onclick="location.href='https://ayser-admin-preview.vercel.app/'">المالك</button></div></div>';
+ if(role==='merchant'){
+   if(h)h.textContent='مساحة التاجر — نشاطك التجاري تحت السيطرة';
+   if(p)p.textContent='أدر متجرك ومنتجاتك وطلبات زبائنك بسهولة';
+   if(quick)quick.innerHTML='<button onclick="showPage(\'business\')"><span class="ico">🏪</span><small>متجري</small></button><button onclick="showPage(\'orders\')"><span class="ico">📦</span><small>الطلبات</small></button><button onclick="toast(\'نموذج إضافة منتج تجريبي\')"><span class="ico">➕</span><small>منتج جديد</small></button><button onclick="toast(\'تقارير تجريبية\')"><span class="ico">📊</span><small>التقارير</small></button>';
+   home.innerHTML='<section class="section"><div class="panel" style="background:linear-gradient(125deg,#172653,#315bd9);color:white"><span class="badge">معاينة مساحة التاجر</span><h2 style="margin-top:12px">مرحباً بك في AYSER Business</h2><p style="font-size:12px;line-height:1.8;opacity:.9">هذه مساحة إدارة النشاط التجاري: تابع الطلبات، حدّث المنتجات، راقب الأداء وتواصل مع الزبائن.</p></div><div class="sectionhead"><h3>ملخص متجرك</h3><span class="muted">أرقام توضيحية</span></div><div class="tiles"><div class="tile">📦<b>طلبات جديدة</b><small>3 طلبات تنتظر المراجعة</small></div><div class="tile">🛍️<b>المنتجات النشطة</b><small>24 منتجاً</small></div><div class="tile">💰<b>مبيعات هذا الشهر</b><small>185,000 دج · تجريبي</small></div><div class="tile">⭐<b>تقييم المتجر</b><small>4.8 من 5</small></div></div><div class="sectionhead" style="margin-top:22px"><h3>أدوات التاجر</h3></div><div class="tiles"><button class="tile" onclick="showPage(\'business\')">🏪<b>إدارة المتجر</b><small>البيانات والفروع</small></button><button class="tile" onclick="toast(\'واجهة إضافة المنتجات — نموذج\')">➕<b>إضافة منتج</b><small>الصور والأسعار والمخزون</small></button><button class="tile" onclick="showPage(\'orders\')">🧾<b>إدارة الطلبات</b><small>الحالات والتفاصيل</small></button><button class="tile" onclick="toast(\'تقارير الأداء — نموذج\')">📈<b>التحليلات</b><small>المبيعات والأداء</small></button><button class="tile" onclick="showPage(\'chat\')">💬<b>رسائل الزبائن</b><small>المحادثات والتواصل</small></button><button class="tile" onclick="showPage(\'plans\')">💎<b>الباقات</b><small>اشتراك النشاط</small></button></div><div class="notice">معاينة تفاعلية فقط: البيانات والطلبات والمبيعات غير حقيقية ولا تُحفظ.</div></section>';
+   home.prepend(switcher);
+ } else if(role==='admin'){
+   if(h)h.textContent='مركز قيادة AYSER';
+   if(p)p.textContent='نظرة عامة على المنصة وإدارتها من مكان واحد';
+   if(quick)quick.innerHTML='<button onclick="showAdminSection(\'users\')"><span class="ico">👥</span><small>المستخدمون</small></button><button onclick="showAdminSection(\'stores\')"><span class="ico">🏪</span><small>المتاجر</small></button><button onclick="showAdminSection(\'orders\')"><span class="ico">📦</span><small>الطلبات</small></button><button onclick="showAdminSection(\'reports\')"><span class="ico">📊</span><small>التقارير</small></button>';
+   home.innerHTML='<section class="section"><div class="panel" style="background:linear-gradient(125deg,#111a3c,#344e9d 62%,#177f91);color:white"><span class="badge">معاينة مالك المنصة</span><h2 style="margin-top:12px">أهلاً بك في إدارة AYSER</h2><p style="font-size:12px;line-height:1.9;opacity:.9">لوحة المالك لمراقبة المنصة وإدارة المستخدمين والمتاجر والعمليات والإعدادات العامة.</p><div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><span class="pill">🌐 منصة متعددة الدول</span><span class="pill">🛡️ تحكم مركزي</span></div></div><div class="sectionhead"><h3>مؤشرات المنصة</h3><span class="muted">بيانات تجريبية</span></div><div class="tiles"><div class="tile">👤<b>المستخدمون</b><small>12,480 حساباً</small></div><div class="tile">🏪<b>التجار</b><small>1,260 متجراً</small></div><div class="tile">🛒<b>الطلبات اليوم</b><small>348 طلباً</small></div><div class="tile">💳<b>إيرادات المنصة</b><small>2.4 مليون دج · توضيحي</small></div></div><div class="sectionhead" style="margin-top:22px"><h3>إدارة المنصة</h3><span class="muted">اختر قسماً للتنقل</span></div><div class="tiles"><button class="tile" onclick="showAdminSection(\'users\')">👥<b>المستخدمون والصلاحيات</b><small>الزبائن والتجار والمشرفون</small></button><button class="tile" onclick="showAdminSection(\'stores\')">🏬<b>المتاجر والإعلانات</b><small>المراجعة والموافقة</small></button><button class="tile" onclick="showAdminSection(\'orders\')">📦<b>الطلبات والنزاعات</b><small>المتابعة والشكاوى</small></button><button class="tile" onclick="showAdminSection(\'countries\')">🌍<b>الدول والإعدادات المحلية</b><small>العملة واللغة والتوصيل</small></button><button class="tile" onclick="showAdminSection(\'catalog\')">🗂️<b>المجالات والفئات</b><small>تنظيم السوق</small></button><button class="tile" onclick="showAdminSection(\'finance\')">💰<b>الاشتراكات والعمولات</b><small>الباقات والمدفوعات</small></button><button class="tile" onclick="showAdminSection(\'notifications\')">🔔<b>الإشعارات</b><small>رسائل المنصة</small></button><button class="tile" onclick="showAdminSection(\'reports\')">📈<b>التقارير والتحليلات</b><small>النمو والأداء</small></button><button class="tile" onclick="showAdminSection(\'settings\')">⚙️<b>إعدادات المنصة</b><small>الهوية والسياسات</small></button></div><div class="notice">هذه واجهة تصورية للمالك فقط. لا يوجد حالياً تسجيل دخول إداري أو اتصال بقاعدة البيانات، ولا تنفّذ الأزرار تغييرات فعلية. ستُبنى الحماية والصلاحيات لاحقاً قبل الإطلاق.</div><div id="adminSection" class="panel" style="display:none"></div></section>';
+   if(nav)nav.innerHTML='<button class="sel" data-nav="home" onclick="showPage(\'home\')"><span>⌂</span>الرئيسية</button><button data-nav="users" onclick="showAdminSection(\'users\')"><span>👥</span>المستخدمون</button><button data-nav="stores" onclick="showAdminSection(\'stores\')"><span>🏪</span>المتاجر</button><button data-nav="reports" onclick="showAdminSection(\'reports\')"><span>📊</span>التقارير</button><button data-nav="settings" onclick="showAdminSection(\'settings\')"><span>⚙</span>الإعدادات</button>';
+   home.prepend(switcher);
+ } else {
+   if(h)h.textContent='كل ما تحتاجه في مكان واحد';
+   if(p)p.textContent='اكتشف، تواصل، تسوّق، وأنجز بسهولة';
+   if(quick)quick.innerHTML='<button onclick="showPage(\'market\')"><span class="ico">🛒</span><small>السوق والسوبرماركت</small></button><button onclick="showPage(\'orders\')"><span class="ico">📦</span><small>طلباتي</small></button><button onclick="showPage(\'services\')"><span class="ico">🧰</span><small>الخدمات</small></button><button onclick="showPage(\'assistant\')"><span class="ico">🤖</span><small>مساعد AYSER</small></button>';
+   const note=document.createElement('div');note.className='section';note.innerHTML='<div class="notice">👤 مساحة الزبون: استكشف المنتجات والمتاجر والخدمات، أنشئ طلباتك وتابعها وتواصل مع التجار.</div>';home.prepend(note);
+   home.prepend(switcher);
+ }
 })();
+function showAdminSection(section){
+ const box=document.getElementById('adminSection');if(!box)return;
+ const data={
+ users:['إدارة المستخدمين','عرض الزبائن والتجار والمشرفين، البحث في الحسابات ومراجعة حالة كل حساب.','👥 12,480 مستخدماً · 1,260 تاجراً','بحث المستخدمين','مراجعة الحسابات'],
+ stores:['إدارة المتاجر والإعلانات','مراجعة طلبات فتح المتاجر والإعلانات والبلاغات ومحتوى السوق.','🏪 86 طلب مراجعة · 14 بلاغاً','المتاجر قيد المراجعة','الإعلانات والبلاغات'],
+ orders:['الطلبات والنزاعات','متابعة الطلبات وحالات التوصيل والإلغاءات والشكاوى بين الزبائن والتجار.','📦 348 طلباً اليوم · 9 حالات تحتاج متابعة','قائمة الطلبات','الشكاوى والنزاعات'],
+ countries:['الدول والتشغيل العالمي','إدارة الدول والعملات واللغات ورموز الهاتف والتقسيمات الإدارية والدفع والتوصيل والضرائب.','🌍 4 دول مفعّلة · إعدادات الدول قابلة للتوسعة','إعدادات الدول','إضافة دولة'],
+ catalog:['المجالات والفئات','إدارة مجالات السوق العشرين والفئات الفرعية وخصائص كل مجال.','🗂️ 20 مجالاً رئيسياً','إدارة الفئات','خصائص المجالات'],
+ finance:['الاشتراكات والعمولات','متابعة الباقات واشتراكات التجار والعمولات والمدفوعات والفواتير.','💰 620 اشتراكاً نشطاً · أرقام تجريبية','الباقات والعمولات','سجل المدفوعات'],
+ notifications:['مركز الإشعارات','إعداد رسائل المنصة وإرسال التنبيهات حسب الدولة أو نوع الحساب.','🔔 حملات الإشعار وسجل الإرسال','إنشاء إشعار','سجل الإشعارات'],
+ reports:['التقارير والتحليلات','مؤشرات النمو والنشاط والمبيعات والاستخدام حسب الدولة والمجال والفترة.','📈 نمو المستخدمين والطلبات والإيرادات','نظرة عامة','التقارير حسب الدولة'],
+ settings:['إعدادات المنصة','إعداد الهوية واللغات والسياسات والصلاحيات وسجل الأنشطة الإدارية.','⚙️ إعدادات عامة · سجل تدقيق · أدوار الإدارة','الهوية واللغات','الأمان والصلاحيات']
+ };
+ const d=data[section]||data.reports;
+ box.style.display='block';box.innerHTML='<button class="store-back" onclick="document.getElementById(\'adminSection\').style.display=\'none\'">← العودة للوحة الرئيسية</button><h3>'+d[0]+'</h3><p class="muted" style="line-height:1.8">'+d[1]+'</p><div class="notice">'+d[2]+'</div><div class="tiles"><button class="tile" onclick="toast(\'هذه وظيفة توضيحية في المعاينة\')">📋<b>'+d[3]+'</b><small>فتح القسم</small></button><button class="tile" onclick="toast(\'هذه وظيفة توضيحية في المعاينة\')">＋<b>'+d[4]+'</b><small>إجراء تجريبي</small></button></div>';
+ box.scrollIntoView({behavior:'smooth',block:'start'});
+};
 
 </script></body></html>
