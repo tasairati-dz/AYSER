@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111d43"><title>AYSER — المنصة الموحدة | معاينة تفاعلية</title>
+<style>
+:root{--navy:#111d43;--blue:#315bd9;--cyan:#5de0e0;--violet:#9a74ee;--ink:#17213a;--muted:#778198;--bg:#f2f5fb;--line:#e5eaf4}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",sans-serif}.shell{min-height:100vh}.bar{height:66px;background:#111d43;color:white;display:flex;align-items:center;justify-content:space-between;padding:0 max(16px,calc((100vw - 1280px)/2));gap:14px;box-shadow:0 5px 20px #111d4320}.brand{display:flex;align-items:center;gap:10px;font-weight:900;letter-spacing:3px}.mark{width:38px;height:38px;border:1px solid #ffffff66;border-radius:13px;background:linear-gradient(135deg,#ffffff35,#ffffff08);display:grid;place-items:center;font-size:23px}.brand small{display:block;font-size:9px;letter-spacing:0;color:#c6d3f3;font-weight:500}.status{font-size:11px;color:#b8c9ee;background:#ffffff12;padding:8px 11px;border-radius:20px}.wrap{max-width:1280px;margin:auto;padding:24px 18px}.intro{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:18px}.intro h1{font-size:22px;margin:0 0 6px}.intro p{font-size:12px;color:var(--muted);margin:0;line-height:1.8}.demo{font-size:11px;color:#875f16;background:#fff4df;border:1px solid #f2dfb7;border-radius:10px;padding:9px 12px;white-space:nowrap}.roles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}.role{border:1px solid #e0e6f2;border-radius:17px;background:#fff;padding:16px;text-align:right;cursor:pointer;transition:.18s;box-shadow:0 5px 18px #1a2b5010}.role:hover{transform:translateY(-2px);border-color:#aabcf1}.role.active{border:2px solid var(--blue);padding:15px;background:linear-gradient(145deg,#fff,#f4f6ff)}.role .ico{font-size:25px}.role b{display:block;font-size:14px;margin:8px 0 4px}.role small{font-size:11px;color:var(--muted);line-height:1.7;display:block}.launch{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 12px}.launch strong{font-size:14px}.launch span{font-size:10px;color:var(--muted)}.framebox{background:#fff;border:1px solid #dfe5f0;border-radius:18px;overflow:hidden;box-shadow:0 12px 34px #15264b12}.framehead{height:42px;background:#f8f9fd;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-size:11px;color:#64718b}.dots{display:flex;gap:5px}.dots i{width:7px;height:7px;border-radius:50%;background:#cbd3e3}.frame{display:block;width:100%;height:calc(100dvh - 265px);min-height:680px;border:0;background:#f4f6fb}.foot{font-size:10px;color:#8993a8;text-align:center;padding:15px}.hide{display:none!important}
+@media(max-width:760px){.bar{height:58px}.wrap{padding:17px 10px}.intro{display:block}.demo{display:inline-block;margin-top:10px}.roles{gap:7px}.role{padding:11px 9px}.role.active{padding:10px 8px}.role .ico{font-size:21px}.role b{font-size:12px}.role small{font-size:10px}.launch{margin:14px 2px 10px}.framebox{border-radius:13px}.frame{height:calc(100dvh - 270px);min-height:610px}}
+@media(max-width:390px){.roles{grid-template-columns:1fr}.role{display:flex;align-items:center;gap:12px}.role b{margin:0 0 3px}.role .ico{width:34px;text-align:center}.frame{height:calc(100dvh - 420px)}}
+</style>
+</head>
+<body><main class="shell">
+<header class="bar"><div class="brand"><div class="mark">A</div><div>AYSER<small>أيسر — منصة واحدة لحياتك وأعمالك</small></div></div><div class="status">● معاينة تفاعلية مستقلة</div></header>
+<div class="wrap">
+<section class="intro"><div><h1>مرحباً بك في AYSER</h1><p>اختر مساحة العمل المناسبة. لكل نوع حساب واجهته وأدواته المستقلة، مع الحفاظ على تجربة الزبون والسوبرماركت المعتمدة.</p></div><div class="demo">بيئة عرض تجريبية — لا تُرسل بيانات حقيقية</div></section>
+<nav class="roles" aria-label="اختيار مساحة العمل">
+<button class="role active" data-role="customer" onclick="selectRole('customer')"><span class="ico">🛍️</span><span><b>مساحة الزبون</b><small>السوق، طلب عروض السوبرماركت، طلباتي، المجتمع والخدمات</small></span></button>
+<button class="role" data-role="merchant" onclick="selectRole('merchant')"><span class="ico">🏪</span><span><b>مساحة التاجر</b><small>طلبات الزبائن، المخزون، الأرباح، العروض، الرسائل وإعدادات المتجر</small></span></button>
+<button class="role" data-role="admin" onclick="selectRole('admin')"><span class="ico">🛡️</span><span><b>مركز الإدارة</b><small>مؤشرات المنصة، المستخدمون، المحتوى، الاشتراكات والإعدادات</small></span></button>
+</nav>
+<div class="launch"><strong id="currentTitle">مساحة الزبون</strong><span id="currentDesc">واجهة الزبون المعتمدة — نموذج تجريبي</span></div>
+<section class="framebox"><div class="framehead"><span id="frameLabel">AYSER / CUSTOMER</span><span class="dots"><i></i><i></i><i></i></span></div><iframe class="frame" id="workspace" src="customer-preview.html" title="مساحة الزبون في AYSER"></iframe></section>
+<div class="foot">AYSER · Unified Preview · الواجهات معروضة كما هي في ملفات التصميم المعتمدة. اختيار الدور هنا للتجربة فقط وليس نظام تسجيل دخول أو تفويض إنتاجي.</div>
+</div></main>
+<script>
+const roles={
+ customer:{src:'customer-preview.html',title:'مساحة الزبون',desc:'واجهة الزبون المعتمدة — نموذج تجريبي',label:'AYSER / CUSTOMER'},
+ merchant:{src:'merchant-preview.html',title:'مساحة التاجر',desc:'لوحة إدارة المتجر والطلبات والمبيعات — نموذج تجريبي',label:'AYSER / MERCHANT'},
+ admin:{src:'admin-preview.html',title:'مركز الإدارة',desc:'لوحة إدارة المنصة — نموذج تجريبي',label:'AYSER / ADMIN'}
+};
+function selectRole(role){
+ const item=roles[role];if(!item)return;
+ document.querySelectorAll('.role').forEach(b=>b.classList.toggle('active',b.dataset.role===role));
+ const frame=document.getElementById('workspace');
+ if(frame.getAttribute('src')!==item.src)frame.src=item.src;
+ frame.title=item.title+' في AYSER';
+ document.getElementById('currentTitle').textContent=item.title;
+ document.getElementById('currentDesc').textContent=item.desc;
+ document.getElementById('frameLabel').textContent=item.label;
+}
+</script></body></html>
