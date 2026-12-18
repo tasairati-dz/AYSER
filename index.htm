@@ -3160,7 +3160,12 @@
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-gray-700 mb-1">الكمية المتوفرة</label>
-                  <input id="inv-item-qty" type="number" placeholder="مثال: 20" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs outline-none">
+                  <input id="inv-item-qty" type="number" min="0" placeholder="مثال: 20" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs outline-none">
+                </div>
+                <div class="col-span-2">
+                  <label class="block text-xs font-bold text-gray-700 mb-1">حد تنبيه انخفاض المخزون</label>
+                  <input id="inv-item-low-threshold" type="number" min="0" value="5" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs outline-none">
+                  <p class="text-[10px] text-gray-400 mt-1">سيصلك تنبيه عند وصول الكمية إلى هذا الحد أو أقل، وتنبيه آخر عند نفادها.</p>
                 </div>
               </div>
               <button onclick="addInventoryItem()" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 rounded-xl text-xs shadow">
@@ -3228,7 +3233,8 @@
         unit_price: unitPrice,
         cost_price: costPrice,
         barcode: barcode || null,
-        stock_qty: stockQty
+        stock_qty: stockQty,
+        low_stock_threshold: Math.max(0, Math.floor(Number(document.getElementById('inv-item-low-threshold')?.value ?? 5)))
       };
 
       let { error } = await sb.from('merchant_inventory').insert(fullPayload);
@@ -3250,6 +3256,7 @@
         if (document.getElementById('inv-item-cost')) document.getElementById('inv-item-cost').value = '';
         if (document.getElementById('inv-item-barcode')) document.getElementById('inv-item-barcode').value = '';
         if (document.getElementById('inv-item-qty')) document.getElementById('inv-item-qty').value = '';
+        if (document.getElementById('inv-item-low-threshold')) document.getElementById('inv-item-low-threshold').value = '5';
         await loadAllData();
       }
     }
