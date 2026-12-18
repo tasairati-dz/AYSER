@@ -2499,6 +2499,7 @@
         const { data, error } = await sb.rpc('merchant_get_transactions', { p_pin: entered });
         if (error) throw error;
         if (!data?.authorized) {
+          if (data?.pro_required) return showToast('هذه التقارير متاحة لمشتركي AYSER PRO فقط.', true);
           if (data?.locked_until) return showToast('تم قفل المحاولة مؤقتاً بسبب تكرار الرموز الخاطئة', true);
           if (data?.needs_setup) return showToast('أنشئ رمزاً سرياً أولاً لحماية الأرباح', true);
           return showToast('الرمز السري غير صحيح', true);
@@ -2532,6 +2533,7 @@
         });
         if (error) throw error;
         if (!data?.success) {
+          if (data?.pro_required) return showToast('إدارة رمز الأرباح متاحة لمشتركي AYSER PRO فقط.', true);
           if (data?.locked_until) return showToast('تم قفل تغيير الرمز مؤقتاً بسبب محاولات خاطئة', true);
           return showToast(data?.message || 'تعذر حفظ الرمز. تحقق من الرمز الحالي.', true);
         }
