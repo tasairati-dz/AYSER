@@ -4402,9 +4402,12 @@
     function renderProHomeBanner() {
       const expires = currentProfile.pro_expires_at ? new Date(currentProfile.pro_expires_at) : null;
       const active = isProActive();
+      const trialAvailable = !currentProfile.pro_trial_claimed_at;
       const status = active
         ? 'باقة AYSER PRO فعالة' + (expires ? ' حتى ' + expires.toLocaleDateString('ar-DZ') : '')
-        : 'فعّل AYSER PRO لمدة 30 يوماً';
+        : (trialAvailable && currentProfile.phone_verified && currentProfile.phone
+          ? 'جرّب AYSER PRO مجاناً لمدة 7 أيام'
+          : (trialAvailable ? 'أكّد هاتفك لتفعيل تجربة 7 أيام' : 'فعّل AYSER PRO لمدة 30 يوماً'));
       return '<div class="bg-gradient-to-r from-amber-50 to-white border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2">' +
         '<div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">AYSER PRO</div><div class="text-xs font-extrabold text-gray-900 mt-1">' + escapeHTML(status) + '</div><div class="text-[10px] text-gray-500 mt-0.5">1000 دج أو 4 USDT / 30 يوماً</div></div>' +
         '<button onclick="switchTab(&quot;profile&quot;)" class="bg-amber-600 text-white px-3 py-2 rounded-xl text-[11px] font-extrabold shrink-0">إدارة AYSER PRO ⭐</button>' +
