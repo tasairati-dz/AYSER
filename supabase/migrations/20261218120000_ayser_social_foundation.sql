@@ -35,6 +35,30 @@ create table if not exists public.social_posts (
  created_at timestamptz not null default now(), updated_at timestamptz not null default now(), deleted_at timestamptz,
  check(length(coalesce(body,''))>0 or cardinality(media_paths)>0)
 );
+-- Media paths must belong to the author. Without this guard, a user could
+-- reference another user's private object from a public post/story.
+create or replace function public.guard_social_media_owner_path()
+returns trigger language plpgsql set search_path='' as $
+declare media_path text;
+begin
+ if tg_table_name='social_posts' then
+  foreach media_path in array coalesce(new.media_paths,'{}'::text[]) loop
+   if coalesce((storage.foldername(media_path))[1],'') <> new.author_id::text then
+    raise exception 'Social media path must belong to the post author';
+   end if;
+  end loop;
+ elsif tg_table_name='social_stories' then
+  if coalesce((storage.foldername(new.media_path))[1],'') <> new.author_id::text then
+   raise exception 'Social media path must belong to the story author';
+  end if;
+ end if;
+ return new;
+end;
+$;
+drop trigger if exists social_posts_media_owner_path on public.social_posts;
+create trigger social_posts_media_owner_path before insert or update of media_paths,author_id on public.social_posts
+for each row execute function public.guard_social_media_owner_path();
+
 create table if not exists public.social_follows (
  id uuid primary key default gen_random_uuid(), follower_id uuid not null references public.social_profiles(id) on delete cascade,
  following_id uuid not null references public.social_profiles(id) on delete cascade,
@@ -88,6 +112,10 @@ create table if not exists public.social_stories (
  media_path text not null, caption text, visibility text not null default 'public' check(visibility in ('public','followers')),
  created_at timestamptz not null default now(), expires_at timestamptz not null default(now()+interval '24 hours')
 );
+drop trigger if exists social_stories_media_owner_path on public.social_stories;
+create trigger social_stories_media_owner_path before insert or update of media_path,author_id on public.social_stories
+for each row execute function public.guard_social_media_owner_path();
+
 create table if not exists public.social_blocks (
  id uuid primary key default gen_random_uuid(), blocker_id uuid not null references public.social_profiles(id) on delete cascade,
  blocked_id uuid not null references public.social_profiles(id) on delete cascade, created_at timestamptz not null default now(),
@@ -141,7 +169,9 @@ for each row execute function public.protect_social_profile_identity();
 
 drop policy if exists social_profiles_read on public.social_profiles;
 create policy social_profiles_read on public.social_profiles for select to authenticated using(
- id=auth.uid() or visibility='public' or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=id and f.status='accepted')
+ not exists(select 1 from public.social_blocks b where
+  (b.blocker_id=auth.uid() and b.blocked_id=id) or (b.blocker_id=id and b.blocked_id=auth.uid())) and
+ (id=auth.uid() or visibility='public' or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=id and f.status='accepted'))
 );
 drop policy if exists social_profiles_update_self on public.social_profiles;
 create policy social_profiles_update_self on public.social_profiles for update to authenticated using(id=auth.uid()) with check(id=auth.uid());
