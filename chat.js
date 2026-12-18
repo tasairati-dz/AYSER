@@ -290,7 +290,6 @@ async function loadChatThread(conversationId) {
   if (!list) return;
 
   // Each order has its own thread; fetch and mark read only this conversation.
-  const relatedConversationIds = [String(conversationId)];
   const { data, error } = await sb.from('chat_messages')
     .select('*')
     .eq('conversation_id', conversationId)
