@@ -200,6 +200,7 @@ async function loadChatConversations() {
   }
 
   const active = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
+  const uniquePeerConversations = [...new Map(chatConversationsCache.map(c => [String(c.customer_id) + ':' + String(c.merchant_id), c])).values()];
   if (active) {
     renderChatThreadShell(root, active);
     await loadChatThread(active.id);
@@ -209,7 +210,7 @@ async function loadChatConversations() {
   chatActiveConversationId = null;
   root.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">' +
     '<div class="p-4 border-b border-gray-100"><h2 class="font-extrabold text-base text-gray-900">💬 الرسائل والمحادثات</h2><p class="text-xs text-gray-500 mt-1">تواصل آمن بين الزبون والتاجر بخصوص الطلبات والعروض.</p></div>' +
-    (chatConversationsCache.length ? '<div class="divide-y divide-gray-100">' + chatConversationsCache.map(c => {
+    (chatConversationsCache.length ? '<div class="divide-y divide-gray-100">' + uniquePeerConversations.map(c => {
       const peer = chatPeer(c);
       const last = chatLatestMessages[c.id];
       const unread = last && String(last.sender_id) !== String(currentProfile.id) && !last.read_at;
