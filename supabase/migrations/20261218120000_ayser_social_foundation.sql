@@ -38,7 +38,7 @@ create table if not exists public.social_posts (
 -- Media paths must belong to the author. Without this guard, a user could
 -- reference another user's private object from a public post/story.
 create or replace function public.guard_social_media_owner_path()
-returns trigger language plpgsql set search_path='' as $
+returns trigger language plpgsql set search_path='' as $$
 declare media_path text;
 begin
  if tg_table_name='social_posts' then
@@ -54,7 +54,7 @@ begin
  end if;
  return new;
 end;
-$;
+$$;
 drop trigger if exists social_posts_media_owner_path on public.social_posts;
 create trigger social_posts_media_owner_path before insert or update of media_paths,author_id on public.social_posts
 for each row execute function public.guard_social_media_owner_path();
