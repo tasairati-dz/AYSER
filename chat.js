@@ -167,7 +167,15 @@ async function loadChatConversations() {
     return;
   }
 
-  chatConversationsCache = data || [];
+  const conversationRows = data || [];
+  const conversationIds = conversationRows.map(c => c.id);
+  let hiddenIds = [];
+  if (conversationIds.length) {
+    const { data: hiddenRows, error: hiddenError } = await sb.from('chat_conversation_hides')
+      .select('conversation_id').eq('user_id', currentProfile.id).in('conversation_id', conversationIds);
+    if (!hiddenError) hiddenIds = (hiddenRows || []).map(row => String(row.conversation_id));
+  }
+  chatConversationsCache = conversationRows.filter(c => !hiddenIds.includes(String(c.id)));
   chatLatestMessages = {};
   const ids = chatConversationsCache.map(c => c.id);
   if (ids.length) {
