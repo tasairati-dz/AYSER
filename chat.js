@@ -7,6 +7,22 @@ let chatRecorder = null;
 let chatRecordingStream = null;
 let chatRecordingChunks = [];
 
+let voiceCallPeerConnection = null;
+let voiceCallLocalStream = null;
+let voiceCallSignalChannel = null;
+let voiceCallActiveId = null;
+let voiceCallActiveRow = null;
+let voiceCallPendingLocalCandidates = [];
+let voiceCallPendingRemoteCandidates = [];
+let voiceCallSeenSignals = new Set();
+let voiceCallRemoteDescriptionReady = false;
+let voiceCallFinishing = false;
+let voiceCallRingTimer = null;
+const VOICE_CALL_ICE_SERVERS = [
+  { urls: 'stun:stun.l.google.com:19302' },
+  { urls: 'stun:stun.cloudflare.com:3478' }
+];
+
 function setupChatNavItem() {
   const nav = document.getElementById('bottom-nav');
   if (!nav || document.getElementById('nav-chat')) return;
@@ -78,7 +94,24 @@ async function initChatSystem() {
       }
       loadChatConversations();
     })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'voice_calls' }, payload => {
+      if (payload.new && String(payload.new.callee_id) === String(currentProfile.id)) handleIncomingVoiceCall(payload.new);
+    })
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'voice_calls' }, payload => {
+      if (payload.new) handleVoiceCallUpdate(payload.new);
+    })
     .subscribe();
+
+  const requestedVoiceCallId = params.get('voice_call_id');
+  let pendingCallQuery = sb.from('voice_calls').select('*')
+    .eq('callee_id', currentProfile.id).eq('status', 'ringing');
+  if (requestedVoiceCallId) pendingCallQuery = pendingCallQuery.eq('id', requestedVoiceCallId);
+  else pendingCallQuery = pendingCallQuery.gte('created_at', new Date(Date.now() - 90000).toISOString());
+  const { data: pendingVoiceCalls, error: pendingVoiceCallError } = await pendingCallQuery.order('created_at', { ascending: false }).limit(1);
+  if (!pendingVoiceCallError && pendingVoiceCalls?.length) {
+    if (typeof switchTab === 'function') switchTab('chat');
+    await handleIncomingVoiceCall(pendingVoiceCalls[0]);
+  }
 }
 
 async function openOrderChat(quoteRequestId, merchantId) {
@@ -180,6 +213,7 @@ function renderChatThreadShell(root, conversation) {
     '<div class="p-3 border-b border-gray-100 flex items-center gap-2 bg-white">' +
       '<button type="button" onclick="backToChatList()" class="p-2 rounded-lg bg-gray-100 text-gray-700" aria-label="رجوع">‹</button>' +
       chatAvatar(peer.name, peer.avatar, 'w-10 h-10') +
+      '<button type="button" onclick="startVoiceCall()" class="shrink-0 bg-emerald-50 text-emerald-700 rounded-xl px-3 py-2 text-sm font-extrabold" aria-label="اتصال صوتي" title="اتصال صوتي">📞</button>' +
       '<div class="min-w-0 flex-1"><b class="block text-sm text-gray-900 truncate">' + escapeHTML(peer.name) + '</b><span class="text-[10px] text-gray-500">محادثة مرتبطة بطلب في تسعيرتي DZ</span></div>' +
     '</div>' +
     '<div id="chat-messages-list" class="flex-1 overflow-y-auto p-3 space-y-2 bg-gray-50"><div class="text-center text-xs text-gray-400 py-6">جاري تحميل الرسائل...</div></div>' +
@@ -198,6 +232,10 @@ function renderChatThreadShell(root, conversation) {
 async function openChatConversation(id) {
   chatActiveConversationId = id;
   localStorage.setItem('tasairati_chat_conversation', id);
+  const url = new URL(window.location.href);
+  url.searchParams.set('tab', 'chat');
+  url.searchParams.set('conversation_id', id);
+  window.history.replaceState({}, '', url);
   renderChatScreenFromCache();
   await loadChatThread(id);
 }
@@ -366,29 +404,328 @@ async function toggleChatRecording() {
   }
 }
 
-async function openOrderChat(requestId, merchantId) {
-  if (!sb || !currentProfile) return;
-  const { data, error } = await sb.rpc('open_order_conversation', {
-    p_request_id: requestId,
-    p_merchant_id: merchantId
-  });
-  if (error) {
-    showToast('تعذر فتح المحادثة: ' + error.message, true);
-    return;
-  }
-  chatActiveConversationId = data;
-  localStorage.setItem('tasairati_chat_conversation', data);
-  switchTab('chat');
-  const url = new URL(window.location.href);
-  url.searchParams.set('tab','chat');
-  url.searchParams.set('conversation_id',data);
-  window.history.replaceState({}, '', url);
-}
-
 async function renderChatFromNotification(conversationId) {
   if (conversationId) {
     chatActiveConversationId = conversationId;
     localStorage.setItem('tasairati_chat_conversation', conversationId);
   }
   switchTab('chat');
+}
+
+
+function ensureVoiceCallModal() {
+  let modal = document.getElementById('voice-call-modal');
+  if (modal) return modal;
+  modal = document.createElement('div');
+  modal.id = 'voice-call-modal';
+  modal.className = 'hidden fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-5';
+  modal.innerHTML = '<div class="w-full max-w-sm bg-white rounded-3xl p-6 text-center shadow-2xl space-y-4">' +
+    '<div class="w-20 h-20 mx-auto rounded-full bg-emerald-100 flex items-center justify-center text-4xl">📞</div>' +
+    '<div><h3 id="voice-call-title" class="font-extrabold text-lg text-gray-900">مكالمة صوتية</h3><p id="voice-call-status" class="text-sm text-gray-500 mt-1">جاري الاتصال...</p></div>' +
+    '<audio id="voice-call-remote-audio" autoplay playsinline class="hidden"></audio>' +
+    '<div id="voice-call-actions" class="grid grid-cols-2 gap-3">' +
+      '<button id="voice-call-accept" type="button" onclick="acceptVoiceCall()" class="hidden bg-emerald-600 text-white rounded-xl py-3 font-extrabold">قبول</button>' +
+      '<button id="voice-call-reject" type="button" onclick="rejectVoiceCall()" class="hidden bg-gray-200 text-gray-800 rounded-xl py-3 font-extrabold">رفض</button>' +
+      '<button id="voice-call-mute" type="button" onclick="toggleVoiceCallMute()" class="hidden bg-gray-100 text-gray-800 rounded-xl py-3 font-extrabold">كتم الميكروفون</button>' +
+      '<button id="voice-call-end" type="button" onclick="endVoiceCall()" class="hidden col-span-2 bg-red-600 text-white rounded-xl py-3 font-extrabold">إنهاء المكالمة</button>' +
+    '</div><p class="text-[10px] text-gray-400">تحتاج المكالمة إلى السماح باستخدام الميكروفون واتصال إنترنت.</p></div>';
+  document.body.appendChild(modal);
+  return modal;
+}
+
+function showVoiceCallModal(title, status, mode) {
+  const modal = ensureVoiceCallModal();
+  modal.classList.remove('hidden');
+  document.getElementById('voice-call-title').textContent = title || 'مكالمة صوتية';
+  document.getElementById('voice-call-status').textContent = status || '';
+  const accept = document.getElementById('voice-call-accept');
+  const reject = document.getElementById('voice-call-reject');
+  const end = document.getElementById('voice-call-end');
+  const mute = document.getElementById('voice-call-mute');
+  accept.classList.toggle('hidden', mode !== 'incoming');
+  reject.classList.toggle('hidden', mode !== 'incoming');
+  end.classList.toggle('hidden', mode !== 'active' && mode !== 'outgoing');
+  end.classList.toggle('col-span-2', mode !== 'active');
+  mute.classList.toggle('hidden', mode !== 'active');
+}
+
+function hideVoiceCallModal() {
+  const modal = document.getElementById('voice-call-modal');
+  if (modal) modal.classList.add('hidden');
+  const audio = document.getElementById('voice-call-remote-audio');
+  if (audio) audio.srcObject = null;
+}
+
+async function createVoiceCallPeer() {
+  let iceServers = VOICE_CALL_ICE_SERVERS;
+  try {
+    const { data, error } = await sb.functions.invoke('voice-ice-config');
+    if (!error && Array.isArray(data?.iceServers) && data.iceServers.length) iceServers = data.iceServers;
+  } catch (error) {
+    console.warn('Using fallback STUN servers for voice calling:', error);
+  }
+  const pc = new RTCPeerConnection({ iceServers });
+  voiceCallPeerConnection = pc;
+  pc.onicecandidate = event => {
+    if (!event.candidate) return;
+    const candidate = event.candidate.toJSON ? event.candidate.toJSON() : event.candidate;
+    if (voiceCallActiveId) sendVoiceCallCandidate(candidate);
+    else voiceCallPendingLocalCandidates.push(candidate);
+  };
+  pc.ontrack = event => {
+    const audio = document.getElementById('voice-call-remote-audio');
+    if (!audio) return;
+    if (event.streams && event.streams[0]) audio.srcObject = event.streams[0];
+    else {
+      const stream = new MediaStream([event.track]);
+      audio.srcObject = stream;
+    }
+    audio.play().catch(() => {
+      const status = document.getElementById('voice-call-status');
+      if (status) status.textContent = 'اضغط على الشاشة للسماح بتشغيل الصوت.';
+    });
+  };
+  pc.onconnectionstatechange = () => {
+    if (!pc || pc !== voiceCallPeerConnection) return;
+    if (pc.connectionState === 'connected') {
+      const status = document.getElementById('voice-call-status');
+      if (status) status.textContent = 'المكالمة متصلة';
+    } else if (pc.connectionState === 'failed') {
+      showToast('تعذر إنشاء الاتصال الصوتي. قد تحتاج الشبكة إلى خادم TURN.', true);
+      endVoiceCall(true);
+    } else if (pc.connectionState === 'disconnected') {
+      const status = document.getElementById('voice-call-status');
+      if (status) status.textContent = 'انقطع الاتصال مؤقتاً، نحاول إعادة الاتصال...';
+    }
+  };
+  return pc;
+}
+
+async function prepareVoiceCallMedia() {
+  if (!navigator.mediaDevices?.getUserMedia) throw new Error('المتصفح لا يدعم الوصول إلى الميكروفون.');
+  voiceCallLocalStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true }, video: false });
+  voiceCallLocalStream.getTracks().forEach(track => voiceCallPeerConnection.addTrack(track, voiceCallLocalStream));
+}
+
+async function subscribeVoiceCallSignals(callId) {
+  if (voiceCallSignalChannel) {
+    try { await sb.removeChannel(voiceCallSignalChannel); } catch (_) {}
+    voiceCallSignalChannel = null;
+  }
+  voiceCallSeenSignals = new Set();
+  voiceCallSignalChannel = sb.channel('tasairati-voice-signals-' + callId)
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'voice_call_signals', filter: 'call_id=eq.' + callId }, payload => {
+      processVoiceCallSignal(payload.new);
+    })
+    .subscribe();
+  const { data, error } = await sb.from('voice_call_signals').select('*').eq('call_id', callId).order('created_at', { ascending: true }).limit(300);
+  if (!error) for (const row of (data || [])) processVoiceCallSignal(row);
+}
+
+async function processVoiceCallSignal(signal) {
+  if (!signal || signal.signal_type !== 'ice-candidate' || String(signal.sender_id) === String(currentProfile?.id) || voiceCallSeenSignals.has(signal.id)) return;
+  voiceCallSeenSignals.add(signal.id);
+  if (!voiceCallPeerConnection || !signal.payload) return;
+  try {
+    const candidate = new RTCIceCandidate(signal.payload);
+    if (!voiceCallRemoteDescriptionReady) voiceCallPendingRemoteCandidates.push(candidate);
+    else await voiceCallPeerConnection.addIceCandidate(candidate);
+  } catch (error) {
+    console.warn('Voice call ICE candidate could not be applied:', error);
+  }
+}
+
+async function flushVoiceCallCandidates() {
+  if (!voiceCallPeerConnection || !voiceCallRemoteDescriptionReady) return;
+  const pending = voiceCallPendingRemoteCandidates.splice(0);
+  for (const candidate of pending) {
+    try { await voiceCallPeerConnection.addIceCandidate(candidate); } catch (error) { console.warn('ICE candidate:', error); }
+  }
+}
+
+async function sendVoiceCallCandidate(candidate) {
+  if (!voiceCallActiveId || !currentProfile) {
+    voiceCallPendingLocalCandidates.push(candidate);
+    return;
+  }
+  const { error } = await sb.from('voice_call_signals').insert({
+    call_id: voiceCallActiveId,
+    sender_id: currentProfile.id,
+    signal_type: 'ice-candidate',
+    payload: candidate
+  });
+  if (error) console.warn('Voice call candidate was not sent:', error.message);
+}
+
+async function flushLocalVoiceCallCandidates() {
+  const pending = voiceCallPendingLocalCandidates.splice(0);
+  for (const candidate of pending) await sendVoiceCallCandidate(candidate);
+}
+
+async function startVoiceCall() {
+  if (!sb || !currentProfile || !chatActiveConversationId) return showToast('افتح محادثة أولاً لبدء الاتصال.', true);
+  if (voiceCallActiveId) return showToast('توجد مكالمة نشطة بالفعل.', true);
+  if (!window.RTCPeerConnection) return showToast('المكالمات الصوتية غير مدعومة في هذا المتصفح.', true);
+  const conversation = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
+  if (!conversation) return showToast('تعذر العثور على المحادثة الحالية.', true);
+  const peer = chatPeer(conversation);
+  try {
+    showVoiceCallModal(peer.name, 'نطلب إذن الميكروفون ونجهز الاتصال...', 'outgoing');
+    await createVoiceCallPeer();
+    await prepareVoiceCallMedia();
+    const offer = await voiceCallPeerConnection.createOffer({ offerToReceiveAudio: true });
+    await voiceCallPeerConnection.setLocalDescription(offer);
+    const { data, error } = await sb.from('voice_calls').insert({
+      conversation_id: chatActiveConversationId,
+      caller_id: currentProfile.id,
+      callee_id: peer.id,
+      status: 'ringing',
+      offer: voiceCallPeerConnection.localDescription.toJSON()
+    }).select('*').single();
+    if (error) throw error;
+    voiceCallActiveId = data.id;
+    voiceCallActiveRow = data;
+    await subscribeVoiceCallSignals(data.id);
+    await flushLocalVoiceCallCandidates();
+    showVoiceCallModal(peer.name, 'جارٍ الاتصال... انتظر رد الطرف الآخر.', 'outgoing');
+    voiceCallRingTimer = setTimeout(async () => {
+      if (voiceCallActiveId === data.id && voiceCallActiveRow?.status === 'ringing') {
+        await sb.from('voice_calls').update({ status: 'missed', ended_at: new Date().toISOString() }).eq('id', data.id);
+      }
+    }, 45000);
+    const { data: latestCall } = await sb.from('voice_calls').select('*').eq('id', data.id).maybeSingle();
+    if (latestCall) await handleVoiceCallUpdate(latestCall);
+  } catch (error) {
+    console.error('Voice call start failed:', error);
+    await cleanupVoiceCall();
+    showToast('تعذر بدء المكالمة: ' + (error.message || 'تحقق من الميكروفون والاتصال.'), true);
+  }
+}
+
+async function handleIncomingVoiceCall(call) {
+  if (!call || String(call.callee_id) !== String(currentProfile?.id) || call.status !== 'ringing') return;
+  if (voiceCallActiveId && String(voiceCallActiveId) !== String(call.id)) {
+    await sb.from('voice_calls').update({ status: 'missed', ended_at: new Date().toISOString() }).eq('id', call.id);
+    return;
+  }
+  voiceCallActiveId = call.id;
+  voiceCallActiveRow = call;
+  const conversation = chatConversationsCache.find(c => String(c.id) === String(call.conversation_id));
+  const callerName = conversation ? chatPeer(conversation).name : 'مستخدم تسعيرتي';
+  showVoiceCallModal(callerName, 'مكالمة صوتية واردة...', 'incoming');
+  if (voiceCallRingTimer) clearTimeout(voiceCallRingTimer);
+  voiceCallRingTimer = setTimeout(async () => {
+    if (voiceCallActiveId === call.id && voiceCallActiveRow?.status === 'ringing') {
+      await sb.from('voice_calls').update({ status: 'missed', ended_at: new Date().toISOString() }).eq('id', call.id);
+    }
+  }, 45000);
+  if (navigator.vibrate) navigator.vibrate([250, 120, 250]);
+}
+
+async function acceptVoiceCall() {
+  const call = voiceCallActiveRow;
+  if (!call || String(call.callee_id) !== String(currentProfile?.id) || call.status !== 'ringing') return;
+  try {
+    showVoiceCallModal('مكالمة صوتية', 'جارٍ الاتصال...', 'active');
+    await createVoiceCallPeer();
+    await prepareVoiceCallMedia();
+    await subscribeVoiceCallSignals(call.id);
+    await voiceCallPeerConnection.setRemoteDescription(new RTCSessionDescription(call.offer));
+    voiceCallRemoteDescriptionReady = true;
+    await flushVoiceCallCandidates();
+    const answer = await voiceCallPeerConnection.createAnswer();
+    await voiceCallPeerConnection.setLocalDescription(answer);
+    const { data, error } = await sb.from('voice_calls').update({
+      status: 'accepted',
+      answer: voiceCallPeerConnection.localDescription.toJSON(),
+      accepted_at: new Date().toISOString()
+    }).eq('id', call.id).select('*').single();
+    if (error) throw error;
+    voiceCallActiveRow = data;
+    await flushLocalVoiceCallCandidates();
+    showVoiceCallModal('مكالمة صوتية', 'تم قبول المكالمة، جارٍ توصيل الصوت...', 'active');
+  } catch (error) {
+    console.error('Voice call accept failed:', error);
+    await sb.from('voice_calls').update({ status: 'failed', ended_at: new Date().toISOString() }).eq('id', call.id);
+    await cleanupVoiceCall();
+    showToast('تعذر قبول المكالمة: ' + (error.message || 'تحقق من إذن الميكروفون.'), true);
+  }
+}
+
+function toggleVoiceCallMute() {
+  if (!voiceCallLocalStream) return;
+  const tracks = voiceCallLocalStream.getAudioTracks();
+  if (!tracks.length) return;
+  const nextEnabled = !tracks[0].enabled;
+  tracks.forEach(track => { track.enabled = nextEnabled; });
+  const button = document.getElementById('voice-call-mute');
+  if (button) button.textContent = nextEnabled ? 'كتم الميكروفون' : 'تشغيل الميكروفون';
+}
+
+async function rejectVoiceCall() {
+  if (!voiceCallActiveId) return;
+  await sb.from('voice_calls').update({ status: 'rejected', ended_at: new Date().toISOString() }).eq('id', voiceCallActiveId);
+  await cleanupVoiceCall();
+}
+
+async function endVoiceCall(silent) {
+  const id = voiceCallActiveId;
+  if (id && !voiceCallFinishing) {
+    voiceCallFinishing = true;
+    try {
+      await sb.from('voice_calls').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', id);
+    } catch (_) {}
+  }
+  await cleanupVoiceCall();
+  if (!silent && id) showToast('تم إنهاء المكالمة.');
+}
+
+async function cleanupVoiceCall() {
+  if (voiceCallRingTimer) {
+    clearTimeout(voiceCallRingTimer);
+    voiceCallRingTimer = null;
+  }
+  if (voiceCallSignalChannel) {
+    try { await sb.removeChannel(voiceCallSignalChannel); } catch (_) {}
+    voiceCallSignalChannel = null;
+  }
+  if (voiceCallPeerConnection) {
+    try { voiceCallPeerConnection.onicecandidate = null; voiceCallPeerConnection.ontrack = null; voiceCallPeerConnection.close(); } catch (_) {}
+    voiceCallPeerConnection = null;
+  }
+  if (voiceCallLocalStream) {
+    voiceCallLocalStream.getTracks().forEach(track => track.stop());
+    voiceCallLocalStream = null;
+  }
+  voiceCallActiveId = null;
+  voiceCallActiveRow = null;
+  voiceCallPendingLocalCandidates = [];
+  voiceCallPendingRemoteCandidates = [];
+  voiceCallSeenSignals = new Set();
+  voiceCallRemoteDescriptionReady = false;
+  voiceCallFinishing = false;
+  hideVoiceCallModal();
+}
+
+async function handleVoiceCallUpdate(call) {
+  if (!call || !voiceCallActiveId || String(call.id) !== String(voiceCallActiveId)) return;
+  voiceCallActiveRow = call;
+  if (call.status === 'accepted' && String(call.caller_id) === String(currentProfile?.id) && call.answer && voiceCallPeerConnection && !voiceCallRemoteDescriptionReady) {
+    try {
+      await voiceCallPeerConnection.setRemoteDescription(new RTCSessionDescription(call.answer));
+      voiceCallRemoteDescriptionReady = true;
+      await flushVoiceCallCandidates();
+      showVoiceCallModal('مكالمة صوتية', 'تم قبول المكالمة، جارٍ توصيل الصوت...', 'active');
+    } catch (error) {
+      console.error('Voice call answer failed:', error);
+      showToast('تعذر إكمال الاتصال الصوتي.', true);
+      await endVoiceCall(true);
+    }
+  }
+  if (['rejected','ended','missed','failed'].includes(call.status)) {
+    const message = call.status === 'rejected' ? 'تم رفض المكالمة.' : call.status === 'missed' ? 'لم يتم الرد على المكالمة.' : call.status === 'failed' ? 'تعذر إنشاء المكالمة.' : 'انتهت المكالمة.';
+    const status = document.getElementById('voice-call-status');
+    if (status) status.textContent = message;
+    setTimeout(() => cleanupVoiceCall(), 1200);
+  }
 }
