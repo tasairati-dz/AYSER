@@ -4377,7 +4377,7 @@
         <div class="bg-white p-3 rounded-2xl border border-gray-100 flex justify-between items-center">
           <span class="text-xs font-bold text-gray-700">نطاق عرض الطلبات:</span>
           <button onclick="toggleWilayaScope()" class="text-xs font-bold px-3 py-1.5 rounded-xl ${showAllWilayas ? 'bg-amber-100 text-amber-800' : 'bg-cyan-50 text-cyan-700'}">
-            ${showAllWilayas ? '🌍 كل الولايات (58)' : `📍 ${escapeHTML(currentProfile.wilaya)} فقط`}
+            `📍 ${escapeHTML(currentProfile.wilaya)} فقط — التوسّع لكل الولايات قيد الإعداد`
           </button>
         </div>
         ${renderProHomeBanner()}
@@ -4455,7 +4455,7 @@
       }
     }
 
-    function toggleWilayaScope() { showAllWilayas = !showAllWilayas; loadAllData(); }
+    function toggleWilayaScope() { showToast('عرض الطلبات من جميع الولايات يحتاج إلى موجز عام آمن يخفي بيانات الاتصال والموقع حتى قبول العرض. سيبقى العرض المحلي فعالاً إلى أن يكتمل ذلك.', true); }
 
     async function sendMerchantOffer(reqId) {
       const price = document.getElementById(`price-${reqId}`).value;
