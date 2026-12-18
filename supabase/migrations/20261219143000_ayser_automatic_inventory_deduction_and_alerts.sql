@@ -1,14 +1,12 @@
 -- AYSER inventory automation: atomic stock deduction and threshold notifications.
 -- Apply only in a tested non-production Supabase environment first.
 
-alter table public.merchant_inventory
-  add column if not exists low_stock_threshold integer not null default 5;
-
-alter table public.merchant_inventory
-  drop constraint if exists merchant_inventory_low_stock_threshold_nonnegative;
-alter table public.merchant_inventory
-  add constraint merchant_inventory_low_stock_threshold_nonnegative
-  check (low_stock_threshold >= 0);
+-- Reuse the existing min_stock column rather than creating a parallel threshold field.
+update public.merchant_inventory set min_stock = greatest(coalesce(min_stock, 5), 0) where min_stock is null or min_stock < 0;
+alter table public.merchant_inventory alter column min_stock set default 5;
+alter table public.merchant_inventory alter column min_stock set not null;
+alter table public.merchant_inventory drop constraint if exists merchant_inventory_min_stock_nonnegative;
+alter table public.merchant_inventory add constraint merchant_inventory_min_stock_nonnegative check (min_stock >= 0);
 
 -- Emit one in-app notification when stock crosses the configured low threshold,
 -- and another when it reaches zero. Replenishment does not emit alerts.
@@ -32,9 +30,9 @@ begin
     v_body := 'نفدت كمية المنتج: ' || coalesce(new.item_name, 'منتج');
     v_type := 'inventory_out_of_stock';
   elsif coalesce(new.stock_qty, 0) > 0
-    and coalesce(new.stock_qty, 0) <= coalesce(new.low_stock_threshold, 5)
-    and (coalesce(old.stock_qty, 0) > coalesce(old.low_stock_threshold, 5)
-      or coalesce(old.low_stock_threshold, 5) is distinct from coalesce(new.low_stock_threshold, 5)) then
+    and coalesce(new.stock_qty, 0) <= coalesce(new.min_stock, 5)
+    and (coalesce(old.stock_qty, 0) > coalesce(old.min_stock, 5)
+      or coalesce(old.min_stock, 5) is distinct from coalesce(new.min_stock, 5)) then
     v_title := 'المخزون منخفض';
     v_body := 'بقيت ' || new.stock_qty::text || ' من المنتج: ' || coalesce(new.item_name, 'منتج');
     v_type := 'inventory_low_stock';
@@ -52,7 +50,7 @@ begin
       'tab', 'inventory',
       'inventory_id', new.id,
       'stock_qty', new.stock_qty,
-      'low_stock_threshold', new.low_stock_threshold
+      'min_stock', new.min_stock
     )
   );
 
@@ -62,7 +60,7 @@ $$;
 
 drop trigger if exists trg_notify_merchant_inventory_level on public.merchant_inventory;
 create trigger trg_notify_merchant_inventory_level
-after update of stock_qty, low_stock_threshold on public.merchant_inventory
+after update of stock_qty, min_stock on public.merchant_inventory
 for each row execute function public.notify_merchant_inventory_level();
 
 -- Deduct inventory for normal orders at the moment delivery is confirmed.
