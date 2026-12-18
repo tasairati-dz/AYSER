@@ -1774,20 +1774,41 @@
       merchantDeliveredRequests = [];
       try {
         const nowIso = new Date().toISOString();
-        const { data: dealsData } = await sb
+        const { data: dealsData, error: dealsError } = await sb
           .from('flash_deals')
-          .select('*, profiles:merchant_public_profiles!flash_deals_merchant_id_fkey(shop_name, phone, avatar_url, wilaya, municipality, latitude, longitude)')
+          .select('*')
           .eq('wilaya', currentProfile.wilaya)
+          .eq('is_active', true)
           .gt('expires_at', nowIso)
           .order('created_at', { ascending: false });
-        flashDeals = dealsData || [];
+        if (dealsError) {
+          console.error('Flash deals load failed:', dealsError);
+          flashDeals = [];
+        } else {
+          flashDeals = dealsData || [];
+          const dealMerchantIds = [...new Set(flashDeals.map(d => d.merchant_id).filter(Boolean))];
+          if (dealMerchantIds.length) {
+            const { data: dealMerchants, error: dealMerchantsError } = await sb
+              .from('merchant_public_profiles')
+              .select('id,shop_name,full_name,phone,avatar_url,wilaya,municipality,latitude,longitude')
+              .in('id', dealMerchantIds);
+            if (dealMerchantsError) console.error('Flash deal merchant profiles load failed:', dealMerchantsError);
+            const dealMerchantById = new Map((dealMerchants || []).map(p => [p.id, p]));
+            flashDeals = flashDeals.map(d => ({ ...d, profiles: dealMerchantById.get(d.merchant_id) || null }));
+          }
+        }
 
-        const { data: marketData } = await sb
+        const { data: marketData, error: marketError } = await sb
           .from('daily_market_ads')
           .select('*')
           .eq('is_sold', false)
           .order('created_at', { ascending: false });
-        dailyMarketAds = marketData || [];
+        if (marketError) {
+          console.error('Daily market ads load failed:', marketError);
+          dailyMarketAds = [];
+        } else {
+          dailyMarketAds = marketData || [];
+        }
 
         const { data: merchData } = await sb.from('merchant_public_profiles').select('*');
         allMerchants = merchData || [];
@@ -1817,7 +1838,7 @@
         if (currentProfile.role === 'customer') {
           const { data, error } = await sb
             .from('quote_requests')
-            .select('*, quote_offers(*, profiles:merchant_public_profiles!quote_offers_merchant_id_fkey(shop_name, full_name, phone, wilaya, municipality, avatar_url, category, latitude, longitude, delivery_settings))')
+            .select('*, quote_offers(*)')
             .eq('customer_id', currentProfile.id)
             .order('created_at', { ascending: false });
           if (error) {
@@ -1825,23 +1846,48 @@
             console.error('Customer orders load failed:', error);
           } else {
             myRequests = (data || []).filter(r => !(r.title || '').startsWith('[بيع مباشر]'));
+            const merchantIds = [...new Set(myRequests.flatMap(r => (r.quote_offers || []).map(o => o.merchant_id).filter(Boolean)))];
+            if (merchantIds.length) {
+              const { data: merchantProfiles, error: merchantProfilesError } = await sb
+                .from('merchant_public_profiles')
+                .select('id,shop_name,full_name,phone,wilaya,municipality,avatar_url,category,latitude,longitude,delivery_settings')
+                .in('id', merchantIds);
+              if (merchantProfilesError) console.error('Merchant public profiles load failed:', merchantProfilesError);
+              const merchantById = new Map((merchantProfiles || []).map(p => [p.id, p]));
+              myRequests = myRequests.map(r => ({
+                ...r,
+                quote_offers: (r.quote_offers || []).map(o => ({ ...o, profiles: merchantById.get(o.merchant_id) || null }))
+              }));
+            }
           }
           historyRequests = myRequests.filter(r => r.status === 'delivered');
         } else {
           let query = sb
             .from('quote_requests')
-            .select('*, profiles:request_customer_profiles!quote_requests_customer_id_fkey(id, full_name, phone, avatar_url, wilaya, municipality, latitude, longitude), quote_offers(*)')
+            .select('*, quote_offers(*)')
             .order('created_at', { ascending: false });
           
-          if (!showAllWilayas) {
-            query = query.eq('wilaya', currentProfile.wilaya);
-          }
+          // RLS currently limits the open feed to the merchant's own wilaya.
+          // Keep that protection; the all-wilayas toggle must not imply access the policy does not grant.
+          if (!showAllWilayas) query = query.eq('wilaya', currentProfile.wilaya);
           const { data, error } = await query;
           if (error) {
             ordersLoadError = error.message || 'تعذر تحميل الطلبات الموجهة إلى متجرك.';
             console.error('Merchant orders load failed:', error);
           }
           let allReqs = data || [];
+          if (!error && allReqs.length) {
+            const customerIds = [...new Set(allReqs.map(r => r.customer_id).filter(Boolean))];
+            if (customerIds.length) {
+              const { data: customerProfiles, error: customerProfilesError } = await sb
+                .from('request_customer_profiles')
+                .select('id,full_name,phone,avatar_url,wilaya,municipality,latitude,longitude')
+                .in('id', customerIds);
+              if (customerProfilesError) console.error('Customer request profiles load failed:', customerProfilesError);
+              const customerById = new Map((customerProfiles || []).map(p => [p.id, p]));
+              allReqs = allReqs.map(r => ({ ...r, profiles: customerById.get(r.customer_id) || null }));
+            }
+          }
           
           if (!showAllWilayas && currentProfile.category) {
             allReqs = allReqs.filter(r => {
@@ -3564,47 +3610,54 @@
     }
 
     async function publishFlashDeal() {
-      const title = document.getElementById('deal-title').value.trim();
-      const description = document.getElementById('deal-desc').value.trim();
-      const deliveryFee = Number(document.getElementById('deal-delivery-fee').value || 0);
-      const hoursDuration = Number(document.getElementById('deal-duration').value);
-
+      const title = document.getElementById('deal-title')?.value.trim() || '';
+      const description = document.getElementById('deal-desc')?.value.trim() || '';
+      const deliveryFee = Number(document.getElementById('deal-delivery-fee')?.value || 0);
+      const hoursDuration = Number(document.getElementById('deal-duration')?.value || 24);
+      if (currentProfile?.role !== 'merchant') return showToast('نشر العروض السريعة متاح لحسابات التجار فقط.', true);
       if (!title) return showToast('يرجى كتابة عنوان الغرض أو العرض', true);
-      const validTiers = dealTiers.filter(t => t.label && Number(t.price) > 0);
+      if (!Number.isFinite(deliveryFee) || deliveryFee < 0) return showToast('سعر التوصيل غير صحيح.', true);
+      if (![24,48,72,168].includes(hoursDuration)) return showToast('مدة العرض غير صحيحة.', true);
+      const validTiers = dealTiers.filter(t => t.label && Number.isFinite(Number(t.price)) && Number(t.price) > 0);
       if (validTiers.length === 0) return showToast('يرجى تحديد سعر واحد صحيح على الأقل للكمية', true);
 
       const btn = document.getElementById('publish-deal-btn');
       if (btn) btn.disabled = true;
-
       try {
-        const expiresAt = new Date();
-        expiresAt.setHours(expiresAt.getHours() + hoursDuration);
-
-        const { error } = await sb.from('flash_deals').insert({
-          merchant_id: currentProfile.id,
+        const { data: authData, error: authError } = await sb.auth.getUser();
+        if (authError || !authData?.user?.id) throw new Error('انتهت جلسة الدخول. سجّل الدخول مجدداً ثم أعد النشر.');
+        if (authData.user.id !== currentProfile.id) throw new Error('الحساب الحالي لا يطابق جلسة الدخول. أعد تسجيل الدخول لحماية ملكية العرض.');
+        const expiresAt = new Date(Date.now() + hoursDuration * 60 * 60 * 1000);
+        const payload = {
+          merchant_id: authData.user.id,
           title,
           description,
           delivery_fee: deliveryFee,
           tiers: validTiers,
-          image_url: dealImages[0] || dealImageUrl,
-          image_urls: dealImages,
+          image_url: dealImages[0] || dealImageUrl || null,
+          image_urls: (dealImages || []).slice(0, 10),
           category: currentProfile.category || 'supermarket',
           wilaya: currentProfile.wilaya,
           duration_hours: hoursDuration,
-          expires_at: expiresAt.toISOString()
-        });
-
-        if (error) {
-          showToast('خطأ في نشر العرض: ' + error.message, true);
-          return;
-        }
-
-        showToast('⚡ تم نشر العرض السريع بنجاح!');
+          expires_at: expiresAt.toISOString(),
+          is_active: true
+        };
+        const { data: createdDeal, error } = await sb.from('flash_deals').insert(payload).select('id').single();
+        if (error) throw new Error(error.message || 'رفضت قاعدة البيانات نشر العرض.');
+        if (!createdDeal?.id) throw new Error('لم يؤكد النظام حفظ العرض. لم يتم اعتبار النشر ناجحاً.');
         dealImageUrl = null;
         dealImages = [];
         dealTiers = [{ label: '1 وحدة', price: '' }];
         await loadAllData();
         switchTab('deals');
+        if (!flashDeals.some(d => String(d.id) === String(createdDeal.id))) {
+          showToast('تم حفظ العرض، لكن لم يظهر في قائمة العروض بعد. حدّث القائمة أو تحقق من الولاية.', true);
+        } else {
+          showToast('⚡ تم نشر العرض السريع وحفظه بنجاح!');
+        }
+      } catch (err) {
+        console.error('Flash deal publish failed:', err);
+        showToast('تعذر نشر العرض: ' + (err?.message || 'خطأ غير معروف'), true);
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -3731,7 +3784,7 @@
 
     // --- سجل الطلبات المؤكدة للتاجر ---
     function renderHistoryView() {
-      const completedOrders = merchantDeliveredRequests.filter(r => !(r.title || '').startsWith('[بيع مباشر]')).slice(0, 15);
+      const completedOrders = merchantDeliveredRequests.slice(0, 100);
       return `<div class="space-y-4">
         <div class="flex justify-between items-center px-1">
           <h2 class="font-extrabold text-sm text-gray-800">الطلبات المؤكدة قيد التوصيل (${historyRequests.length})</h2>
@@ -4460,8 +4513,14 @@
         : '<div class="mt-3 space-y-2">' +
           '<label class="block text-[11px] font-bold text-gray-700">رقم هاتف للتواصل بشأن الدفع</label>' +
           '<input id="pro-phone" type="tel" dir="ltr" value="' + escapeHTML(currentProfile.phone || '') + '" placeholder="0550123456" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none">' +
-          '<label class="block text-[11px] font-bold text-gray-700">طريقة الدفع</label>' +
-          '<select id="pro-currency" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm"><option value="DZD">1000 دينار جزائري</option><option value="USDT">4 USDT</option></select>' +
+          '<label class="block text-[11px] font-bold text-gray-700">اختر طريقة الدفع</label>' +
+          '<select id="pro-payment-method" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm"><option value="baridimob">بريدي موب BaridiMob — 1000 دج</option><option value="redotpay">RedotPay — 4 USDT</option></select>' +
+          '<div class="rounded-xl border border-cyan-100 bg-cyan-50/70 p-3 space-y-2">' +
+            '<div class="text-xs font-extrabold text-gray-800">بيانات الدفع الرسمية</div>' +
+            '<div class="rounded-lg bg-white p-2"><div class="text-[11px] font-bold text-gray-600">BaridiMob — RIP</div><div class="flex items-center justify-between gap-2"><b dir="ltr" class="text-xs text-gray-900 tracking-wide">00799999002549677701</b><button type="button" onclick="copyTextToClipboard(\'00799999002549677701\',\'تم نسخ RIP بريدي موب\')" class="text-cyan-700 text-[11px] font-extrabold">نسخ</button></div></div>' +
+            '<div class="rounded-lg bg-white p-2"><div class="text-[11px] font-bold text-gray-600">RedotPay ID</div><div class="flex items-center justify-between gap-2"><b dir="ltr" class="text-xs text-gray-900 tracking-wide">1939366207</b><button type="button" onclick="copyTextToClipboard(\'1939366207\',\'تم نسخ RedotPay ID\')" class="text-cyan-700 text-[11px] font-extrabold">نسخ</button></div></div>' +
+            '<p class="text-[10px] text-gray-500">حوّل المبلغ إلى بيانات الطريقة التي اخترتها، ثم أرفق صورة الوصل. سيتم التحقق يدوياً قبل تفعيل الباقة.</p>' +
+          '</div>' +
           '<label class="block text-[11px] font-bold text-gray-700">صورة وصل الدفع (JPG أو PNG)</label>' +
           '<input id="pro-receipt" type="file" accept="image/jpeg,image/png" capture="environment" class="w-full text-xs file:mr-2 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-cyan-50 file:text-cyan-700">' +
           '<button type="button" onclick="submitProRequest()" class="w-full bg-cyan-700 hover:bg-cyan-800 text-white font-extrabold py-2.5 rounded-xl text-xs">📨 إرسال طلب الاشتراك للإدارة</button>' +
@@ -4486,14 +4545,17 @@
       const rawPhone = document.getElementById('pro-phone')?.value.trim() || '';
       const phone = normalizeDzPhone(rawPhone);
       const file = document.getElementById('pro-receipt')?.files?.[0];
-      const currency = document.getElementById('pro-currency')?.value === 'USDT' ? 'USDT' : 'DZD';
-      const amount = currency === 'USDT' ? 4 : 1000;
+      const paymentMethod = document.getElementById('pro-payment-method')?.value === 'redotpay' ? 'redotpay' : 'baridimob';
+      const currency = paymentMethod === 'redotpay' ? 'USDT' : 'DZD';
+      const amount = paymentMethod === 'redotpay' ? 4 : 1000;
       if (!isValidDzPhone(phone)) return showToast('أدخل رقم هاتف صحيحاً للتواصل بشأن الدفع.', true);
       if (!file || !['image/jpeg','image/png'].includes(file.type)) return showToast('أرفق صورة وصل بصيغة JPG أو PNG.', true);
       if (file.size > 10 * 1024 * 1024) return showToast('حجم صورة الوصل يجب ألا يتجاوز 10 ميغابايت.', true);
 
       const ext = file.type === 'image/png' ? 'png' : 'jpg';
-      const path = currentProfile.id + '/' + Date.now() + '_' + Math.random().toString(36).slice(2,8) + '.' + ext;
+      // Keep the user id as the first storage path segment for the existing owner-only bucket policy.
+      // The payment method is recorded in the path so the admin can identify it without a production schema change.
+      const path = currentProfile.id + '/' + paymentMethod + '/' + Date.now() + '_' + Math.random().toString(36).slice(2,8) + '.' + ext;
       showToast('⏳ جاري رفع وصل الدفع...');
       const { error: uploadError } = await sb.storage.from('pro-receipts').upload(path,file,{
         contentType:file.type,cacheControl:'3600',upsert:false
