@@ -200,7 +200,7 @@ async function loadChatConversations() {
   }
 
   const active = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
-  const uniquePeerConversations = [...new Map(chatConversationsCache.map(c => [String(c.customer_id) + ':' + String(c.merchant_id), c])).values()];
+  const uniquePeerConversations = chatConversationsCache.filter((c, index, all) => all.findIndex(x => String(x.customer_id) === String(c.customer_id) && String(x.merchant_id) === String(c.merchant_id)) === index);
   if (active) {
     renderChatThreadShell(root, active);
     await loadChatThread(active.id);
