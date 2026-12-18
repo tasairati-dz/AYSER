@@ -4599,6 +4599,7 @@
         '<div class="bg-white rounded-xl border border-gray-100 p-3"><div class="text-xs font-extrabold text-gray-800 mb-2">مزايا أدوات التاجر</div><ul class="text-[11px] text-gray-600 space-y-1.5"><li>✓ إدارة مخزون السلع والأسعار والكميات.</li><li>✓ الرد الآلي الذكي على طلبات التسعير حسب المخزون.</li><li>✓ تقارير الأرباح والسجل المالي المتقدم.</li><li>✓ استيراد وتصدير المخزون وأدوات المتجر المتقدمة.</li></ul></div>' +
         '<div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-gray-100 p-3"><div><div class="text-[11px] font-extrabold ' + (active ? 'text-cyan-700' : 'text-gray-700') + '">' + statusText + '</div><div class="text-[10px] text-gray-500 mt-1">' + expiryText + '</div></div>' +
         (active ? '<span class="text-xl">⭐</span>' : '<span class="text-xl">🔒</span>') + '</div>' +
+        trialPanel +
         (latest?.status === 'rejected' && !pending ? '<div class="text-[10px] text-red-700 bg-red-50 p-2 rounded-lg">تم رفض آخر طلب. يمكنك إرسال طلب جديد بعد مراجعة بيانات الدفع.</div>' : '') +
         requestForm +
         '<p class="text-[10px] text-gray-400 leading-5">تتم مراجعة الوصل من الإدارة عبر تيليغرام. لا يتم تفعيل الباقة تلقائياً عند رفع الصورة.</p>' +
