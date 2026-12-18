@@ -74,7 +74,7 @@
   <div id="promo-card-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-3 shadow-2xl relative">
       <button onclick="document.getElementById('promo-card-modal').classList.add('hidden')" class="absolute top-3 left-3 text-gray-400 font-bold text-lg">✕</button>
-      <div id="promo-card-content" class="bg-gradient-to-br from-orange-500 via-amber-500 to-emerald-600 text-white rounded-2xl p-5 text-center space-y-2.5 shadow-lg"></div>
+      <div id="promo-card-content" class="bg-gradient-to-br from-orange-500 via-amber-500 to-cyan-600 text-white rounded-2xl p-5 text-center space-y-2.5 shadow-lg"></div>
       <div class="grid grid-cols-2 gap-2">
         <button onclick="copyPromoCardText()" class="bg-gray-900 text-white py-2.5 rounded-xl text-xs font-bold">📋 نسخ الإعلان</button>
         <a id="promo-wa-share" href="#" target="_blank" class="bg-[#25D366] text-white py-2.5 rounded-xl text-xs font-bold text-center">💬 نشر في واتساب</a>
@@ -100,7 +100,7 @@
     <div class="bg-white rounded-2xl w-full max-w-sm p-4 space-y-3 shadow-2xl relative max-h-[92vh] overflow-y-auto">
       <div class="flex items-center justify-between border-b border-gray-100 pb-2 no-print">
         <div class="flex gap-1.5">
-          <button id="inv-fmt-a4" onclick="switchInvoicePrintFormat('a4')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-emerald-600 text-white">📄 فاتورة A4 / PDF</button>
+          <button id="inv-fmt-a4" onclick="switchInvoicePrintFormat('a4')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-cyan-600 text-white">📄 فاتورة A4 / PDF</button>
           <button id="inv-fmt-thermal" onclick="switchInvoicePrintFormat('thermal')" class="px-2.5 py-1 rounded-lg text-xs font-extrabold bg-gray-100 text-gray-700">🧾 طابعة حرارية 80mm</button>
         </div>
         <button onclick="closeInvoiceModal()" class="text-gray-400 hover:text-gray-700 font-extrabold text-lg px-1">✕</button>
@@ -137,7 +137,7 @@
         </div>
         <div>
           <label class="block text-[11px] font-bold text-gray-700 mb-1">سعر البيع (دج)</label>
-          <input type="number" id="ds-sell-price" placeholder="750" class="w-full px-2.5 py-2 rounded-xl border border-gray-200 text-xs font-bold text-emerald-700 outline-none">
+          <input type="number" id="ds-sell-price" placeholder="750" class="w-full px-2.5 py-2 rounded-xl border border-gray-200 text-xs font-bold text-cyan-700 outline-none">
         </div>
         <div>
           <label class="block text-[11px] font-bold text-gray-700 mb-1">التكلفة (سري)</label>
@@ -150,7 +150,7 @@
         <input type="text" id="ds-customer-name" placeholder="زبون المحل" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs outline-none">
       </div>
 
-      <button id="submit-ds-btn" onclick="submitDirectShopSale()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl text-xs shadow">
+      <button id="submit-ds-btn" onclick="submitDirectShopSale()" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold py-3 rounded-xl text-xs shadow">
         ✔️ تأكيد البيع وإضافته لأرباح اليوم
       </button>
     </div>
@@ -170,7 +170,7 @@
 
       <div>
         <label class="block text-xs font-bold text-gray-700 mb-1">الكمية / الخيار المطلوب</label>
-        <select id="modal-deal-tier" onchange="updateModalDealPrice()" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs bg-white outline-none font-bold text-emerald-700">
+        <select id="modal-deal-tier" onchange="updateModalDealPrice()" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-xs bg-white outline-none font-bold text-cyan-700">
         </select>
       </div>
 
@@ -182,11 +182,11 @@
         </select>
       </div>
 
-      <div class="bg-emerald-50 p-3 rounded-xl border border-emerald-100 flex items-center justify-between">
+      <div class="bg-cyan-50 p-3 rounded-xl border border-cyan-100 flex items-center justify-between">
         <div>
-          <div class="text-xs font-extrabold text-emerald-900" id="modal-calculated-price">السعر الإجمالي: 0 دج</div>
+          <div class="text-xs font-extrabold text-cyan-900" id="modal-calculated-price">السعر الإجمالي: 0 دج</div>
         </div>
-        <button type="button" onclick="requestUserGPSLocation(false)" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold">تحديد الموقع</button>
+        <button type="button" onclick="requestUserGPSLocation(false)" class="bg-cyan-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold">تحديد الموقع</button>
       </div>
 
       <button id="submit-deal-btn" onclick="submitDealOrder()" class="w-full bg-orange-600 text-white font-bold py-3 rounded-xl text-xs shadow">
@@ -211,12 +211,12 @@
     </div>
 
     <div class="grid grid-cols-2 bg-gray-100 p-1 rounded-xl mb-5">
-      <button id="tab-login" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-sm font-bold bg-white text-emerald-700 shadow-sm">تسجيل الدخول</button>
+      <button id="tab-login" onclick="switchAuthMode('login')" class="py-2 rounded-lg text-sm font-bold bg-white text-cyan-700 shadow-sm">تسجيل الدخول</button>
       <button id="tab-signup" onclick="switchAuthMode('signup')" class="py-2 rounded-lg text-sm font-bold text-gray-500">حساب جديد</button>
     </div>
 
     <div class="grid grid-cols-2 gap-2 mb-3">
-      <button type="button" id="auth-method-phone" onclick="switchAuthMethod('phone')" class="py-2 rounded-xl text-xs font-extrabold bg-white text-emerald-700 border border-emerald-300">دخول برقم الهاتف</button>
+      <button type="button" id="auth-method-phone" onclick="switchAuthMethod('phone')" class="py-2 rounded-xl text-xs font-extrabold bg-white text-cyan-700 border border-cyan-300">دخول برقم الهاتف</button>
       <button type="button" id="auth-method-email" onclick="switchAuthMethod('email')" class="py-2 rounded-xl text-xs font-extrabold bg-gray-50 text-gray-500 border border-gray-200">البريد الإلكتروني</button>
     </div>
     <div id="phone-signup-otp-note" class="hidden text-[11px] leading-5 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 mb-3">
@@ -229,14 +229,14 @@
           <div class="grid grid-cols-2 gap-2">
             <label class="cursor-pointer">
               <input type="radio" name="role" value="customer" checked onchange="toggleMerchantFields()" class="peer hidden">
-              <div class="border-2 border-gray-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 rounded-xl p-2.5 text-center">
+              <div class="border-2 border-gray-200 peer-checked:border-cyan-600 peer-checked:bg-cyan-50 rounded-xl p-2.5 text-center">
                 <div class="text-lg">🛒</div>
                 <div class="text-xs font-bold text-gray-800">زبون (مشتري)</div>
               </div>
             </label>
             <label class="cursor-pointer">
               <input type="radio" name="role" value="merchant" onchange="toggleMerchantFields()" class="peer hidden">
-              <div class="border-2 border-gray-200 peer-checked:border-emerald-600 peer-checked:bg-emerald-50 rounded-xl p-2.5 text-center">
+              <div class="border-2 border-gray-200 peer-checked:border-cyan-600 peer-checked:bg-cyan-50 rounded-xl p-2.5 text-center">
                 <div class="text-lg">🏪</div>
                 <div class="text-xs font-bold text-gray-800">تاجر / صاحب محل</div>
               </div>
@@ -250,7 +250,7 @@
             <div id="avatar-preview-container" class="w-14 h-14 bg-gray-100 rounded-full border border-gray-200 flex items-center justify-center overflow-hidden">
               <span class="text-xl">📷</span>
             </div>
-            <input type="file" accept="image/*" onchange="handleAvatarUpload(event)" class="text-xs text-gray-500 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700">
+            <input type="file" accept="image/*" onchange="handleAvatarUpload(event)" class="text-xs text-gray-500 file:py-2 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-cyan-50 file:text-cyan-700">
           </div>
         </div>
 
@@ -302,7 +302,7 @@
         <input type="password" id="auth-password" required minlength="6" placeholder="••••••" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
       </div>
 
-      <button type="submit" id="auth-submit-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl shadow-md transition">
+      <button type="submit" id="auth-submit-btn" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 rounded-xl shadow-md transition">
         دخول إلى التطبيق
       </button>
     </form>
@@ -311,7 +311,7 @@
       <button id="install-btn" style="display:none;" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-4 rounded-xl text-xs font-extrabold shadow">
         📲 تثبيت تطبيق AYSER على هاتفك
       </button>
-      <a href="/download.html" class="block w-full bg-emerald-50 text-emerald-700 border border-emerald-200 py-2.5 px-4 rounded-xl text-xs font-bold">
+      <a href="/download.html" class="block w-full bg-cyan-50 text-cyan-700 border border-cyan-200 py-2.5 px-4 rounded-xl text-xs font-bold">
         📥 صفحة تحميل وتثبيت التطبيق
       </a>
     </div>
@@ -319,7 +319,7 @@
 
   <!-- التطبيق الرئيسي -->
   <div id="app-view" class="hidden">
-    <header class="bg-emerald-600 text-white px-4 py-3.5 sticky top-0 z-30 shadow-sm flex items-center justify-between">
+    <header class="bg-cyan-600 text-white px-4 py-3.5 sticky top-0 z-30 shadow-sm flex items-center justify-between">
       <div class="flex items-center gap-2.5">
         <div id="header-avatar" class="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center overflow-hidden border border-white/30 text-xs font-extrabold">DZ</div>
         <div>
@@ -327,7 +327,7 @@
             <span class="font-extrabold text-base">AYSER – أيسر</span>
             <span id="role-badge" class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full font-bold"></span>
           </div>
-          <p id="header-subtitle" class="text-xs text-emerald-100 mt-0.5"></p>
+          <p id="header-subtitle" class="text-xs text-cyan-100 mt-0.5"></p>
         </div>
       </div>
       <div class="flex items-center gap-1.5">
@@ -512,7 +512,7 @@
       const toast = document.getElementById('toast');
       const box = document.getElementById('toast-box');
       box.textContent = msg;
-      box.className = `px-4 py-3 rounded-xl shadow-lg text-white text-sm font-bold text-center ${isError ? 'bg-red-600' : 'bg-emerald-700'}`;
+      box.className = `px-4 py-3 rounded-xl shadow-lg text-white text-sm font-bold text-center ${isError ? 'bg-red-600' : 'bg-cyan-700'}`;
       toast.classList.remove('hidden');
       setTimeout(() => toast.classList.add('hidden'), 3500);
     }
@@ -613,11 +613,11 @@
         ${deal.description ? `<p class="text-xs text-white/90">${escapeHTML(deal.description)}</p>` : ''}
         <div class="bg-white/15 backdrop-blur-sm rounded-xl p-3 text-sm font-extrabold space-y-1">${tiersText}</div>
         <div class="text-xs font-bold pt-1">🏪 ${escapeHTML(shopName)} • 📍 ${escapeHTML(deal.wilaya)}</div>
-        <div class="text-[11px] bg-white text-emerald-800 font-extrabold py-1.5 px-3 rounded-lg">اطلب الآن عبر تطبيق تسعيرتي DZ</div>
+        <div class="text-[11px] bg-white text-cyan-800 font-extrabold py-1.5 px-3 rounded-lg">اطلب الآن عبر تطبيق AYSER – أيسر</div>
       `;
 
       const plainTiers = (deal.tiers || []).map(t => `• ${t.label}: ${Number(t.price).toLocaleString()} دج`).join('\n');
-      activePromoShareText = `⚡ *عرض خاص من ${shopName}*\n🔥 *${deal.title}*\n${deal.description ? deal.description + '\n' : ''}\n${plainTiers}\n📍 الولاية: ${deal.wilaya}\n📲 اطلبه مباشرة عبر تطبيق تسعيرتي DZ:\nhttps://tasairati-dz.vercel.app/`;
+      activePromoShareText = `⚡ *عرض خاص من ${shopName}*\n🔥 *${deal.title}*\n${deal.description ? deal.description + '\n' : ''}\n${plainTiers}\n📍 الولاية: ${deal.wilaya}\n📲 اطلبه مباشرة عبر تطبيق AYSER – أيسر:\nhttps://tasairati-dz.vercel.app/`;
       document.getElementById('promo-wa-share').href = `https://wa.me/?text=${encodeURIComponent(activePromoShareText)}`;
       document.getElementById('promo-card-modal').classList.remove('hidden');
     }
@@ -880,7 +880,7 @@
       const list = getProductImages(images, legacyImage);
       if (!list.length) return '';
       return '<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">' + list.map((url, index) =>
-        '<button type="button" onclick="openProductImageGallery(\'' + type + '\',\'' + id + '\',' + index + ')" class="relative block aspect-square rounded-xl overflow-hidden border border-gray-100 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-emerald-500">' +
+        '<button type="button" onclick="openProductImageGallery(\'' + type + '\',\'' + id + '\',' + index + ')" class="relative block aspect-square rounded-xl overflow-hidden border border-gray-100 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-cyan-500">' +
           '<img src="' + escapeHTML(url) + '" alt="صورة المنتج ' + (index + 1) + '" loading="lazy" class="w-full h-full object-cover">' +
           (index === 0 && list.length > 1 ? '<span class="absolute bottom-1 right-1 rounded-md bg-black/65 text-white text-[10px] px-1.5 py-0.5">' + list.length + ' صور</span>' : '') +
         '</button>'
@@ -993,13 +993,13 @@
       }
       if (btn) {
         btn.classList.toggle('ring-2', pushNotificationsEnabled);
-        btn.classList.toggle('ring-emerald-300', pushNotificationsEnabled);
+        btn.classList.toggle('ring-cyan-300', pushNotificationsEnabled);
         btn.title = pushNotificationsEnabled ? 'مركز الإشعارات — تنبيهات الهاتف مفعلة' : 'مركز الإشعارات — اضغط لعرض التنبيهات وتفعيلها';
         const status = btn.querySelector('[data-push-status]');
         if (pushNotificationsEnabled && !status) {
           const dot = document.createElement('span');
           dot.dataset.pushStatus = 'true';
-          dot.className = 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-emerald-300 border border-white';
+          dot.className = 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-cyan-300 border border-white';
           btn.appendChild(dot);
         } else if (!pushNotificationsEnabled && status) status.remove();
       }
@@ -1136,13 +1136,13 @@
       const cards=notificationsCache.map(n=>{
         const title=escapeHTML(n.title||'إشعار جديد'), body=escapeHTML(n.body||''), date=escapeHTML(notificationDate(n.created_at));
         const unread=!n._read;
-        return '<button onclick="activateNotificationItem(\''+n.id+'\')" class="w-full text-right border rounded-2xl p-3 flex gap-3 items-start shadow-sm '+(unread?'border-emerald-200 bg-emerald-50/60':'border-gray-100 bg-white')+'">'+
+        return '<button onclick="activateNotificationItem(\''+n.id+'\')" class="w-full text-right border rounded-2xl p-3 flex gap-3 items-start shadow-sm '+(unread?'border-cyan-200 bg-cyan-50/60':'border-gray-100 bg-white')+'">'+
           '<span class="w-10 h-10 rounded-xl flex items-center justify-center bg-gray-100 text-xl shrink-0">'+notificationIcon(n.notif_type)+'</span>'+
-          '<span class="flex-1 min-w-0"><span class="flex items-center gap-2"><span class="font-extrabold text-xs text-gray-900">'+title+'</span>'+(unread?'<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>':'')+'</span>'+
+          '<span class="flex-1 min-w-0"><span class="flex items-center gap-2"><span class="font-extrabold text-xs text-gray-900">'+title+'</span>'+(unread?'<span class="w-2 h-2 rounded-full bg-cyan-500 shrink-0"></span>':'')+'</span>'+
           '<span class="block text-[11px] text-gray-600 mt-1 leading-5">'+body+'</span><span class="block text-[9px] text-gray-400 mt-1">'+date+'</span></span></button>';
       }).join('');
-      return '<div class="space-y-3 pb-4"><div class="bg-white border border-gray-100 rounded-2xl p-4 flex items-center justify-between"><div><h2 class="font-extrabold text-base text-gray-900">🔔 مركز الإشعارات</h2><p class="text-[10px] text-gray-500 mt-1">'+notificationUnreadCount+' إشعار غير مقروء</p></div><button onclick="markAllNotificationsRead()" '+(notificationUnreadCount?'':'disabled')+' class="text-[10px] font-extrabold text-emerald-700 disabled:text-gray-300">تحديد الكل كمقروء</button></div>'+
-      (!pushNotificationsEnabled?renderPushActivationBanner():'<div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3 text-[10px] text-emerald-800">✅ إشعارات الهاتف مفعّلة على هذا الجهاز.</div>')+
+      return '<div class="space-y-3 pb-4"><div class="bg-white border border-gray-100 rounded-2xl p-4 flex items-center justify-between"><div><h2 class="font-extrabold text-base text-gray-900">🔔 مركز الإشعارات</h2><p class="text-[10px] text-gray-500 mt-1">'+notificationUnreadCount+' إشعار غير مقروء</p></div><button onclick="markAllNotificationsRead()" '+(notificationUnreadCount?'':'disabled')+' class="text-[10px] font-extrabold text-cyan-700 disabled:text-gray-300">تحديد الكل كمقروء</button></div>'+
+      (!pushNotificationsEnabled?renderPushActivationBanner():'<div class="bg-cyan-50 border border-cyan-100 rounded-xl p-3 text-[10px] text-cyan-800">✅ إشعارات الهاتف مفعّلة على هذا الجهاز.</div>')+
       (notificationsLoading&&!notificationsCache.length?'<div class="text-center py-10 text-xs text-gray-400">جارٍ تحميل الإشعارات…</div>':cards||'<div class="bg-white rounded-2xl border border-gray-100 p-8 text-center"><div class="text-3xl mb-2">🔕</div><p class="font-bold text-sm text-gray-600">لا توجد إشعارات حالياً</p><p class="text-[10px] text-gray-400 mt-1">ستظهر هنا الطلبات والرسائل والتحديثات الجديدة.</p></div>')+
       '<button onclick="loadNotifications().then(()=>renderCurrentTab())" class="w-full py-2.5 rounded-xl bg-gray-100 text-gray-600 text-xs font-bold">تحديث الإشعارات ↻</button></div>';
     }
@@ -1228,12 +1228,12 @@
       let distText = '';
       if (currentProfile && currentProfile.latitude && currentProfile.longitude && userData.latitude && userData.longitude) {
         const d = calculateDistance(currentProfile.latitude, currentProfile.longitude, userData.latitude, userData.longitude);
-        if (d) distText = `<div class="text-xs text-emerald-600 font-bold mt-1">📍 المسافة التقريبية إليك: ${d}</div>`;
+        if (d) distText = `<div class="text-xs text-cyan-600 font-bold mt-1">📍 المسافة التقريبية إليك: ${d}</div>`;
       }
 
       const avatarH = userData.avatar_url 
-        ? `<img src="${escapeHTML(userData.avatar_url)}" class="w-20 h-20 rounded-full object-cover mx-auto border-2 border-emerald-500 shadow-sm mb-2">`
-        : `<div class="w-20 h-20 bg-emerald-100 text-emerald-700 rounded-full mx-auto flex items-center justify-center text-3xl font-extrabold mb-2">${isMer ? '🏪' : '👤'}</div>`;
+        ? `<img src="${escapeHTML(userData.avatar_url)}" class="w-20 h-20 rounded-full object-cover mx-auto border-2 border-cyan-500 shadow-sm mb-2">`
+        : `<div class="w-20 h-20 bg-cyan-100 text-cyan-700 rounded-full mx-auto flex items-center justify-center text-3xl font-extrabold mb-2">${isMer ? '🏪' : '👤'}</div>`;
 
       const waPhone = formatDzWhatsApp(userData.phone || '');
       const catLabel = CATEGORIES[userData.category]?.name || userData.category || '-';
@@ -1262,7 +1262,7 @@
         ` : ''}
 
         ${userData.phone ? `<div class="grid grid-cols-2 gap-2 mt-3">
-          <a href="tel:${escapeHTML(userData.phone)}" class="bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال</a>
+          <a href="tel:${escapeHTML(userData.phone)}" class="bg-cyan-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال</a>
           <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-xs font-bold text-center">💬 واتساب</a>
         </div>` : `<div class="mt-3 bg-blue-50 text-blue-700 text-xs rounded-xl p-3 text-center">رقم الهاتف غير مشارك. يمكنك التواصل عبر الدردشة داخل التطبيق.</div>`}
 
@@ -1419,8 +1419,8 @@
       const isSignup = mode === 'signup';
       if (isSignup && authMethod === 'phone') switchAuthMethod('email');
       document.getElementById('signup-fields').classList.toggle('hidden', !isSignup);
-      document.getElementById('tab-login').className = 'py-2 rounded-lg text-sm font-bold ' + (!isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500');
-      document.getElementById('tab-signup').className = 'py-2 rounded-lg text-sm font-bold ' + (isSignup ? 'bg-white text-emerald-700 shadow-sm' : 'text-gray-500');
+      document.getElementById('tab-login').className = 'py-2 rounded-lg text-sm font-bold ' + (!isSignup ? 'bg-white text-cyan-700 shadow-sm' : 'text-gray-500');
+      document.getElementById('tab-signup').className = 'py-2 rounded-lg text-sm font-bold ' + (isSignup ? 'bg-white text-cyan-700 shadow-sm' : 'text-gray-500');
       document.getElementById('auth-submit-btn').textContent = isSignup ? 'إنشاء الحساب' : 'دخول إلى التطبيق';
       switchAuthMethod(authMethod);
       if (isSignup) {
@@ -1438,8 +1438,8 @@
       document.getElementById('auth-email').required = useEmail;
       document.getElementById('signup-optional-phone').classList.toggle('hidden', !(useEmail && authMode === 'signup'));
       document.getElementById('phone-signup-otp-note').classList.toggle('hidden', !(authMode === 'signup' && !useEmail));
-      document.getElementById('auth-method-phone').className = 'py-2 rounded-xl text-xs font-extrabold border ' + (!useEmail ? 'bg-white text-emerald-700 border-emerald-300' : 'bg-gray-50 text-gray-500 border-gray-200');
-      document.getElementById('auth-method-email').className = 'py-2 rounded-xl text-xs font-extrabold border ' + (useEmail ? 'bg-white text-emerald-700 border-emerald-300' : 'bg-gray-50 text-gray-500 border-gray-200');
+      document.getElementById('auth-method-phone').className = 'py-2 rounded-xl text-xs font-extrabold border ' + (!useEmail ? 'bg-white text-cyan-700 border-cyan-300' : 'bg-gray-50 text-gray-500 border-gray-200');
+      document.getElementById('auth-method-email').className = 'py-2 rounded-xl text-xs font-extrabold border ' + (useEmail ? 'bg-white text-cyan-700 border-cyan-300' : 'bg-gray-50 text-gray-500 border-gray-200');
     }
 
     function toggleMerchantFields() {
@@ -1737,7 +1737,7 @@
       const nav = document.getElementById('bottom-nav');
       if (isMerchant) {
         nav.innerHTML = `
-          <button onclick="switchTab('home')" id="nav-home" class="flex-1 min-w-0 flex flex-col items-center text-emerald-600 font-bold text-[9px] leading-tight">
+          <button onclick="switchTab('home')" id="nav-home" class="flex-1 min-w-0 flex flex-col items-center text-cyan-600 font-bold text-[9px] leading-tight">
             <span class="text-base mb-0.5">📥</span><span class="truncate">الطلبات</span>
           </button>
           <button onclick="switchTab('inventory')" id="nav-inventory" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[9px] leading-tight">
@@ -1760,7 +1760,7 @@
           </button>`;
       } else {
         nav.innerHTML = `
-          <button onclick="switchTab('home')" id="nav-home" class="flex-1 min-w-0 flex flex-col items-center text-emerald-600 font-bold text-[10px] leading-tight">
+          <button onclick="switchTab('home')" id="nav-home" class="flex-1 min-w-0 flex flex-col items-center text-cyan-600 font-bold text-[10px] leading-tight">
             <span class="text-lg mb-0.5">➕</span><span class="truncate">طلب جديد</span>
           </button>
           <button onclick="switchTab('deals')" id="nav-deals" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[10px] leading-tight">
@@ -1795,7 +1795,7 @@
       const tabsList = isMer ? ['home', 'inventory', 'profits', 'deals', 'market', 'history', 'profile', 'chat'] : ['home', 'deals', 'market', 'merchants', 'orders', 'profile', 'chat'];
       tabsList.forEach(t => {
         const el = document.getElementById(`nav-${t}`);
-        if (el) el.className = `flex-1 min-w-0 flex flex-col items-center font-bold ${isMer ? 'text-[9px]' : 'text-[10px]'} leading-tight ${t === tab ? 'text-emerald-600' : 'text-gray-400'}`;
+        if (el) el.className = `flex-1 min-w-0 flex flex-col items-center font-bold ${isMer ? 'text-[9px]' : 'text-[10px]'} leading-tight ${t === tab ? 'text-cyan-600' : 'text-gray-400'}`;
       });
       renderCurrentTab();
     }
@@ -1972,9 +1972,9 @@
 
       return `
         <div class="space-y-4">
-          <div class="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl p-4 text-white shadow-md">
+          <div class="bg-gradient-to-r from-cyan-600 to-teal-700 rounded-2xl p-4 text-white shadow-md">
             <h2 class="font-extrabold text-base flex items-center gap-2"><span>🛍️</span> السوق اليومي في ولايتك</h2>
-            <p class="text-xs text-emerald-100 mt-1">مساحة بيع وشراء مباشرة بين الأفراد والمحلات التجارية دون وسطاء</p>
+            <p class="text-xs text-cyan-100 mt-1">مساحة بيع وشراء مباشرة بين الأفراد والمحلات التجارية دون وسطاء</p>
           </div>
 
           <!-- نموذج نشر إعلان جديد في السوق اليومي -->
@@ -1986,12 +1986,12 @@
               </span>
             </div>
 
-            <input id="market-ad-title" type="text" placeholder="ماذا تريد أن تبيع؟ (مثال: هاتف مستعمل، ثلاجة، قطعة غيار...)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none focus:border-emerald-500">
+            <input id="market-ad-title" type="text" placeholder="ماذا تريد أن تبيع؟ (مثال: هاتف مستعمل، ثلاجة، قطعة غيار...)" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none focus:border-cyan-500">
 
             <div class="grid grid-cols-2 gap-2">
               <div>
                 <label class="block text-[11px] font-bold text-gray-700 mb-1">السعر المطلوب (دج)</label>
-                <input id="market-ad-price" type="number" placeholder="مثال: 15000" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-extrabold text-emerald-700 outline-none">
+                <input id="market-ad-price" type="number" placeholder="مثال: 15000" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-extrabold text-cyan-700 outline-none">
               </div>
               <div>
                 <label class="block text-[11px] font-bold text-gray-700 mb-1">حالة الغرض</label>
@@ -2018,12 +2018,12 @@
             <div class="flex items-center gap-3 bg-gray-50 p-2.5 rounded-xl border border-gray-200">
               <div class="flex-1">
                 <label class="block text-xs font-bold text-gray-700 mb-1">صور الغرض (حتى 10 صور، تُضغط تلقائياً)</label>
-                <input type="file" accept="image/*" multiple onchange="handleMarketAdImageUpload(event)" class="w-full text-xs text-gray-500 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700">
+                <input type="file" accept="image/*" multiple onchange="handleMarketAdImageUpload(event)" class="w-full text-xs text-gray-500 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-cyan-50 file:text-cyan-700">
                 <div id="market-ad-images-preview" class="grid grid-cols-4 gap-2 mt-2">${marketAdImages.map((url,i)=>`<div class="relative aspect-square rounded-lg overflow-hidden"><img src="${escapeHTML(url)}" class="w-full h-full object-cover"><button type="button" onclick="removeMarketAdImage(${i})" class="absolute top-0 left-0 bg-black/70 text-white rounded-full px-2">×</button></div>`).join('')}</div>
               </div>
             </div>
 
-            <button id="publish-market-ad-btn" onclick="publishDailyMarketAd()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3 rounded-xl text-xs shadow-sm">
+            <button id="publish-market-ad-btn" onclick="publishDailyMarketAd()" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold py-3 rounded-xl text-xs shadow-sm">
               نشر الإعلان في السوق اليومي 🚀
             </button>
           </div>
@@ -2062,7 +2062,7 @@
                 const waPhone = formatDzWhatsApp(ad.phone || '');
 
                 return `
-                  <div class="bg-white rounded-2xl p-4 shadow-sm border ${isMine ? 'border-emerald-300' : 'border-gray-100'} space-y-2.5">
+                  <div class="bg-white rounded-2xl p-4 shadow-sm border ${isMine ? 'border-cyan-300' : 'border-gray-100'} space-y-2.5">
                     <div class="flex justify-between items-start gap-2">
                       <div>
                         <div class="flex items-center gap-1.5 flex-wrap">
@@ -2075,7 +2075,7 @@
                         <p class="text-[11px] text-gray-400 mt-0.5">البائع: ${escapeHTML(ad.seller_name || 'مستخدم')} • 📍 ${escapeHTML(ad.wilaya)} • ${formatTimeAgo(ad.created_at)}</p>
                       </div>
                       <div class="text-left shrink-0">
-                        <div class="text-base font-extrabold text-emerald-700">${Number(ad.price || 0).toLocaleString()} دج</div>
+                        <div class="text-base font-extrabold text-cyan-700">${Number(ad.price || 0).toLocaleString()} دج</div>
                       </div>
                     </div>
 
@@ -2083,7 +2083,7 @@
 
                     ${isMine ? `
                       <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
-                        <button onclick="markMarketAdAsSold('${ad.id}')" class="bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-xl text-xs font-extrabold shadow-sm">
+                        <button onclick="markMarketAdAsSold('${ad.id}')" class="bg-cyan-600 hover:bg-cyan-700 text-white py-2 rounded-xl text-xs font-extrabold shadow-sm">
                           ✔️ تم البيع (إخفاء)
                         </button>
                         <button onclick="deleteDailyMarketAd('${ad.id}')" class="bg-red-50 text-red-600 py-2 rounded-xl text-xs font-bold">
@@ -2092,8 +2092,8 @@
                       </div>
                     ` : `
                       <div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100">
-                        <a href="tel:${escapeHTML(ad.phone || '')}" class="bg-emerald-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال بالبائع</a>
-                        <a href="https://wa.me/${waPhone}?text=${encodeURIComponent('مرحباً، بخصوص إعلانك في السوق اليومي على تطبيق تسعيرتي DZ: ' + ad.title)}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-xs font-bold text-center">💬 واتساب</a>
+                        <a href="tel:${escapeHTML(ad.phone || '')}" class="bg-cyan-600 text-white py-2 rounded-xl text-xs font-bold text-center">📞 اتصال بالبائع</a>
+                        <a href="https://wa.me/${waPhone}?text=${encodeURIComponent('مرحباً، بخصوص إعلانك في السوق اليومي على تطبيق AYSER – أيسر: ' + ad.title)}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-xs font-bold text-center">💬 واتساب</a>
                       </div>
                     `}
                   </div>`;
@@ -2419,7 +2419,7 @@
       if (selectedProfitPeriod === 'day' && selectedProfitDate === todayKey && yesterdayRevenue > 0) {
         const pct = Math.round(((confirmedRevenue - yesterdayRevenue) / yesterdayRevenue) * 100);
         growthBadge = pct >= 0
-          ? '<span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">▲ +' + pct + '% مقارنة بأمس</span>'
+          ? '<span class="bg-cyan-100 text-cyan-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">▲ +' + pct + '% مقارنة بأمس</span>'
           : '<span class="bg-red-100 text-red-700 text-[10px] font-extrabold px-2 py-0.5 rounded-full">▼ ' + pct + '% مقارنة بأمس</span>';
       }
 
@@ -2439,30 +2439,30 @@
       const periodButtons = [
         ['day','يومي'],['week','أسبوعي'],['month','شهري'],['year','سنوي']
       ].map(item => '<button onclick="setProfitPeriod(&quot;' + item[0] + '&quot;)" class="flex-1 min-w-0 px-2 py-2 rounded-xl text-[11px] font-extrabold ' +
-        (selectedProfitPeriod === item[0] ? 'bg-white text-emerald-800 shadow' : 'bg-white/15 text-white') + '">' + item[1] + '</button>').join('');
+        (selectedProfitPeriod === item[0] ? 'bg-white text-cyan-800 shadow' : 'bg-white/15 text-white') + '">' + item[1] + '</button>').join('');
       const dateControl = selectedProfitPeriod === 'day'
         ? '<input type="date" value="' + escapeHTML(selectedProfitDate) + '" onchange="setProfitDate(this.value)" class="w-full mt-2 px-3 py-2 rounded-xl text-xs font-bold text-gray-800 bg-white outline-none">'
-        : '<div class="text-center text-xs text-emerald-50 mt-2 font-bold">' + escapeHTML(rangeLabel) + '</div>';
+        : '<div class="text-center text-xs text-cyan-50 mt-2 font-bold">' + escapeHTML(rangeLabel) + '</div>';
 
       const transactionRows = dayDelivered.map(tx => {
         const title = tx.metadata?.title || ('عملية بيع ' + String(tx.request_id).slice(0,8));
         const total = Number(tx.amount || 0) + Number(tx.delivery_fee || 0);
         const profitLabel = tx.cost_known
-          ? '<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-1 rounded-full">ربح: +' + Number(tx.profit_amount || 0).toLocaleString() + ' دج</span>'
+          ? '<span class="text-[11px] font-extrabold text-cyan-700 bg-cyan-50 px-2 py-1 rounded-full">ربح: +' + Number(tx.profit_amount || 0).toLocaleString() + ' دج</span>'
           : '<span class="text-[10px] font-bold text-amber-700 bg-amber-50 px-2 py-1 rounded-full">تكلفة الشراء غير مكتملة</span>';
         return '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 flex justify-between items-center gap-2">' +
           '<div class="min-w-0"><div class="font-extrabold text-xs text-gray-900 truncate">' + escapeHTML(title) + '</div>' +
           '<div class="text-[11px] text-gray-400 mt-0.5">' + (tx.transaction_type === 'direct_sale' ? '🏪 بيع مباشر' : '📱 عبر التطبيق') + ' • ' + formatTimeAgo(tx.transaction_at || tx.created_at) + '</div>' +
           '<div class="flex items-center flex-wrap gap-2 mt-1"><span class="text-xs font-extrabold text-gray-800">المبلغ: ' + total.toLocaleString() + ' دج</span>' +
           (!isLocked ? profitLabel : '') + '</div></div>' +
-          '<button onclick="openInvoiceModalForOrder(&quot;' + tx.request_id + '&quot;)" class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-bold shrink-0 shadow-sm">🧾 الفاتورة</button>' +
+          '<button onclick="openInvoiceModalForOrder(&quot;' + tx.request_id + '&quot;)" class="bg-cyan-600 text-white px-3 py-2 rounded-xl text-xs font-bold shrink-0 shadow-sm">🧾 الفاتورة</button>' +
         '</div>';
       }).join('');
 
       return '<div class="space-y-4">' +
-        '<div class="bg-gradient-to-r from-emerald-700 to-teal-800 rounded-2xl p-4 text-white shadow-md">' +
+        '<div class="bg-gradient-to-r from-cyan-700 to-teal-800 rounded-2xl p-4 text-white shadow-md">' +
           '<div class="flex justify-between items-start"><div><h2 class="font-extrabold text-base">💰 المبيعات والأرباح</h2>' +
-          '<p class="text-xs text-emerald-100 mt-0.5">دفتر موحد للطلبات المسلّمة والبيع المباشر</p></div>' +
+          '<p class="text-xs text-cyan-100 mt-0.5">دفتر موحد للطلبات المسلّمة والبيع المباشر</p></div>' +
           (hasPin && !isLocked ? '<button onclick="lockProfitDashboard()" class="bg-white/20 px-2.5 py-1 rounded-xl text-xs font-bold">🔒 قفل</button>' : '') + '</div>' +
           '<div class="flex gap-1 mt-3">' + periodButtons + '</div>' + dateControl +
         '</div>' +
@@ -2473,11 +2473,11 @@
             '<div class="flex justify-between items-center"><span class="text-xs font-bold text-gray-500">إجمالي مبيعات السلع (' + dayDelivered.length + ' عملية)</span>' + growthBadge + '</div>' +
             '<div class="text-2xl font-extrabold text-gray-900">' + confirmedRevenue.toLocaleString() + ' <span class="text-sm font-bold text-gray-500">دج</span></div>' +
             '<div class="grid grid-cols-2 gap-2 pt-2 border-t border-gray-100 text-xs">' +
-              '<div class="bg-emerald-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">📱 عبر التطبيق:</div><div class="font-extrabold text-emerald-800 mt-0.5">' + appSalesRev.toLocaleString() + ' دج</div></div>' +
+              '<div class="bg-cyan-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">📱 عبر التطبيق:</div><div class="font-extrabold text-cyan-800 mt-0.5">' + appSalesRev.toLocaleString() + ' دج</div></div>' +
               '<div class="bg-blue-50/70 p-2.5 rounded-xl"><div class="text-[11px] text-gray-500">🏪 بيع مباشر بالمحل:</div><div class="font-extrabold text-blue-800 mt-0.5">' + directSalesRev.toLocaleString() + ' دج</div></div>' +
             '</div>' +
             '<div class="flex justify-between items-center text-xs bg-gray-50 px-3 py-2 rounded-xl"><span class="text-gray-500">🚚 مصاريف التوصيل (منفصلة):</span><span class="font-extrabold text-gray-700">' + confirmedDeliveryTotal.toLocaleString() + ' دج</span></div>' +
-            '<button onclick="openDirectSaleModal()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">➕ تسجيل بيع مباشر في المحل الآن</button>' +
+            '<button onclick="openDirectSaleModal()" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow-sm">➕ تسجيل بيع مباشر في المحل الآن</button>' +
           '</div>') +
 
         (isLocked
@@ -2485,19 +2485,19 @@
             ? '<div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center space-y-2.5"><div class="text-2xl">🔒</div><h3 class="font-extrabold text-sm text-amber-900">بيانات المبيعات والأرباح محمية</h3><p class="text-[11px] text-amber-700">أدخل رمزك السري للتحقق منه على الخادم وفتح دفتر المبيعات.</p><div class="flex gap-2 max-w-xs mx-auto"><input type="password" id="profit-pin-input" maxlength="4" inputmode="numeric" placeholder="••••" class="flex-1 px-3 py-2 rounded-xl border border-amber-300 bg-white text-center font-extrabold text-sm tracking-widest outline-none"><button onclick="unlockProfitDashboard()" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">فتح</button></div></div>'
             : '<div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-4 text-center space-y-2.5"><div class="text-2xl">🔐</div><h3 class="font-extrabold text-sm text-amber-900">أنشئ رمزاً سرياً لحماية بياناتك المالية</h3><p class="text-[11px] text-amber-700">يجب إنشاء رمز من 4 أرقام قبل عرض المبيعات والأرباح. يُحفظ مشفّراً على الخادم ولا يُخزّن في جهازك.</p><input type="password" id="new-profit-pin-input" maxlength="4" inputmode="numeric" placeholder="رمز جديد من 4 أرقام" class="w-full max-w-xs mx-auto px-3 py-2 rounded-xl border border-amber-300 bg-white text-center font-extrabold text-sm tracking-widest outline-none"><button onclick="setOrUpdateProfitPin()" class="bg-amber-600 text-white px-4 py-2 rounded-xl text-xs font-extrabold">إنشاء الرمز وفتح الأرباح</button></div>')
           : '<div class="grid grid-cols-2 gap-2.5">' +
-            '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-200"><div class="text-[11px] font-bold text-gray-500">💵 صافي الربح (للتكلفة المسجلة)</div><div class="text-lg font-extrabold text-emerald-700 mt-1">' + confirmedProfit.toLocaleString() + ' دج</div><div class="text-[10px] font-bold text-emerald-600 mt-0.5">هامش الربح: ' + profitMarginPct + '%</div></div>' +
+            '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-cyan-200"><div class="text-[11px] font-bold text-gray-500">💵 صافي الربح (للتكلفة المسجلة)</div><div class="text-lg font-extrabold text-cyan-700 mt-1">' + confirmedProfit.toLocaleString() + ' دج</div><div class="text-[10px] font-bold text-cyan-600 mt-0.5">هامش الربح: ' + profitMarginPct + '%</div></div>' +
             '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100"><div class="text-[11px] font-bold text-gray-500">📦 تكلفة السلع المسجلة</div><div class="text-lg font-extrabold text-gray-800 mt-1">' + confirmedCost.toLocaleString() + ' دج</div><div class="text-[10px] text-gray-400 mt-0.5">حسب تكلفة الشراء المدخلة</div></div>' +
             '<div class="col-span-2 bg-amber-50 rounded-2xl p-3 border border-amber-200"><div class="text-xs font-extrabold text-amber-900">⚠️ مبيعات لم تُسجل تكلفة شرائها</div><div class="text-sm font-extrabold text-amber-800 mt-1">' + unknownCostRevenue.toLocaleString() + ' دج</div><p class="text-[10px] text-amber-700 mt-1">لم أحتسبها ضمن صافي الربح حتى لا أعرض أرباحاً غير دقيقة.</p></div>' +
           '</div>') +
 
-        (!isLocked ? '<div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 flex justify-between items-center"><div><div class="text-xs font-extrabold text-amber-900">🚚 مبيعات قيد التوصيل (' + inTransitOrders.length + ' طلبات)</div><div class="text-[11px] text-amber-700 mt-0.5">تُضاف بعد تأكيد التسليم</div></div><div class="text-left"><div class="text-sm font-extrabold text-gray-900">' + transitRevenue.toLocaleString() + ' دج</div><div class="text-[10px] font-bold text-emerald-700">ربح متوقع: +' + transitProfit.toLocaleString() + ' دج</div></div></div>' : '') +
+        (!isLocked ? '<div class="bg-amber-50/70 rounded-2xl p-3.5 border border-amber-200 flex justify-between items-center"><div><div class="text-xs font-extrabold text-amber-900">🚚 مبيعات قيد التوصيل (' + inTransitOrders.length + ' طلبات)</div><div class="text-[11px] text-amber-700 mt-0.5">تُضاف بعد تأكيد التسليم</div></div><div class="text-left"><div class="text-sm font-extrabold text-gray-900">' + transitRevenue.toLocaleString() + ' دج</div><div class="text-[10px] font-bold text-cyan-700">ربح متوقع: +' + transitProfit.toLocaleString() + ' دج</div></div></div>' : '') +
 
         (!isLocked && topProducts.length ? '<div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2"><h3 class="font-extrabold text-xs text-gray-800">🏆 أكثر السلع تحقيقاً للربح في الفترة:</h3>' +
-          topProducts.map((p, idx) => '<div class="flex justify-between items-center bg-gray-50 px-3 py-2 rounded-xl text-xs"><div><span class="font-extrabold text-emerald-700">#' + (idx + 1) + '</span> <span class="font-bold text-gray-800">' + escapeHTML(p.name) + '</span> <span class="text-[11px] text-gray-400">(' + p.qty + ' وحدة)</span></div><span class="font-extrabold text-emerald-700">+' + p.profit.toLocaleString() + ' دج</span></div>').join('') +
+          topProducts.map((p, idx) => '<div class="flex justify-between items-center bg-gray-50 px-3 py-2 rounded-xl text-xs"><div><span class="font-extrabold text-cyan-700">#' + (idx + 1) + '</span> <span class="font-bold text-gray-800">' + escapeHTML(p.name) + '</span> <span class="text-[11px] text-gray-400">(' + p.qty + ' وحدة)</span></div><span class="font-extrabold text-cyan-700">+' + p.profit.toLocaleString() + ' دج</span></div>').join('') +
         '</div>' : '') +
 
         (!isLocked ? '<div class="space-y-2.5"><div class="flex justify-between items-center px-1"><h3 class="font-extrabold text-sm text-gray-800">🧾 فواتير وعمليات البيع (' + dayDelivered.length + '):</h3>' +
-          '<button onclick="shareDailyClosingReport(&quot;' + escapeHTML(rangeLabel) + '&quot;,' + confirmedRevenue + ',' + confirmedProfit + ',' + dayDelivered.length + ')" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-2.5 py-1 rounded-xl text-[11px] font-bold">📤 مشاركة الملخص</button></div>' +
+          '<button onclick="shareDailyClosingReport(&quot;' + escapeHTML(rangeLabel) + '&quot;,' + confirmedRevenue + ',' + confirmedProfit + ',' + dayDelivered.length + ')" class="bg-cyan-50 text-cyan-700 border border-cyan-200 px-2.5 py-1 rounded-xl text-[11px] font-bold">📤 مشاركة الملخص</button></div>' +
           (transactionRows || '<p class="text-xs text-gray-400 text-center py-6 bg-white rounded-2xl border border-gray-100">لا توجد عمليات بيع في هذه الفترة</p>') +
         '</div>' +
         '<div class="bg-white rounded-2xl p-3.5 shadow-sm border border-gray-100 space-y-2"><div class="text-xs font-extrabold text-gray-800">🔐 تغيير رمز حماية الأرباح</div><p class="text-[10px] text-gray-500">يتطلب إدخال الرمز الحالي. لا يتم حفظ الرمز في التخزين المحلي.</p><div class="grid grid-cols-2 gap-2"><input type="password" id="current-profit-pin-input" maxlength="4" inputmode="numeric" placeholder="الرمز الحالي" class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold outline-none"><input type="password" id="new-profit-pin-input" maxlength="4" inputmode="numeric" placeholder="الرمز الجديد" class="px-3 py-2 rounded-xl border border-gray-200 text-xs font-bold outline-none"></div><button onclick="setOrUpdateProfitPin()" class="bg-gray-800 text-white px-3.5 py-2 rounded-xl text-xs font-bold">حفظ الرمز الجديد</button></div>' : '') +
@@ -2507,7 +2507,7 @@
     function shareDailyClosingReport(dateStr, revenue, profit, count) {
       const shop = currentProfile.shop_name || currentProfile.full_name;
       const profitLine = profit === null || profit === undefined ? '' : `\n💵 صافي الربح المسجل: ${Number(profit).toLocaleString()} دج`;
-      const text = `📊 *تقرير المبيعات — ${shop}*\n📅 الفترة: ${dateStr}\n🛒 عدد العمليات: ${count}\n💰 إجمالي المبيعات: ${Number(revenue).toLocaleString()} دج${profitLine}\n— عبر تطبيق تسعيرتي DZ`;
+      const text = `📊 *تقرير المبيعات — ${shop}*\n📅 الفترة: ${dateStr}\n🛒 عدد العمليات: ${count}\n💰 إجمالي المبيعات: ${Number(revenue).toLocaleString()} دج${profitLine}\n— عبر تطبيق AYSER – أيسر`;
       window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
     }
 
@@ -2550,8 +2550,8 @@
       invoicePrintFormat = fmt;
       const btnA4 = document.getElementById('inv-fmt-a4');
       const btnTh = document.getElementById('inv-fmt-thermal');
-      if (btnA4) btnA4.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold ${fmt === 'a4' ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-700'}`;
-      if (btnTh) btnTh.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold ${fmt === 'thermal' ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-700'}`;
+      if (btnA4) btnA4.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold ${fmt === 'a4' ? 'bg-cyan-600 text-white' : 'bg-gray-100 text-gray-700'}`;
+      if (btnTh) btnTh.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold ${fmt === 'thermal' ? 'bg-cyan-600 text-white' : 'bg-gray-100 text-gray-700'}`;
       renderInvoiceModalContent();
     }
 
@@ -2573,7 +2573,7 @@
 
       area.innerHTML = `
         <div class="text-center border-b border-gray-200 pb-2.5">
-          <div class="font-extrabold ${isThermal ? 'text-sm' : 'text-base'} text-gray-900">${escapeHTML(merchant.shop_name || merchant.full_name || 'متجر تسعيرتي DZ')}</div>
+          <div class="font-extrabold ${isThermal ? 'text-sm' : 'text-base'} text-gray-900">${escapeHTML(merchant.shop_name || merchant.full_name || 'متجر AYSER – أيسر')}</div>
           <div class="text-[11px] text-gray-500">${escapeHTML(merchant.wilaya || '')} ${merchant.municipality ? '- ' + escapeHTML(merchant.municipality) : ''}</div>
           ${merchant.phone ? `<div class="text-[11px] text-gray-600 font-bold" dir="ltr">📞 ${escapeHTML(merchant.phone)}</div>` : ''}
           ${isFacture ? `
@@ -2583,7 +2583,7 @@
               ${merSettings.ai_number ? `<span>AI: ${escapeHTML(merSettings.ai_number)}</span>` : ''}
             </div>
           ` : ''}
-          <div class="mt-2 inline-block bg-emerald-50 text-emerald-900 border border-emerald-200 px-3 py-1 rounded-lg font-extrabold text-xs">
+          <div class="mt-2 inline-block bg-cyan-50 text-cyan-900 border border-cyan-200 px-3 py-1 rounded-lg font-extrabold text-xs">
             ${docTitle}
           </div>
         </div>
@@ -2627,7 +2627,7 @@
             <span>تكلفة التوصيل:</span>
             <span class="font-bold">${fin.deliveryFee.toLocaleString()} دج</span>
           </div>
-          <div class="flex justify-between text-sm font-extrabold text-emerald-800 bg-emerald-50 px-2.5 py-1.5 rounded-lg">
+          <div class="flex justify-between text-sm font-extrabold text-cyan-800 bg-cyan-50 px-2.5 py-1.5 rounded-lg">
             <span>الإجمالي المستحق:</span>
             <span>${fin.grandTotal.toLocaleString()} دج</span>
           </div>
@@ -2637,7 +2637,7 @@
           <div class="text-[10px] text-gray-500 leading-relaxed">
             <div class="font-bold text-gray-700">شكراً لتعاملكم معنا!</div>
             <div>امسح رمز QR للتحقق من الفاتورة أو إعادة الطلب</div>
-            <div class="text-emerald-700 font-bold mt-0.5">تسعيرتي DZ</div>
+            <div class="text-cyan-700 font-bold mt-0.5">AYSER – أيسر</div>
           </div>
           <img src="${qrImgUrl}" alt="QR" class="w-16 h-16 border border-gray-200 rounded-lg p-0.5 bg-white shrink-0">
         </div>
@@ -2659,7 +2659,7 @@
           </a>
         </div>
         ${currentProfile.role === 'customer' ? `
-          <button onclick="reorderFromInvoice()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">
+          <button onclick="reorderFromInvoice()" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">
             🔄 إعادة طلب نفس هذه السلة
           </button>
         ` : ''}
@@ -2700,19 +2700,19 @@
 
       return `
         <div class="space-y-4">
-          <div class="bg-gradient-to-r from-emerald-600 to-teal-700 rounded-2xl p-4 text-white shadow-md">
+          <div class="bg-gradient-to-r from-cyan-600 to-teal-700 rounded-2xl p-4 text-white shadow-md">
             <h2 class="font-extrabold text-base flex items-center gap-2"><span>📦</span> لوجيسيال المحل والرد الآلي</h2>
-            <p class="text-xs text-emerald-100 mt-1">اربط مخزونك أو امسح الباركود بالكاميرا ليقوم التطبيق بالرد الآلي الفوري على الزبائن!</p>
+            <p class="text-xs text-cyan-100 mt-1">اربط مخزونك أو امسح الباركود بالكاميرا ليقوم التطبيق بالرد الآلي الفوري على الزبائن!</p>
           </div>
 
           <div class="grid grid-cols-3 bg-white p-1.5 rounded-2xl border border-gray-100 shadow-sm gap-1">
-            <button onclick="switchInventorySubTab('items')" class="py-2 rounded-xl text-xs font-extrabold transition ${inventorySubTab === 'items' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600'}">
+            <button onclick="switchInventorySubTab('items')" class="py-2 rounded-xl text-xs font-extrabold transition ${inventorySubTab === 'items' ? 'bg-cyan-600 text-white shadow-sm' : 'text-gray-600'}">
               📋 السلع (${merchantInventory.length})
             </button>
-            <button onclick="switchInventorySubTab('pos_sync')" class="py-2 rounded-xl text-xs font-extrabold transition ${inventorySubTab === 'pos_sync' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600'}">
+            <button onclick="switchInventorySubTab('pos_sync')" class="py-2 rounded-xl text-xs font-extrabold transition ${inventorySubTab === 'pos_sync' ? 'bg-cyan-600 text-white shadow-sm' : 'text-gray-600'}">
               🔗 ربط POS / CSV
             </button>
-            <button onclick="switchInventorySubTab('delivery_58')" class="py-2 rounded-xl text-xs font-extrabold transition ${inventorySubTab === 'delivery_58' ? 'bg-emerald-600 text-white shadow-sm' : 'text-gray-600'}">
+            <button onclick="switchInventorySubTab('delivery_58')" class="py-2 rounded-xl text-xs font-extrabold transition ${inventorySubTab === 'delivery_58' ? 'bg-cyan-600 text-white shadow-sm' : 'text-gray-600'}">
               🚚 توصيل 58 ولاية
             </button>
           </div>
@@ -2724,7 +2724,7 @@
                 <span class="bg-amber-100 text-amber-800 text-[10px] font-extrabold px-2 py-0.5 rounded-full">قيد التطوير</span>
               </div>
               <p class="text-[11px] text-amber-800 leading-5">الربط المباشر عبر API غير مفعّل حالياً. أوقفنا عرض رمز تجريبي حتى لا يظن التاجر أن المزامنة المباشرة تعمل أو يشارك رمزاً غير صالح.</p>
-              <p class="text-[11px] text-emerald-800 leading-5 font-bold">يمكنك حالياً استيراد وتصدير بيانات المخزون بصيغة CSV من القسم التالي. سيُفعّل الربط المباشر بعد تجهيز مفاتيح آمنة وواجهة مزامنة موثقة.</p>
+              <p class="text-[11px] text-cyan-800 leading-5 font-bold">يمكنك حالياً استيراد وتصدير بيانات المخزون بصيغة CSV من القسم التالي. سيُفعّل الربط المباشر بعد تجهيز مفاتيح آمنة وواجهة مزامنة موثقة.</p>
             </div>
 
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-3">
@@ -2740,11 +2740,11 @@
                 </button>
               </div>
 
-              <div class="border-2 border-dashed border-emerald-300 bg-emerald-50/40 rounded-2xl p-4 text-center space-y-2">
+              <div class="border-2 border-dashed border-cyan-300 bg-cyan-50/40 rounded-2xl p-4 text-center space-y-2">
                 <div class="text-2xl">📊</div>
-                <div class="text-xs font-extrabold text-emerald-900">اختر ملف CSV المستخرج من اللوجيسيال</div>
+                <div class="text-xs font-extrabold text-cyan-900">اختر ملف CSV المستخرج من اللوجيسيال</div>
                 <div class="text-[10px] text-gray-500">الأعمدة المدعومة: الاسم، سعر البيع، سعر التكلفة، الباركود، الكمية</div>
-                <input type="file" accept=".csv,.txt" onchange="handlePosCsvImport(event)" class="block w-full text-xs text-gray-500 file:mx-auto file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white cursor-pointer">
+                <input type="file" accept=".csv,.txt" onchange="handlePosCsvImport(event)" class="block w-full text-xs text-gray-500 file:mx-auto file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-cyan-600 file:text-white cursor-pointer">
               </div>
               <div id="csv-import-status" class="hidden text-xs font-bold p-3 rounded-xl"></div>
             </div>
@@ -2752,12 +2752,12 @@
 
           ${inventorySubTab === 'delivery_58' ? `
             <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-3">
-              <div class="flex items-center justify-between bg-emerald-50 p-3 rounded-xl border border-emerald-100">
+              <div class="flex items-center justify-between bg-cyan-50 p-3 rounded-xl border border-cyan-100">
                 <div>
-                  <div class="text-xs font-extrabold text-emerald-900">🤖 تفعيل الرد الآلي الفوري على الزبائن</div>
-                  <div class="text-[11px] text-emerald-700">يرسل تسعيرتك وتكلفة التوصيل تلقائياً فور نشر الطلب</div>
+                  <div class="text-xs font-extrabold text-cyan-900">🤖 تفعيل الرد الآلي الفوري على الزبائن</div>
+                  <div class="text-[11px] text-cyan-700">يرسل تسعيرتك وتكلفة التوصيل تلقائياً فور نشر الطلب</div>
                 </div>
-                <input type="checkbox" id="deliv-auto-enabled" ${deliv.auto_respond_enabled !== false ? 'checked' : ''} class="w-5 h-5 accent-emerald-600 rounded">
+                <input type="checkbox" id="deliv-auto-enabled" ${deliv.auto_respond_enabled !== false ? 'checked' : ''} class="w-5 h-5 accent-cyan-600 rounded">
               </div>
 
               <h3 class="font-extrabold text-sm text-gray-800 pt-1">🚚 تسعيرة التوصيل الأساسية (دج)</h3>
@@ -2778,7 +2778,7 @@
                 </div>
               </div>
 
-              <button onclick="saveMerchantDeliverySettings()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs shadow">
+              <button onclick="saveMerchantDeliverySettings()" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 rounded-xl text-xs shadow">
                 حفظ إعدادات التوصيل والرد الآلي 💾
               </button>
             </div>
@@ -2800,7 +2800,7 @@
                     <div class="flex justify-between items-center bg-gray-50 px-3 py-2 rounded-xl text-xs">
                       <span class="font-bold text-gray-800">${escapeHTML(wName)}</span>
                       <div class="flex items-center gap-2">
-                        <span class="font-extrabold text-emerald-700">${Number(wFee).toLocaleString()} دج</span>
+                        <span class="font-extrabold text-cyan-700">${Number(wFee).toLocaleString()} دج</span>
                         <button onclick="removeCustomWilayaDeliveryRate('${escapeHTML(wName)}')" class="text-red-500 font-bold">✕</button>
                       </div>
                     </div>
@@ -2820,7 +2820,7 @@
               <div class="grid grid-cols-2 gap-2">
                 <div>
                   <label class="block text-xs font-bold text-gray-700 mb-1">سعر البيع للزبون (دج)</label>
-                  <input id="inv-item-price" type="number" placeholder="مثال: 750" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs outline-none font-bold text-emerald-700">
+                  <input id="inv-item-price" type="number" placeholder="مثال: 750" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs outline-none font-bold text-cyan-700">
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-gray-700 mb-1">سعر التكلفة / الشراء (سري)</label>
@@ -2840,7 +2840,7 @@
                   <input id="inv-item-qty" type="number" placeholder="مثال: 20" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs outline-none">
                 </div>
               </div>
-              <button onclick="addInventoryItem()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-xs shadow">
+              <button onclick="addInventoryItem()" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 rounded-xl text-xs shadow">
                 حفظ في المخزون واللوجيسيال 💾
               </button>
             </div>
@@ -2868,10 +2868,10 @@
                     <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-gray-100">
                       <div class="flex items-center gap-1.5">
                         <span class="text-xs text-gray-500">سعر البيع:</span>
-                        <input type="number" id="edit-inv-price-${i.id}" value="${i.unit_price}" class="w-24 px-2 py-1 rounded-lg border border-gray-200 text-xs font-extrabold text-emerald-700 outline-none">
+                        <input type="number" id="edit-inv-price-${i.id}" value="${i.unit_price}" class="w-24 px-2 py-1 rounded-lg border border-gray-200 text-xs font-extrabold text-cyan-700 outline-none">
                         <span class="text-xs font-bold text-gray-500">دج</span>
                       </div>
-                      <button onclick="updateInventoryItemPrice('${i.id}')" class="bg-emerald-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold">تحديث</button>
+                      <button onclick="updateInventoryItemPrice('${i.id}')" class="bg-cyan-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold">تحديث</button>
                     </div>
                   </div>
                 `).join('')}
@@ -3040,7 +3040,7 @@
           if (error) throw new Error(error.message);
 
           if (statusBox) {
-            statusBox.className = 'text-xs font-bold p-3 rounded-xl bg-emerald-50 text-emerald-800 border border-emerald-200';
+            statusBox.className = 'text-xs font-bold p-3 rounded-xl bg-cyan-50 text-cyan-800 border border-cyan-200';
             statusBox.textContent = `✅ تمت مزامنة ${parsedRows.length} مادة بنجاح من ملف اللوجيسيال!`;
           }
           showToast(`✅ تم استيراد ${parsedRows.length} سلعة بنجاح!`);
@@ -3078,7 +3078,7 @@
             <h2 class="font-extrabold text-sm text-gray-800">🔍 بحث عن المحلات (ماركت بلاي المحلات)</h2>
             <div class="flex gap-2">
               <input type="text" id="merchant-search-input" value="${escapeHTML(merchantSearchQuery)}" onkeydown="if(event.key==='Enter'){merchantSearchQuery=this.value;renderCurrentTab();}" placeholder="ابحث باسم المحل..." class="flex-1 px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none">
-              <button onclick="merchantSearchQuery = document.getElementById('merchant-search-input').value; renderCurrentTab()" class="bg-emerald-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow">بحث 🔍</button>
+              <button onclick="merchantSearchQuery = document.getElementById('merchant-search-input').value; renderCurrentTab()" class="bg-cyan-600 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow">بحث 🔍</button>
             </div>
             
             <div class="grid grid-cols-2 gap-2">
@@ -3113,25 +3113,25 @@
                 let distText = '';
                 if (hasUserGPS && m.latitude && m.longitude) {
                   const d = calculateDistance(currentProfile.latitude, currentProfile.longitude, m.latitude, m.longitude);
-                  if (d) distText = `<span class="text-xs text-emerald-600 font-bold">📍 على بعد ${d}</span>`;
+                  if (d) distText = `<span class="text-xs text-cyan-600 font-bold">📍 على بعد ${d}</span>`;
                 }
                 const waPhone = formatDzWhatsApp(m.phone || '');
                 return `
                   <div class="bg-white rounded-2xl p-4 shadow-sm border border-gray-100 space-y-2">
                     <div class="flex items-center justify-between">
                       <div class="flex items-center gap-2.5">
-                        ${m.avatar_url ? `<img src="${escapeHTML(m.avatar_url)}" class="w-12 h-12 rounded-full object-cover border">` : `<div class="w-12 h-12 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center font-extrabold text-lg">🏪</div>`}
+                        ${m.avatar_url ? `<img src="${escapeHTML(m.avatar_url)}" class="w-12 h-12 rounded-full object-cover border">` : `<div class="w-12 h-12 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center font-extrabold text-lg">🏪</div>`}
                         <div>
-                          <h3 class="font-extrabold text-sm text-gray-900 cursor-pointer hover:text-emerald-600" onclick="viewUserProfile('${m.id}')">${escapeHTML(m.shop_name || m.full_name)} ⭐</h3>
+                          <h3 class="font-extrabold text-sm text-gray-900 cursor-pointer hover:text-cyan-600" onclick="viewUserProfile('${m.id}')">${escapeHTML(m.shop_name || m.full_name)} ⭐</h3>
                           <p class="text-[11px] text-gray-400">${escapeHTML(m.wilaya)} ${m.municipality ? '- ' + escapeHTML(m.municipality) : ''}</p>
                           ${distText}
                         </div>
                       </div>
-                      <span class="text-xs bg-emerald-50 text-emerald-700 px-2.5 py-1 rounded-full font-bold">${CATEGORIES[m.category]?.short || 'محل'}</span>
+                      <span class="text-xs bg-cyan-50 text-cyan-700 px-2.5 py-1 rounded-full font-bold">${CATEGORIES[m.category]?.short || 'محل'}</span>
                     </div>
                     ${m.latitude && m.longitude ? `<div class="pt-1"><a href="https://maps.google.com/?q=${m.latitude},${m.longitude}" target="_blank" class="block bg-blue-50 text-blue-700 py-1.5 rounded-lg text-xs font-bold text-center">🗺️ عرض موقع المحل على خريطة Google Maps</a></div>` : ''}
                     ${m.phone ? `<div class="grid grid-cols-2 gap-2 pt-1 border-t border-gray-100">
-                      <a href="tel:${escapeHTML(m.phone)}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-xs font-bold text-center">📞 اتصال</a>
+                      <a href="tel:${escapeHTML(m.phone)}" class="bg-cyan-600 text-white py-1.5 rounded-lg text-xs font-bold text-center">📞 اتصال</a>
                       <a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-1.5 rounded-lg text-xs font-bold text-center">💬 واتساب</a>
                     </div>` : ''}
                   </div>`;
@@ -3180,7 +3180,7 @@
               <div class="flex items-center gap-3 bg-gray-50 p-2.5 rounded-xl border border-gray-200">
                 <div class="flex-1">
                   <label class="block text-xs font-bold text-gray-700 mb-1">صور العرض (حتى 10 صور، اختياري)</label>
-                  <input type="file" accept="image/*" multiple onchange="handleDealImageUpload(event)" class="w-full text-xs text-gray-500 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-emerald-50 file:text-emerald-700">
+                  <input type="file" accept="image/*" multiple onchange="handleDealImageUpload(event)" class="w-full text-xs text-gray-500 file:py-1.5 file:px-2.5 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-cyan-50 file:text-cyan-700">
                   <div id="deal-images-preview" class="grid grid-cols-4 gap-2 mt-2">${dealImages.map((url,i)=>`<div class="relative aspect-square rounded-lg overflow-hidden"><img src="${escapeHTML(url)}" class="w-full h-full object-cover"><button type="button" onclick="removeDealImage(${i})" class="absolute top-0 left-0 bg-black/70 text-white rounded-full px-2">×</button></div>`).join('')}</div>
                 </div>
               </div>
@@ -3188,7 +3188,7 @@
               <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 space-y-2">
                 <div class="flex justify-between items-center">
                   <label class="text-xs font-extrabold text-gray-700">الأسعار حسب الكميات (مثال: 1 علبة بـ 150دج):</label>
-                  <button type="button" onclick="addDealTierRow()" class="bg-emerald-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold">+ إضافة كمية</button>
+                  <button type="button" onclick="addDealTierRow()" class="bg-cyan-600 text-white px-2.5 py-1 rounded-lg text-xs font-bold">+ إضافة كمية</button>
                 </div>
                 <div id="deal-tiers-container" class="space-y-2">
                   ${renderDealTiersHTML()}
@@ -3238,7 +3238,7 @@
                         <div>
                           <h4 class="font-extrabold text-sm text-gray-900">${escapeHTML(req.title)}</h4>
                           <p class="text-[11px] text-gray-500 mt-0.5">الزبون: ${escapeHTML(customer.full_name || 'زبون')} • 📅 ${formatTimeAgo(req.created_at)}</p>
-                          <p class="text-[11px] text-emerald-700 font-bold mt-0.5">${req.delivery_type === 'delivery' ? '🚚 توصيل للمنزل' : '🏪 استلام من المحل'}</p>
+                          <p class="text-[11px] text-cyan-700 font-bold mt-0.5">${req.delivery_type === 'delivery' ? '🚚 توصيل للمنزل' : '🏪 استلام من المحل'}</p>
                         </div>
                         <span class="bg-orange-100 text-orange-800 text-[10px] font-extrabold px-2.5 py-1 rounded-full">⚡ طلب عرض سريع</span>
                       </div>
@@ -3271,7 +3271,7 @@
                         </div>` : ''}
 
                       <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100">
-                        ${customer.phone ? `<a href="tel:${escapeHTML(customer.phone)}" class="bg-emerald-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
+                        ${customer.phone ? `<a href="tel:${escapeHTML(customer.phone)}" class="bg-cyan-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
                         <button onclick="openOrderChat('${req.id}','${currentProfile.id}')" class="bg-blue-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 دردشة</button>
                       </div>
 
@@ -3279,7 +3279,7 @@
                         <button onclick="openInvoiceModalForOrder('${req.id}')" class="bg-gray-100 text-gray-800 font-bold py-2.5 rounded-xl text-xs">
                           🧾 معاينة الفاتورة
                         </button>
-                        <button onclick="markOrderAsDelivered('${req.id}')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">
+                        <button onclick="markOrderAsDelivered('${req.id}')" class="bg-cyan-700 hover:bg-cyan-800 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">
                           ✔️ تم التسليم وإصدار الفاتورة
                         </button>
                       </div>
@@ -3308,7 +3308,7 @@
                     </div>
                     <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-100 text-xs space-y-1">
                       <div class="font-bold text-gray-700">الأسعار المحفوظة والمعروضة للزبائن:</div>
-                      ${(d.tiers || []).map(t => `<div class="flex justify-between text-gray-700"><span>• ${escapeHTML(t.label)}:</span><span class="font-extrabold text-emerald-700">${Number(t.price).toLocaleString()} دج</span></div>`).join('')}
+                      ${(d.tiers || []).map(t => `<div class="flex justify-between text-gray-700"><span>• ${escapeHTML(t.label)}:</span><span class="font-extrabold text-cyan-700">${Number(t.price).toLocaleString()} دج</span></div>`).join('')}
                       <div class="flex justify-between text-gray-500 pt-1 border-t border-gray-200 text-[11px]">
                         <span>سعر التوصيل:</span>
                         <span class="font-bold">${Number(d.delivery_fee || 0).toLocaleString()} دج</span>
@@ -3328,16 +3328,16 @@
                   let distText = '';
                   if (currentProfile.latitude && currentProfile.longitude && d.profiles?.latitude && d.profiles?.longitude) {
                     const dist = calculateDistance(currentProfile.latitude, currentProfile.longitude, d.profiles.latitude, d.profiles.longitude);
-                    if (dist) distText = `<span class="text-[11px] text-emerald-600 font-bold">📍 على بعد ${dist}</span>`;
+                    if (dist) distText = `<span class="text-[11px] text-cyan-600 font-bold">📍 على بعد ${dist}</span>`;
                   }
                   
                   return `
                     <div class="bg-white rounded-2xl p-4 shadow-sm border border-orange-100 space-y-2.5">
                       <div class="flex items-center justify-between">
                         <div class="flex items-center gap-2.5">
-                          ${d.profiles?.avatar_url ? `<img src="${escapeHTML(d.profiles.avatar_url)}" class="w-10 h-10 rounded-full object-cover border cursor-pointer" onclick="viewUserProfile('${d.merchant_id}')">` : `<div class="w-10 h-10 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center font-extrabold text-sm cursor-pointer" onclick="viewUserProfile('${d.merchant_id}')">🏪</div>`}
+                          ${d.profiles?.avatar_url ? `<img src="${escapeHTML(d.profiles.avatar_url)}" class="w-10 h-10 rounded-full object-cover border cursor-pointer" onclick="viewUserProfile('${d.merchant_id}')">` : `<div class="w-10 h-10 bg-cyan-100 text-cyan-700 rounded-full flex items-center justify-center font-extrabold text-sm cursor-pointer" onclick="viewUserProfile('${d.merchant_id}')">🏪</div>`}
                           <div>
-                            <div class="font-extrabold text-sm text-gray-900 cursor-pointer hover:text-emerald-600" onclick="viewUserProfile('${d.merchant_id}')">${escapeHTML(d.profiles?.shop_name || 'محل تجاري')} ⭐</div>
+                            <div class="font-extrabold text-sm text-gray-900 cursor-pointer hover:text-cyan-600" onclick="viewUserProfile('${d.merchant_id}')">${escapeHTML(d.profiles?.shop_name || 'محل تجاري')} ⭐</div>
                             <div class="text-[11px] text-gray-400">${escapeHTML(d.profiles?.municipality || d.wilaya)} • 📅 نشر ${formatTimeAgo(d.created_at)}</div>
                             ${distText}
                           </div>
@@ -3353,7 +3353,7 @@
                       </div>
 
                       <div class="bg-gray-50 p-2.5 rounded-xl border border-gray-100 text-xs space-y-1">
-                        <div class="font-extrabold text-emerald-800">الأسعار المتوفرة:</div>
+                        <div class="font-extrabold text-cyan-800">الأسعار المتوفرة:</div>
                         ${(d.tiers || []).map(t => `<div class="flex justify-between text-gray-700"><span>${escapeHTML(t.label)}:</span><span class="font-extrabold text-orange-600">${Number(t.price).toLocaleString()} دج</span></div>`).join('')}
                         <div class="text-[11px] text-gray-500 pt-1 border-t">تكلفة التوصيل: ${Number(d.delivery_fee || 0).toLocaleString()} دج</div>
                       </div>
@@ -3553,7 +3553,7 @@
       return `<div class="space-y-4">
         <div class="flex justify-between items-center px-1">
           <h2 class="font-extrabold text-sm text-gray-800">الطلبات المؤكدة قيد التوصيل (${historyRequests.length})</h2>
-          <button onclick="switchTab('profits')" class="bg-emerald-50 text-emerald-700 px-3 py-1 rounded-xl text-xs font-extrabold">💰 الأرباح اليومية</button>
+          <button onclick="switchTab('profits')" class="bg-cyan-50 text-cyan-700 px-3 py-1 rounded-xl text-xs font-extrabold">💰 الأرباح اليومية</button>
         </div>
 
         ${historyRequests.length === 0 ? `<div class="text-center py-8 bg-white rounded-2xl border border-gray-100 p-5"><div class="text-3xl mb-1.5">📜</div><p class="font-bold text-gray-600 text-xs">لا توجد طلبات مؤكدة قيد التوصيل حالياً</p></div>` :
@@ -3568,14 +3568,14 @@
             : (req.items || []);
 
           return `
-            <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-300 space-y-3">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border border-cyan-300 space-y-3">
               <div class="flex justify-between items-start">
                 <div>
                   <h3 class="font-extrabold text-sm text-gray-900">${escapeHTML(req.title)}</h3>
                   <p class="text-[11px] text-gray-500 mt-0.5">الزبون: ${escapeHTML(customer.full_name || 'زبون')} • 📅 ${formatTimeAgo(req.created_at)}</p>
-                  <p class="text-[11px] text-emerald-700 font-bold mt-0.5">${req.delivery_type === 'delivery' ? '🚚 توصيل للمنزل' : (req.delivery_type === 'stopdesk' ? '🏢 مكتب التوصيل Stop Desk' : '🏪 استلام من المحل')}</p>
+                  <p class="text-[11px] text-cyan-700 font-bold mt-0.5">${req.delivery_type === 'delivery' ? '🚚 توصيل للمنزل' : (req.delivery_type === 'stopdesk' ? '🏢 مكتب التوصيل Stop Desk' : '🏪 استلام من المحل')}</p>
                 </div>
-                <span class="bg-emerald-100 text-emerald-800 text-[10px] font-extrabold px-2.5 py-1 rounded-full">✅ مؤكد</span>
+                <span class="bg-cyan-100 text-cyan-800 text-[10px] font-extrabold px-2.5 py-1 rounded-full">✅ مؤكد</span>
               </div>
 
               <div class="bg-gray-50 p-3 rounded-xl border border-gray-200 text-xs space-y-1.5">
@@ -3583,7 +3583,7 @@
                 ${itemsToDisplay.length === 0 ? `<div class="text-gray-400">لا توجد تفاصيل مواد مسجلة</div>` :
                   itemsToDisplay.map(it => `
                     <div class="flex justify-between items-center text-gray-700">
-                      <span>• ${escapeHTML(it.name)} <span class="text-emerald-700 font-bold">(${escapeHTML(it.qty || '1')})</span></span>
+                      <span>• ${escapeHTML(it.name)} <span class="text-cyan-700 font-bold">(${escapeHTML(it.qty || '1')})</span></span>
                       <span class="font-extrabold text-gray-900">${it.price ? Number(it.price).toLocaleString() + ' دج' : (it.available === false ? 'غير متوفر' : '-')}</span>
                     </div>
                   `).join('')}
@@ -3592,7 +3592,7 @@
                     <span>سعر التوصيل:</span>
                     <span class="font-bold">${Number(acceptedOffer.delivery_fee || 0).toLocaleString()} دج</span>
                   </div>
-                  <div class="flex justify-between text-emerald-800 font-extrabold text-sm pt-1 border-t border-gray-200">
+                  <div class="flex justify-between text-cyan-800 font-extrabold text-sm pt-1 border-t border-gray-200">
                     <span>المبلغ الإجمالي المستحق:</span>
                     <span>${Number(acceptedOffer.total_price || 0).toLocaleString()} دج</span>
                   </div>
@@ -3607,7 +3607,7 @@
                 </div>` : '<div class="text-xs text-amber-600 font-bold">⚠️ موقع الزبون غير مسجل بدقة</div>'}
 
               <div class="grid grid-cols-3 gap-2 pt-1 border-t border-gray-100">
-                ${customer.phone ? `<a href="tel:${escapeHTML(customer.phone)}" class="bg-emerald-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
+                ${customer.phone ? `<a href="tel:${escapeHTML(customer.phone)}" class="bg-cyan-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
                 ${req.customer_id !== currentProfile.id ? `<button onclick="openOrderChat('${req.id}','${currentProfile.id}')" class="bg-blue-600 text-white py-2 rounded-xl text-[11px] font-bold text-center">💬 دردشة</button>` : ''}
               </div>
 
@@ -3615,7 +3615,7 @@
                 <button onclick="openInvoiceModalForOrder('${req.id}')" class="bg-gray-100 text-gray-800 font-bold py-2.5 rounded-xl text-xs">
                   🧾 معاينة الفاتورة
                 </button>
-                <button onclick="markOrderAsDelivered('${req.id}')" class="bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">
+                <button onclick="markOrderAsDelivered('${req.id}')" class="bg-cyan-700 hover:bg-cyan-800 text-white font-extrabold py-2.5 rounded-xl text-xs shadow">
                   ✔️ تم التسليم وإصدار الفاتورة
                 </button>
               </div>
@@ -3634,7 +3634,7 @@
                     <div class="font-extrabold text-xs text-gray-900">${escapeHTML(req.title)}</div>
                     <div class="text-[11px] text-gray-400">الزبون: ${escapeHTML(customer.full_name || 'زبون')} • ${Number(offer?.total_price || 0).toLocaleString()} دج</div>
                   </div>
-                  <button onclick="openInvoiceModalForOrder('${req.id}')" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold">
+                  <button onclick="openInvoiceModalForOrder('${req.id}')" class="bg-cyan-50 text-cyan-700 border border-cyan-200 px-3 py-1.5 rounded-xl text-xs font-bold">
                     🧾 الفاتورة
                   </button>
                 </div>
@@ -3685,7 +3685,7 @@
       return `
         <div class="grid grid-cols-3 gap-2">
           ${filtered.map(([key, c]) => `
-            <button type="button" onclick="selectCat('${key}')" class="p-2.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center ${selectedCategory === key ? 'border-emerald-600 bg-emerald-50/80 shadow-sm' : 'border-gray-100 bg-gray-50 hover:bg-gray-100/70'}">
+            <button type="button" onclick="selectCat('${key}')" class="p-2.5 rounded-xl border-2 text-center transition flex flex-col items-center justify-center ${selectedCategory === key ? 'border-cyan-600 bg-cyan-50/80 shadow-sm' : 'border-gray-100 bg-gray-50 hover:bg-gray-100/70'}">
               <div class="text-xl mb-1">${c.icon}</div>
               <div class="text-[11px] font-extrabold text-gray-800 leading-tight">${escapeHTML(c.short)}</div>
             </button>
@@ -3770,12 +3770,12 @@
         }
 
         box.innerHTML = suggestions.map(it => `
-          <button type="button" onclick="selectAutocompleteItem('${escapeHTML(it.name)}')" class="w-full text-right px-3 py-2.5 text-xs hover:bg-emerald-50 flex justify-between items-center border-b border-gray-100 last:border-0 transition">
+          <button type="button" onclick="selectAutocompleteItem('${escapeHTML(it.name)}')" class="w-full text-right px-3 py-2.5 text-xs hover:bg-cyan-50 flex justify-between items-center border-b border-gray-100 last:border-0 transition">
             <div>
               <div class="font-extrabold text-gray-800">⚡ ${escapeHTML(it.name)}</div>
-              ${it.merchantsCount > 0 ? `<div class="text-[10px] text-emerald-600 font-bold">متوفر لدى ${it.merchantsCount} تاجر في ولايتك (رد آلي فوري)</div>` : ''}
+              ${it.merchantsCount > 0 ? `<div class="text-[10px] text-cyan-600 font-bold">متوفر لدى ${it.merchantsCount} تاجر في ولايتك (رد آلي فوري)</div>` : ''}
             </div>
-            ${it.minPrice ? `<span class="text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-lg shrink-0">~ ${Number(it.minPrice).toLocaleString()} دج</span>` : `<span class="text-[11px] font-bold text-emerald-600">اختيار ↵</span>`}
+            ${it.minPrice ? `<span class="text-[11px] font-extrabold text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-lg shrink-0">~ ${Number(it.minPrice).toLocaleString()} دج</span>` : `<span class="text-[11px] font-bold text-cyan-600">اختيار ↵</span>`}
           </button>
         `).join('');
       }, 250);
@@ -3805,11 +3805,11 @@
           <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-2.5">
             <div class="flex items-center justify-between">
               <h2 class="font-extrabold text-sm text-gray-800">1. اختر مجال المشتريات</h2>
-              <span class="text-[11px] font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full">${cat.icon} ${escapeHTML(cat.short)}</span>
+              <span class="text-[11px] font-bold text-cyan-700 bg-cyan-50 px-2 py-0.5 rounded-full">${cat.icon} ${escapeHTML(cat.short)}</span>
             </div>
 
             <div class="relative">
-              <input type="text" value="${escapeHTML(categorySearchQuery)}" oninput="handleCategorySearchInput(this.value)" placeholder="🔍 ابحث عن مجال... (هواتف، صيدلية، حلويات، دهانات...)" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-xs outline-none focus:border-emerald-500">
+              <input type="text" value="${escapeHTML(categorySearchQuery)}" oninput="handleCategorySearchInput(this.value)" placeholder="🔍 ابحث عن مجال... (هواتف، صيدلية، حلويات، دهانات...)" class="w-full px-3.5 py-2 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white text-xs outline-none focus:border-cyan-500">
             </div>
 
             <div id="categories-grid-container">
@@ -3821,7 +3821,7 @@
             <h2 class="font-extrabold text-sm text-gray-800">2. تفاصيل الطلب والموقع والتوصيل</h2>
             <div>
               <label class="block text-xs font-bold text-gray-600 mb-1">عنوان مختصر للطلب</label>
-              <input id="req-title" type="text" value="${escapeHTML(draftReqTitle)}" oninput="draftReqTitle=this.value" placeholder="مثال: مقاضي الأسبوع / ${escapeHTML(cat.short)}" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-emerald-500">
+              <input id="req-title" type="text" value="${escapeHTML(draftReqTitle)}" oninput="draftReqTitle=this.value" placeholder="مثال: مقاضي الأسبوع / ${escapeHTML(cat.short)}" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-200 text-sm outline-none focus:border-cyan-500">
             </div>
 
             <div class="grid grid-cols-2 gap-2">
@@ -3835,12 +3835,12 @@
               </div>
             </div>
 
-            <div class="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100 flex items-center justify-between">
+            <div class="bg-cyan-50/60 p-3 rounded-xl border border-cyan-100 flex items-center justify-between">
               <div>
-                <div class="text-xs font-bold text-emerald-900">📍 تحديد موقعك المباشر بدقة</div>
-                <div class="text-[11px] text-emerald-700">لتسهيل التوصيل المنزلي عبر خريطة Google Maps</div>
+                <div class="text-xs font-bold text-cyan-900">📍 تحديد موقعك المباشر بدقة</div>
+                <div class="text-[11px] text-cyan-700">لتسهيل التوصيل المنزلي عبر خريطة Google Maps</div>
               </div>
-              <button type="button" onclick="requestUserGPSLocation(false)" class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-bold">تحديد الموقع</button>
+              <button type="button" onclick="requestUserGPSLocation(false)" class="bg-cyan-600 text-white px-3 py-2 rounded-xl text-xs font-bold">تحديد الموقع</button>
             </div>
 
             <div>
@@ -3855,32 +3855,32 @@
             <div class="bg-gray-50 p-3 rounded-xl border border-gray-200/70">
               <div class="flex items-center justify-between mb-2">
                 <label class="block text-xs font-bold text-gray-700">أضف المواد المطلوبة (${draftItems.length}):</label>
-                <span class="text-[10px] font-bold text-emerald-700">⚡ اقتراح ذكي للأحجام</span>
+                <span class="text-[10px] font-bold text-cyan-700">⚡ اقتراح ذكي للأحجام</span>
               </div>
               <div class="flex gap-1.5 overflow-x-auto hide-scroll pb-2 mb-2">
                 ${cat.suggestions.map(s => `
-                  <button type="button" onclick="quickAddItem('${escapeHTML(s)}')" class="shrink-0 text-[11px] bg-white border border-emerald-200 text-emerald-700 px-2.5 py-1 rounded-full font-bold">+ ${escapeHTML(s)}</button>
+                  <button type="button" onclick="quickAddItem('${escapeHTML(s)}')" class="shrink-0 text-[11px] bg-white border border-cyan-200 text-cyan-700 px-2.5 py-1 rounded-full font-bold">+ ${escapeHTML(s)}</button>
                 `).join('')}
               </div>
               <div class="relative">
                 <div class="flex gap-2">
                   <input id="item-name" type="text" oninput="updateItemAutocompleteSuggestions(this.value)" onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftItem();}" placeholder="اكتب اسم المادة (مثل: سكر) لاختيار النوع والحجم..." class="flex-1 px-3 py-2 rounded-lg border border-gray-200 bg-white text-xs outline-none">
                   <input id="item-qty" type="text" onkeydown="if(event.key==='Enter'){event.preventDefault();addDraftItem();}" placeholder="الكمية" class="w-20 px-2.5 py-2 rounded-lg border border-gray-200 bg-white text-xs outline-none">
-                  <button type="button" onclick="addDraftItem()" class="bg-emerald-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold">إضافة</button>
+                  <button type="button" onclick="addDraftItem()" class="bg-cyan-600 text-white px-3.5 py-2 rounded-lg text-xs font-bold">إضافة</button>
                 </div>
-                <div id="item-autocomplete-box" class="hidden absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-lg border border-emerald-200 z-20 overflow-hidden max-h-56 overflow-y-auto"></div>
+                <div id="item-autocomplete-box" class="hidden absolute left-0 right-0 top-full mt-1 bg-white rounded-xl shadow-lg border border-cyan-200 z-20 overflow-hidden max-h-56 overflow-y-auto"></div>
               </div>
               <div id="draft-items-list" class="mt-2.5 space-y-1.5">
                 ${draftItems.map((it, idx) => `
                   <div class="flex justify-between items-center bg-white px-3 py-1.5 rounded-lg border border-gray-100 text-xs">
-                    <span class="font-bold">${escapeHTML(it.name)} <span class="text-emerald-600">(${escapeHTML(it.qty)})</span></span>
+                    <span class="font-bold">${escapeHTML(it.name)} <span class="text-cyan-600">(${escapeHTML(it.qty)})</span></span>
                     <button type="button" onclick="removeDraftItem(${idx})" class="text-red-500 font-bold px-1">✕</button>
                   </div>
                 `).join('')}
               </div>
             </div>
 
-            <button type="button" onclick="submitQuoteRequest()" id="send-req-btn" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold py-3.5 rounded-xl shadow-md text-sm">
+            <button type="button" onclick="submitQuoteRequest()" id="send-req-btn" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-extrabold py-3.5 rounded-xl shadow-md text-sm">
               🚀 إرسال الطلب والحصول على التسعير الآلي
             </button>
           </div>
@@ -3975,8 +3975,8 @@
         <div class="bg-white p-2.5 rounded-2xl border border-gray-100 flex items-center justify-between">
           <span class="text-xs font-bold text-gray-600 px-1">ترتيب العروض حسب:</span>
           <div class="flex gap-1.5">
-            <button onclick="offersSortMode='price';renderCurrentTab()" class="px-3 py-1.5 rounded-xl text-xs font-bold ${offersSortMode === 'price' ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-600'}">💰 الأرخص</button>
-            <button onclick="offersSortMode='distance';renderCurrentTab()" class="px-3 py-1.5 rounded-xl text-xs font-bold ${offersSortMode === 'distance' ? 'bg-emerald-600 text-white' : 'bg-gray-100 text-gray-600'}">📍 الأقرب</button>
+            <button onclick="offersSortMode='price';renderCurrentTab()" class="px-3 py-1.5 rounded-xl text-xs font-bold ${offersSortMode === 'price' ? 'bg-cyan-600 text-white' : 'bg-gray-100 text-gray-600'}">💰 الأرخص</button>
+            <button onclick="offersSortMode='distance';renderCurrentTab()" class="px-3 py-1.5 rounded-xl text-xs font-bold ${offersSortMode === 'distance' ? 'bg-cyan-600 text-white' : 'bg-gray-100 text-gray-600'}">📍 الأقرب</button>
           </div>
         </div>
 
@@ -3994,7 +3994,7 @@
           const isConfirmedOrDelivered = req.status === 'accepted' || req.status === 'delivered';
 
           return `
-            <div class="bg-white rounded-2xl p-4 shadow-sm border ${isConfirmedOrDelivered ? 'border-emerald-500 bg-emerald-50/20' : 'border-gray-100'} space-y-3">
+            <div class="bg-white rounded-2xl p-4 shadow-sm border ${isConfirmedOrDelivered ? 'border-cyan-500 bg-cyan-50/20' : 'border-gray-100'} space-y-3">
               <div class="flex justify-between items-start gap-2">
                 <div>
                   <div class="flex items-center gap-1.5">
@@ -4004,7 +4004,7 @@
                   <p class="text-[11px] text-gray-400 mt-0.5">📅 ${formatTimeAgo(req.created_at)} • ${req.delivery_type === 'delivery' ? '🚚 توصيل للمنزل' : (req.delivery_type === 'stopdesk' ? '🏢 مكتب التوصيل Stop Desk' : '🏪 استلام من المحل')}</p>
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
-                  <span class="text-xs ${req.status === 'delivered' ? 'bg-blue-600 text-white' : (req.status === 'accepted' ? 'bg-emerald-600 text-white' : 'bg-emerald-50 text-emerald-700')} px-2.5 py-1 rounded-full font-bold">
+                  <span class="text-xs ${req.status === 'delivered' ? 'bg-blue-600 text-white' : (req.status === 'accepted' ? 'bg-cyan-600 text-white' : 'bg-cyan-50 text-cyan-700')} px-2.5 py-1 rounded-full font-bold">
                     ${req.status === 'delivered' ? '📦 تم الاستلام' : (req.status === 'accepted' ? '✅ مؤكد' : `${offers.length} عروض`)}
                   </span>
                   ${req.status === 'open' ? `<button onclick="cancelCustomerRequest('${req.id}')" class="bg-red-50 text-red-600 px-2 py-1 rounded-lg text-[11px] font-bold">إلغاء</button>` : ''}
@@ -4015,13 +4015,13 @@
                 ${offers.length === 0 ? `
                   <div class="text-center py-3 space-y-2">
                     <p class="text-xs text-gray-400">في انتظار تسعيرات التجار...</p>
-                    <button onclick="refreshAutoQuotesForOrder('${req.id}')" class="bg-emerald-50 text-emerald-700 border border-emerald-200 px-3 py-1.5 rounded-xl text-xs font-bold">🔄 فحص التسعير الآلي مجدداً</button>
+                    <button onclick="refreshAutoQuotesForOrder('${req.id}')" class="bg-cyan-50 text-cyan-700 border border-cyan-200 px-3 py-1.5 rounded-xl text-xs font-bold">🔄 فحص التسعير الآلي مجدداً</button>
                   </div>
                 ` : offers.map(of => {
                   let distText = '';
                   if (currentProfile.latitude && currentProfile.longitude && of.profiles?.latitude && of.profiles?.longitude) {
                     const d = calculateDistance(currentProfile.latitude, currentProfile.longitude, of.profiles.latitude, of.profiles.longitude);
-                    if (d) distText = `<span class="text-[11px] text-emerald-600 font-bold">📍 يبعد عنك ${d}</span>`;
+                    if (d) distText = `<span class="text-[11px] text-cyan-600 font-bold">📍 يبعد عنك ${d}</span>`;
                   }
                   const waPhone = formatDzWhatsApp(of.profiles?.phone || '');
                   const isAccepted = of.status === 'accepted';
@@ -4030,17 +4030,17 @@
                   const totalReqItems = pricedList.length;
 
                   return `
-                    <div class="p-3 rounded-xl border space-y-2 ${isAccepted ? 'bg-emerald-50 border-emerald-300' : 'bg-gray-50 border-gray-200'}">
+                    <div class="p-3 rounded-xl border space-y-2 ${isAccepted ? 'bg-cyan-50 border-cyan-300' : 'bg-gray-50 border-gray-200'}">
                       <div class="flex justify-between items-start">
                         <div>
                           <div class="flex items-center gap-1.5">
-                            <span class="font-extrabold text-xs cursor-pointer text-emerald-700 hover:underline" onclick="viewUserProfile('${of.merchant_id}')">${escapeHTML(of.profiles?.shop_name || 'محل تجاري')} ⭐</span>
+                            <span class="font-extrabold text-xs cursor-pointer text-cyan-700 hover:underline" onclick="viewUserProfile('${of.merchant_id}')">${escapeHTML(of.profiles?.shop_name || 'محل تجاري')} ⭐</span>
                             ${of.is_auto ? '<span class="text-[9px] px-2 py-0.5 rounded-full font-extrabold bg-blue-100 text-blue-700">⚡ تسعير آلي</span>' : ''}
-                            ${totalReqItems > 0 ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${availCount === totalReqItems ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">متوفر ${availCount}/${totalReqItems}</span>` : ''}
+                            ${totalReqItems > 0 ? `<span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${availCount === totalReqItems ? 'bg-cyan-100 text-cyan-800' : 'bg-amber-100 text-amber-800'}">متوفر ${availCount}/${totalReqItems}</span>` : ''}
                           </div>
                           <div>${distText}</div>
                         </div>
-                        <span class="text-base font-extrabold text-emerald-700">${Number(of.total_price).toLocaleString()} دج</span>
+                        <span class="text-base font-extrabold text-cyan-700">${Number(of.total_price).toLocaleString()} دج</span>
                       </div>
                       
                       <div class="bg-white p-2.5 rounded-xl border border-gray-100 text-xs space-y-1">
@@ -4058,23 +4058,23 @@
                           <span>سعر التوصيل (${req.delivery_type === 'stopdesk' ? 'Stop Desk' : (req.delivery_type === 'delivery' ? 'للمنزل' : 'استلام')}):</span>
                           <span class="font-bold">${Number(of.delivery_fee || 0).toLocaleString()} دج</span>
                         </div>
-                        <div class="flex justify-between text-emerald-800 font-extrabold pt-1 border-t">
+                        <div class="flex justify-between text-cyan-800 font-extrabold pt-1 border-t">
                           <span>السعر الإجمالي (شامل التوصيل):</span>
                           <span>${Number(of.total_price || 0).toLocaleString()} دج</span>
                         </div>
                       </div>
 
                       <div class="grid grid-cols-3 gap-2 pt-1">
-                        ${of.profiles?.phone ? `<a href="tel:${escapeHTML(of.profiles.phone)}" class="bg-emerald-600 text-white py-1.5 rounded-lg text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-1.5 rounded-lg text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
+                        ${of.profiles?.phone ? `<a href="tel:${escapeHTML(of.profiles.phone)}" class="bg-cyan-600 text-white py-1.5 rounded-lg text-[11px] font-bold text-center">📞 اتصال</a><a href="https://wa.me/${waPhone}" target="_blank" class="bg-[#25D366] text-white py-1.5 rounded-lg text-[11px] font-bold text-center">💬 واتساب</a>` : ''}
                         <button onclick="openOrderChat('${req.id}','${of.merchant_id}')" class="bg-blue-600 text-white py-1.5 rounded-lg text-[11px] font-bold text-center">💬 دردشة</button>
                       </div>
 
                       ${!isConfirmedOrDelivered ? `
-                        <button onclick="acceptCustomerOffer('${req.id}', '${of.id}')" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-2 rounded-lg text-xs font-extrabold shadow">
+                        <button onclick="acceptCustomerOffer('${req.id}', '${of.id}')" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white py-2 rounded-lg text-xs font-extrabold shadow">
                           ✔️ تأكيد واختيار هذا العرض والمحل
                         </button>` : (isAccepted ? `
                         <div class="space-y-1.5">
-                          <div class="text-center text-xs font-bold text-emerald-700 bg-emerald-100 py-1.5 rounded-lg">
+                          <div class="text-center text-xs font-bold text-cyan-700 bg-cyan-100 py-1.5 rounded-lg">
                             ${req.status === 'delivered' ? '🧾 تم استلام الطلب وإصدار فاتورتك' : '🎉 تم تأكيد الطلب مع التاجر بنجاح'}
                           </div>
                           <div class="grid grid-cols-2 gap-2">
@@ -4118,7 +4118,7 @@
       return `<div class="space-y-4">
         <div class="bg-white p-3 rounded-2xl border border-gray-100 flex justify-between items-center">
           <span class="text-xs font-bold text-gray-700">نطاق عرض الطلبات:</span>
-          <button onclick="toggleWilayaScope()" class="text-xs font-bold px-3 py-1.5 rounded-xl ${showAllWilayas ? 'bg-amber-100 text-amber-800' : 'bg-emerald-50 text-emerald-700'}">
+          <button onclick="toggleWilayaScope()" class="text-xs font-bold px-3 py-1.5 rounded-xl ${showAllWilayas ? 'bg-amber-100 text-amber-800' : 'bg-cyan-50 text-cyan-700'}">
             ${showAllWilayas ? '🌍 كل الولايات (58)' : `📍 ${escapeHTML(currentProfile.wilaya)} فقط`}
           </button>
         </div>
@@ -4136,7 +4136,7 @@
             let distText = '';
             if (currentProfile.latitude && currentProfile.longitude && req.latitude && req.longitude) {
               const d = calculateDistance(currentProfile.latitude, currentProfile.longitude, req.latitude, req.longitude);
-              if (d) distText = `<span class="text-xs text-emerald-600 font-bold">📍 يبعد عنك الزبون: ${d}</span>`;
+              if (d) distText = `<span class="text-xs text-cyan-600 font-bold">📍 يبعد عنك الزبون: ${d}</span>`;
             }
 
             return `
@@ -4154,9 +4154,9 @@
                 </div>
 
                 ${myOffer ? `
-                  <div class="bg-emerald-50 p-2.5 rounded-xl text-xs font-bold text-emerald-800 space-y-1">
+                  <div class="bg-cyan-50 p-2.5 rounded-xl text-xs font-bold text-cyan-800 space-y-1">
                     <div>✅ تم إرسال عرضك بقيمة: ${Number(myOffer.total_price).toLocaleString()} دج</div>
-                    ${myOffer.status === 'accepted' ? `<div class="text-emerald-700 font-extrabold text-sm">🎉 مبروك! الزبون اختار عرضك وأكد الطلب معك.</div>` : ''}
+                    ${myOffer.status === 'accepted' ? `<div class="text-cyan-700 font-extrabold text-sm">🎉 مبروك! الزبون اختار عرضك وأكد الطلب معك.</div>` : ''}
                   </div>` : `
                   <div class="pt-2 border-t border-gray-100 space-y-2.5">
                     ${hasItems ? `
@@ -4164,7 +4164,7 @@
                         <div class="text-[11px] font-bold text-gray-600">حدد سعر كل مادة:</div>
                         ${req.items.map((it, idx) => `
                           <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-gray-200">
-                            <span class="text-xs font-bold text-gray-800 flex-1">${escapeHTML(it.name)} <span class="text-emerald-600">(${escapeHTML(it.qty)})</span></span>
+                            <span class="text-xs font-bold text-gray-800 flex-1">${escapeHTML(it.name)} <span class="text-cyan-600">(${escapeHTML(it.qty)})</span></span>
                             <input type="number" oninput="recalcTotal('${req.id}', ${req.items.length})" id="item-price-${req.id}-${idx}" placeholder="السعر دج" class="w-24 px-2 py-1 rounded border text-xs font-bold text-left outline-none">
                           </div>
                         `).join('')}
@@ -4172,9 +4172,9 @@
 
                     <div class="grid grid-cols-2 gap-2">
                       <input type="number" id="fee-${req.id}" value="${calcMerchantDeliveryFeeForWilaya(currentProfile, req.wilaya, req.delivery_type)}" oninput="recalcTotal('${req.id}', ${req.items ? req.items.length : 0})" placeholder="سعر التوصيل (دج)" class="px-3.5 py-2.5 rounded-xl border border-gray-200 text-xs outline-none">
-                      <input type="number" id="price-${req.id}" placeholder="السعر الإجمالي شامل التوصيل" class="px-3.5 py-2.5 rounded-xl border-2 border-emerald-300 bg-emerald-50/30 text-xs font-extrabold text-emerald-800 outline-none">
+                      <input type="number" id="price-${req.id}" placeholder="السعر الإجمالي شامل التوصيل" class="px-3.5 py-2.5 rounded-xl border-2 border-cyan-300 bg-cyan-50/30 text-xs font-extrabold text-cyan-800 outline-none">
                     </div>
-                    <button onclick="sendMerchantOffer('${req.id}')" class="w-full bg-emerald-600 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm">
+                    <button onclick="sendMerchantOffer('${req.id}')" class="w-full bg-cyan-600 text-white font-bold py-2.5 rounded-xl text-xs shadow-sm">
                       إرسال التسعيرة للزبون
                     </button>
                   </div>`
@@ -4258,15 +4258,15 @@
           '<label class="block text-[11px] font-bold text-gray-700">طريقة الدفع</label>' +
           '<select id="pro-currency" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm"><option value="DZD">1000 دينار جزائري</option><option value="USDT">4 USDT</option></select>' +
           '<label class="block text-[11px] font-bold text-gray-700">صورة وصل الدفع (JPG أو PNG)</label>' +
-          '<input id="pro-receipt" type="file" accept="image/jpeg,image/png" capture="environment" class="w-full text-xs file:mr-2 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-emerald-50 file:text-emerald-700">' +
-          '<button type="button" onclick="submitProRequest()" class="w-full bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold py-2.5 rounded-xl text-xs">📨 إرسال طلب الاشتراك للإدارة</button>' +
+          '<input id="pro-receipt" type="file" accept="image/jpeg,image/png" capture="environment" class="w-full text-xs file:mr-2 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-cyan-50 file:text-cyan-700">' +
+          '<button type="button" onclick="submitProRequest()" class="w-full bg-cyan-700 hover:bg-cyan-800 text-white font-extrabold py-2.5 rounded-xl text-xs">📨 إرسال طلب الاشتراك للإدارة</button>' +
           '</div>';
 
       return '<section class="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 space-y-3">' +
         '<div class="flex items-center justify-between gap-2"><div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">TASAIRATI PRO</div><h3 class="font-extrabold text-base text-gray-900 mt-0.5">باقة التاجر Pro</h3></div><span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-[10px] font-extrabold">PRO</span></div>' +
         '<div class="grid grid-cols-2 gap-2"><div class="bg-white rounded-xl border border-amber-100 p-3"><div class="text-[10px] text-gray-500">السعر</div><div class="font-extrabold text-sm text-gray-900 mt-1">1000 دج أو 4 USDT</div></div><div class="bg-white rounded-xl border border-amber-100 p-3"><div class="text-[10px] text-gray-500">مدة الصلاحية</div><div class="font-extrabold text-sm text-gray-900 mt-1">30 يوماً</div></div></div>' +
         '<div class="bg-white rounded-xl border border-gray-100 p-3"><div class="text-xs font-extrabold text-gray-800 mb-2">مزايا أدوات التاجر</div><ul class="text-[11px] text-gray-600 space-y-1.5"><li>✓ إدارة مخزون السلع والأسعار.</li><li>✓ الاستجابة الآلية لطلبات التسعير حسب المخزون.</li><li>✓ سجل المبيعات وتقارير الأرباح.</li><li>✓ إدارة العروض ومتابعة الطلبات.</li></ul></div>' +
-        '<div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-gray-100 p-3"><div><div class="text-[11px] font-extrabold ' + (active ? 'text-emerald-700' : 'text-gray-700') + '">' + statusText + '</div><div class="text-[10px] text-gray-500 mt-1">' + expiryText + '</div></div>' +
+        '<div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-gray-100 p-3"><div><div class="text-[11px] font-extrabold ' + (active ? 'text-cyan-700' : 'text-gray-700') + '">' + statusText + '</div><div class="text-[10px] text-gray-500 mt-1">' + expiryText + '</div></div>' +
         (active ? '<span class="text-xl">⭐</span>' : '<span class="text-xl">🔒</span>') + '</div>' +
         (latest?.status === 'rejected' && !pending ? '<div class="text-[10px] text-red-700 bg-red-50 p-2 rounded-lg">تم رفض آخر طلب. يمكنك إرسال طلب جديد بعد مراجعة بيانات الدفع.</div>' : '') +
         requestForm +
@@ -4318,8 +4318,8 @@
       const isMerchant = currentProfile.role === 'merchant';
       const avatarDisplay = editAvatarUrl || currentProfile.avatar_url;
       const avatarHtml = avatarDisplay
-        ? `<img src="${escapeHTML(avatarDisplay)}" class="w-20 h-20 rounded-full object-cover mx-auto border-2 border-emerald-500 shadow-sm mb-2">`
-        : `<div class="w-20 h-20 bg-emerald-100 text-emerald-700 rounded-full mx-auto flex items-center justify-center text-3xl font-extrabold mb-2">${isMerchant ? '🏪' : '👤'}</div>`;
+        ? `<img src="${escapeHTML(avatarDisplay)}" class="w-20 h-20 rounded-full object-cover mx-auto border-2 border-cyan-500 shadow-sm mb-2">`
+        : `<div class="w-20 h-20 bg-cyan-100 text-cyan-700 rounded-full mx-auto flex items-center justify-center text-3xl font-extrabold mb-2">${isMerchant ? '🏪' : '👤'}</div>`;
       const merSettings = isMerchant ? getDeliverySettingsForMerchant(currentProfile) : {};
 
       return `
@@ -4327,7 +4327,7 @@
           <div class="text-center pb-3 border-b border-gray-100">
             <div class="relative inline-block">
               <div id="edit-avatar-preview" class="w-20 h-20 rounded-full overflow-hidden mx-auto">${avatarHtml}</div>
-              <label class="absolute bottom-1 left-1 bg-emerald-600 text-white p-1.5 rounded-full cursor-pointer shadow text-xs">
+              <label class="absolute bottom-1 left-1 bg-cyan-600 text-white p-1.5 rounded-full cursor-pointer shadow text-xs">
                 📷 <input type="file" accept="image/*" onchange="handleEditAvatarUpload(event)" class="hidden">
               </label>
             </div>
@@ -4355,7 +4355,7 @@
               <label class="block text-xs font-bold text-gray-700 mb-1">رقم الهاتف (اختياري)</label>
               <input type="tel" id="edit-phone" value="${escapeHTML(currentProfile.phone || '')}" dir="ltr" placeholder="0550123456" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm text-right outline-none">
               <p class="text-[10px] text-gray-500">رقمك لا يظهر للآخرين قبل تأكيده. يمكنك استخدام الدردشة دون مشاركة رقمك.</p>
-              <div class="text-[10px] font-bold ${currentProfile.phone_verified ? 'text-emerald-700' : 'text-amber-700'}">${currentProfile.phone_verified ? '✓ رقم الهاتف مؤكد' : '⚠ رقم الهاتف غير مؤكد'}</div>
+              <div class="text-[10px] font-bold ${currentProfile.phone_verified ? 'text-cyan-700' : 'text-amber-700'}">${currentProfile.phone_verified ? '✓ رقم الهاتف مؤكد' : '⚠ رقم الهاتف غير مؤكد'}</div>
               ${currentProfile.phone_verified ? `<label class="flex items-center gap-2 text-xs text-gray-700"><input type="checkbox" id="edit-phone-public" ${currentProfile.phone_public ? 'checked' : ''}> أوافق على مشاركة رقمي مع أطراف الطلبات التي أتواصل معها</label>` : ''}
             </div>
             <div class="grid grid-cols-2 gap-2">
@@ -4384,15 +4384,15 @@
               </div>
             ` : ''}
 
-            <div class="bg-emerald-50/60 p-3 rounded-xl border border-emerald-100 flex items-center justify-between">
+            <div class="bg-cyan-50/60 p-3 rounded-xl border border-cyan-100 flex items-center justify-between">
               <div>
-                <div class="text-xs font-bold text-emerald-900">📍 تثبيت موقع المحل المباشر</div>
-                <div class="text-[11px] text-emerald-700">${currentProfile.latitude ? '✅ الموقع مثبت بنجاح' : '⚠️ لم يتم التثبيت بعد'}</div>
+                <div class="text-xs font-bold text-cyan-900">📍 تثبيت موقع المحل المباشر</div>
+                <div class="text-[11px] text-cyan-700">${currentProfile.latitude ? '✅ الموقع مثبت بنجاح' : '⚠️ لم يتم التثبيت بعد'}</div>
               </div>
-              <button type="button" onclick="requestUserGPSLocation(false)" class="bg-emerald-600 text-white px-3 py-2 rounded-xl text-xs font-bold">تثبيت الموقع</button>
+              <button type="button" onclick="requestUserGPSLocation(false)" class="bg-cyan-600 text-white px-3 py-2 rounded-xl text-xs font-bold">تثبيت الموقع</button>
             </div>
 
-            <button onclick="saveProfileChanges()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm">
+            <button onclick="saveProfileChanges()" class="w-full bg-cyan-600 hover:bg-cyan-700 text-white font-bold py-3 rounded-xl text-sm shadow-sm">
               حفظ التعديلات
             </button>
           </div>
