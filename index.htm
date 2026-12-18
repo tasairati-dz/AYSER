@@ -3225,7 +3225,7 @@
       const barcode = (document.getElementById('inv-item-barcode')?.value || '').trim();
       const stockQty = Number(document.getElementById('inv-item-qty')?.value || 0);
 
-      if (!itemName || unitPrice <= 0) return showToast('يرجى كتابة اسم المادة وسعر البيع بشكل صحيح', true);
+      if (!itemName || unitPrice <= 0 || !Number.isInteger(stockQty) || stockQty < 0) return showToast('أدخل اسم المادة وسعراً صحيحاً وكمية صحيحة غير سالبة.', true);
 
       const fullPayload = {
         merchant_id: currentProfile.id,
