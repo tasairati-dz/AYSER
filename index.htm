@@ -1736,50 +1736,13 @@
     function setupNav() {
       const isMerchant = currentProfile.role === 'merchant';
       const nav = document.getElementById('bottom-nav');
-      if (isMerchant) {
-        nav.innerHTML = `
-          <button onclick="switchTab('home')" id="nav-home" class="flex-1 min-w-0 flex flex-col items-center text-cyan-600 font-bold text-[9px] leading-tight">
-            <span class="text-base mb-0.5">📥</span><span class="truncate">الطلبات</span>
-          </button>
-          <button onclick="switchTab('inventory')" id="nav-inventory" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[9px] leading-tight">
-            <span class="text-base mb-0.5">📦</span><span class="truncate">اللوجيسيال</span>
-          </button>
-          <button onclick="switchTab('profits')" id="nav-profits" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[9px] leading-tight">
-            <span class="text-base mb-0.5">💰</span><span class="truncate">الأرباح</span>
-          </button>
-          <button onclick="switchTab('deals')" id="nav-deals" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[9px] leading-tight">
-            <span class="text-base mb-0.5">⚡</span><span class="truncate">عروضي</span>
-          </button>
-          <button onclick="switchTab('market')" id="nav-market" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[9px] leading-tight">
-            <span class="text-base mb-0.5">🛍️</span><span class="truncate">السوق</span>
-          </button>
-          <button onclick="switchTab('history')" id="nav-history" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[9px] leading-tight">
-            <span class="text-base mb-0.5">📜</span><span class="truncate">السجل</span>
-          </button>
-          <button onclick="switchTab('profile')" id="nav-profile" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[9px] leading-tight">
-            <span class="text-base mb-0.5">🏪</span><span class="truncate">حسابي</span>
-          </button>`;
-      } else {
-        nav.innerHTML = `
-          <button onclick="switchTab('home')" id="nav-home" class="flex-1 min-w-0 flex flex-col items-center text-cyan-600 font-bold text-[10px] leading-tight">
-            <span class="text-lg mb-0.5">➕</span><span class="truncate">طلب جديد</span>
-          </button>
-          <button onclick="switchTab('deals')" id="nav-deals" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[10px] leading-tight">
-            <span class="text-lg mb-0.5">⚡</span><span class="truncate">العروض</span>
-          </button>
-          <button onclick="switchTab('market')" id="nav-market" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[10px] leading-tight">
-            <span class="text-lg mb-0.5">🛍️</span><span class="truncate">السوق اليومي</span>
-          </button>
-          <button onclick="switchTab('merchants')" id="nav-merchants" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[10px] leading-tight">
-            <span class="text-lg mb-0.5">🔍</span><span class="truncate">المحلات</span>
-          </button>
-          <button onclick="switchTab('orders')" id="nav-orders" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[10px] leading-tight">
-            <span class="text-lg mb-0.5">📋</span><span class="truncate">طلباتي</span>
-          </button>
-          <button onclick="switchTab('profile')" id="nav-profile" class="flex-1 min-w-0 flex flex-col items-center text-gray-400 font-bold text-[10px] leading-tight">
-            <span class="text-lg mb-0.5">👤</span><span class="truncate">حسابي</span>
-          </button>`;
-      }
+      const item = (tab, icon, label, active) =>
+        '<button type="button" onclick="switchTab(&quot;' + tab + '&quot;)" id="nav-' + tab + '" class="flex-1 min-w-0 flex flex-col items-center ' +
+        (active ? 'text-cyan-600' : 'text-gray-400') + ' font-bold text-[10px] leading-tight">' +
+        '<span class="text-lg mb-0.5">' + icon + '</span><span class="truncate">' + label + '</span></button>';
+      nav.innerHTML = isMerchant
+        ? item('home','⌂','الرئيسية',true) + item('community','🌐','المجتمع',false) + item('chat','💬','الدردشة',false) + item('business','🏢','الأعمال',false) + item('settings','⚙️','الإعدادات',false)
+        : item('home','⌂','الرئيسية',true) + item('community','🌐','المجتمع',false) + item('chat','💬','الدردشة',false) + item('orders','📋','طلباتي',false) + item('settings','⚙️','الإعدادات',false);
       if (typeof setupChatNavItem === 'function') setupChatNavItem();
     }
 
@@ -1793,7 +1756,7 @@
         window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
       } catch (e) {}
       const isMer = currentProfile.role === 'merchant';
-      const tabsList = isMer ? ['home', 'inventory', 'profits', 'deals', 'market', 'history', 'profile', 'chat'] : ['home', 'deals', 'market', 'merchants', 'orders', 'profile', 'chat'];
+      const tabsList = isMer ? ['home', 'community', 'chat', 'business', 'settings'] : ['home', 'community', 'chat', 'orders', 'settings'];
       tabsList.forEach(t => {
         const el = document.getElementById(`nav-${t}`);
         if (el) el.className = `flex-1 min-w-0 flex flex-col items-center font-bold ${isMer ? 'text-[9px]' : 'text-[10px]'} leading-tight ${t === tab ? 'text-cyan-600' : 'text-gray-400'}`;
@@ -1901,6 +1864,174 @@
       renderCurrentTab();
     }
 
+
+    // AYSER Community: live social feed. The companion migration creates the isolated social schema.
+    function renderMerchantBusinessHub() {
+      const links = [
+        ['inventory','📦','المخزون والمنتجات'],
+        ['profits','💰','الأرباح والتحليلات'],
+        ['deals','⚡','العروض السريعة'],
+        ['market','🛍️','السوق اليومي'],
+        ['history','📜','سجل النشاط والطلبات'],
+        ['settings','⚙️','إعدادات النشاط والاشتراك']
+      ];
+      return '<div class="space-y-4">' +
+        '<div class="rounded-2xl p-4 text-white" style="background:linear-gradient(120deg,#10243f,#126b83)">' +
+          '<div class="text-xs opacity-80">AYSER BUSINESS</div><h2 class="font-extrabold text-lg mt-1">مساحة إدارة الأعمال</h2>' +
+          '<p class="text-xs mt-1 opacity-90">إدارة المتجر والطلبات والمخزون والأرباح من مكان واحد.</p></div>' +
+        '<div class="grid grid-cols-2 gap-3">' + links.map(x =>
+          '<button type="button" onclick="switchTab(&quot;' + x[0] + '&quot;)" class="bg-white border border-gray-100 rounded-2xl p-4 text-right shadow-sm">' +
+          '<span class="text-2xl block mb-2">' + x[1] + '</span><span class="text-xs font-extrabold text-gray-800">' + x[2] + '</span></button>'
+        ).join('') + '</div></div>';
+    }
+
+    function renderCommunityShell() {
+      return '<div class="space-y-4">' +
+        '<div class="rounded-2xl p-4 text-white" style="background:linear-gradient(120deg,#10243f,#126b83)">' +
+          '<div class="text-[10px] tracking-widest opacity-80">AYSER COMMUNITY</div>' +
+          '<h2 class="font-extrabold text-lg mt-1">مجتمع أيسر</h2>' +
+          '<p class="text-xs mt-1 opacity-90">تواصل واكتشف منشورات الأشخاص والمتاجر من مختلف الولايات.</p></div>' +
+        '<section class="bg-white rounded-2xl border border-gray-100 p-4 space-y-3">' +
+          '<textarea id="social-post-body" maxlength="3000" rows="3" placeholder="بماذا تريد أن تشارك المجتمع؟" class="w-full rounded-xl border border-gray-200 p-3 text-sm outline-none focus:border-cyan-500"></textarea>' +
+          '<div class="flex flex-wrap items-center gap-2">' +
+            '<label class="text-xs font-bold text-cyan-700 bg-cyan-50 px-3 py-2 rounded-xl cursor-pointer">📷 صور / فيديو<input id="social-post-media" type="file" accept="image/*,video/mp4,video/webm" multiple class="hidden"></label>' +
+            '<select id="social-post-visibility" class="flex-1 min-w-[120px] rounded-xl border border-gray-200 px-2 py-2 text-xs bg-white"><option value="public">عام</option><option value="followers">للمتابعين</option></select>' +
+            '<button type="button" onclick="createSocialPost()" class="bg-cyan-700 text-white rounded-xl px-4 py-2 text-xs font-extrabold">نشر</button>' +
+          '</div><p class="text-[10px] text-gray-400">يمكنك نشر صور وفيديوهات، والتحكم في من يشاهد المنشور.</p>' +
+        '</section><div id="social-feed" class="space-y-3"><div class="bg-white rounded-2xl p-5 text-center text-xs text-gray-500">جاري تحميل منشورات المجتمع...</div></div></div>';
+    }
+
+    function socialEscape(value) { return escapeHTML(value == null ? '' : String(value)); }
+
+    async function loadSocialFeed() {
+      const root = document.getElementById('social-feed');
+      if (!root || !sb || !currentProfile) return;
+      const result = await sb.from('social_posts')
+        .select('id,author_id,body,media_paths,visibility,created_at,social_profiles!social_posts_author_id_fkey(display_name,avatar_url,role,shop_name,wilaya)')
+        .order('created_at', { ascending: false }).limit(30);
+      if (result.error) {
+        root.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-5 text-center"><div class="text-2xl mb-2">🌐</div><b class="text-sm text-gray-800">مجتمع AYSER قيد التهيئة</b><p class="text-xs text-gray-500 mt-2">واجهة المجتمع جاهزة، ويجب تطبيق ترحيل قاعدة البيانات الاجتماعي وربط سياسات الخصوصية قبل تفعيل النشر.</p></div>';
+        return;
+      }
+      const posts = result.data || [];
+      if (!posts.length) {
+        root.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-6 text-center"><div class="text-3xl mb-2">🌱</div><b class="text-sm text-gray-800">بداية مجتمع أيسر</b><p class="text-xs text-gray-500 mt-2">لا توجد منشورات بعد. كن أول من يشارك المجتمع.</p></div>';
+        return;
+      }
+      const cards = [];
+      for (const post of posts) {
+        const profile = post.social_profiles || {};
+        const name = profile.display_name || profile.shop_name || 'عضو أيسر';
+        const avatar = profile.avatar_url
+          ? '<img src="' + socialEscape(profile.avatar_url) + '" alt="" class="w-10 h-10 rounded-full object-cover">'
+          : '<div class="w-10 h-10 rounded-full bg-cyan-50 text-cyan-700 flex items-center justify-center font-extrabold">أ</div>';
+        let mediaHtml = '';
+        if (Array.isArray(post.media_paths) && post.media_paths.length) {
+          const signed = await sb.storage.from('social-media').createSignedUrls(post.media_paths, 1800);
+          if (!signed.error) mediaHtml = '<div class="grid grid-cols-2 gap-2">' + signed.data.map((m,i) =>
+            m.signedUrl ? '<a href="' + socialEscape(m.signedUrl) + '" target="_blank" rel="noopener"><img src="' + socialEscape(m.signedUrl) + '" alt="وسائط المنشور ' + (i+1) + '" class="w-full rounded-xl object-cover max-h-64"></a>' : ''
+          ).join('') + '</div>';
+        }
+        cards.push('<article class="bg-white rounded-2xl border border-gray-100 p-4 space-y-3">' +
+          '<div class="flex items-center gap-2">' + avatar +
+            '<button type="button" onclick="openSocialProfile(&quot;' + post.author_id + '&quot;)" class="min-w-0 text-right"><b class="block text-xs text-gray-900">' + socialEscape(name) + '</b><span class="text-[10px] text-gray-400">' + socialEscape(profile.wilaya || '') + ' • ' + new Date(post.created_at).toLocaleDateString('ar-DZ') + '</span></button>' +
+            '<span class="mr-auto text-[10px] text-gray-400">' + (post.visibility === 'public' ? 'عام' : 'للمتابعين') + '</span></div>' +
+          (post.body ? '<p class="text-sm leading-7 text-gray-800 whitespace-pre-wrap">' + socialEscape(post.body) + '</p>' : '') + mediaHtml +
+          '<div class="flex items-center gap-2 pt-2 border-t border-gray-100">' +
+            '<button type="button" onclick="toggleSocialLike(&quot;' + post.id + '&quot;)" class="text-xs font-bold text-cyan-700">♡ إعجاب</button>' +
+            '<button type="button" onclick="addSocialComment(&quot;' + post.id + '&quot;)" class="text-xs font-bold text-gray-500">تعليق</button>' +
+            '<button type="button" onclick="openSocialProfile(&quot;' + post.author_id + '&quot;)" class="text-xs font-bold text-gray-500">الملف الشخصي</button>' +
+          '</div></article>');
+      }
+      root.innerHTML = cards.join('');
+    }
+
+    async function createSocialPost() {
+      const body = (document.getElementById('social-post-body')?.value || '').trim();
+      const files = Array.from(document.getElementById('social-post-media')?.files || []);
+      const visibility = document.getElementById('social-post-visibility')?.value === 'followers' ? 'followers' : 'public';
+      if (!body && !files.length) return showToast('اكتب منشوراً أو أرفق صورة أو فيديو.', true);
+      if (files.length > 10) return showToast('يمكن إرفاق 10 ملفات كحد أقصى في المنشور.', true);
+      const allowed = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'];
+      if (files.some(f => !allowed.includes(f.type) || f.size > 20 * 1024 * 1024)) return showToast('تحقق من نوع الملفات وحجم كل ملف (20 ميغابايت كحد أقصى).', true);
+      const paths = [];
+      for (const file of files) {
+        const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
+        const path = currentProfile.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2,8) + '.' + ext;
+        const uploaded = await sb.storage.from('social-media').upload(path,file,{contentType:file.type,upsert:false});
+        if (uploaded.error) return showToast('تعذر رفع الوسائط: ' + uploaded.error.message, true);
+        paths.push(path);
+      }
+      const inserted = await sb.from('social_posts').insert({author_id:currentProfile.id,body:body||null,media_paths:paths,visibility:visibility});
+      if (inserted.error) return showToast('تعذر نشر المحتوى: ' + inserted.error.message, true);
+      document.getElementById('social-post-body').value = '';
+      document.getElementById('social-post-media').value = '';
+      showToast('تم نشر منشورك في مجتمع أيسر.');
+      await loadSocialFeed();
+    }
+
+    async function toggleSocialLike(postId) {
+      const existing = await sb.from('social_likes').select('id').eq('post_id',postId).eq('user_id',currentProfile.id).maybeSingle();
+      if (existing.error) return showToast('تعذر التحقق من الإعجاب: ' + existing.error.message,true);
+      const result = existing.data
+        ? await sb.from('social_likes').delete().eq('id',existing.data.id)
+        : await sb.from('social_likes').insert({post_id:postId,user_id:currentProfile.id});
+      if (result.error) return showToast('تعذر تحديث الإعجاب: ' + result.error.message,true);
+      await loadSocialFeed();
+    }
+
+    async function addSocialComment(postId) {
+      const body = window.prompt('اكتب تعليقك:');
+      if (!body || !body.trim()) return;
+      const result = await sb.from('social_comments').insert({post_id:postId,user_id:currentProfile.id,body:body.trim().slice(0,1500)});
+      if (result.error) return showToast('تعذر إضافة التعليق: ' + result.error.message,true);
+      showToast('تمت إضافة تعليقك.');
+    }
+
+    function openSocialProfile(userId) {
+      window.socialProfileUserId = userId;
+      switchTab('social-profile');
+    }
+
+    async function loadSocialProfile(userId) {
+      const main = document.getElementById('main-content');
+      if (!userId || !main) return;
+      const result = await sb.from('social_profiles').select('*').eq('id',userId).maybeSingle();
+      if (result.error || !result.data) {
+        main.innerHTML = '<div class="bg-white rounded-2xl p-5 text-center text-sm text-gray-500">تعذر تحميل الملف الشخصي الاجتماعي. تحقق من تهيئة قاعدة البيانات والصلاحيات.</div>';
+        return;
+      }
+      const p = result.data;
+      const [followers, following, posts] = await Promise.all([
+        sb.from('social_follows').select('id',{count:'exact',head:true}).eq('following_id',userId).eq('status','accepted'),
+        sb.from('social_follows').select('id',{count:'exact',head:true}).eq('follower_id',userId).eq('status','accepted'),
+        sb.from('social_posts').select('id,body,created_at').eq('author_id',userId).order('created_at',{ascending:false}).limit(30)
+      ]);
+      const isSelf = String(userId) === String(currentProfile.id);
+      const follow = isSelf ? {data:null} : await sb.from('social_follows').select('id,status').eq('follower_id',currentProfile.id).eq('following_id',userId).maybeSingle();
+      const postRows = posts.data || [];
+      main.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-5 space-y-4">' +
+        '<div class="text-center">' +
+          (p.avatar_url ? '<img src="' + socialEscape(p.avatar_url) + '" class="w-20 h-20 rounded-full object-cover mx-auto">' : '<div class="w-20 h-20 rounded-full bg-cyan-50 text-cyan-700 mx-auto flex items-center justify-center text-3xl">👤</div>') +
+          '<h2 class="font-extrabold mt-2">' + socialEscape(p.display_name) + '</h2>' +
+          '<p class="text-xs text-gray-500">' + socialEscape(p.shop_name || p.wilaya || '') + '</p>' +
+          '<div class="flex justify-center gap-6 text-xs mt-3"><span><b>' + (posts.count || postRows.length) + '</b> منشور</span><span><b>' + (followers.count || 0) + '</b> متابع</span><span><b>' + (following.count || 0) + '</b> يتابع</span></div>' +
+          (!isSelf ? '<button type="button" onclick="toggleSocialFollow(&quot;' + userId + '&quot;)" class="mt-3 rounded-xl px-5 py-2 text-xs font-extrabold ' + (follow.data ? 'bg-gray-100 text-gray-700' : 'bg-cyan-700 text-white') + '">' + (follow.data ? (follow.data.status === 'pending' ? 'طلب متابعة مرسل' : 'إلغاء المتابعة') : 'متابعة') + '</button>' : '') +
+        '</div><p class="text-sm text-gray-700 text-center">' + socialEscape(p.bio || '') + '</p>' +
+        '<div class="border-t border-gray-100 pt-3 space-y-2">' + postRows.map(x => '<div class="rounded-xl bg-gray-50 p-3 text-sm">' + socialEscape(x.body || 'منشور وسائط') + '<div class="text-[10px] text-gray-400 mt-1">' + new Date(x.created_at).toLocaleDateString('ar-DZ') + '</div></div>').join('') + '</div></div>';
+    }
+
+    async function toggleSocialFollow(userId) {
+      const existing = await sb.from('social_follows').select('id,status').eq('follower_id',currentProfile.id).eq('following_id',userId).maybeSingle();
+      if (existing.error) return showToast('تعذر التحقق من المتابعة: ' + existing.error.message,true);
+      const result = existing.data
+        ? await sb.from('social_follows').delete().eq('id',existing.data.id)
+        : await sb.from('social_follows').insert({follower_id:currentProfile.id,following_id:userId});
+      if (result.error) return showToast('تعذر تحديث المتابعة: ' + result.error.message,true);
+      showToast('تم تحديث حالة المتابعة.');
+      await loadSocialProfile(userId);
+    }
+
     function renderCurrentTab() {
       const main = document.getElementById('main-content');
       if (currentTab === 'notifications') {
@@ -1911,7 +2042,21 @@
         renderChatView(main);
         return;
       }
-      if (currentTab === 'profile') {
+      if (currentTab === 'community') {
+        main.innerHTML = renderCommunityShell();
+        loadSocialFeed();
+        return;
+      }
+      if (currentTab === 'social-profile') {
+        main.innerHTML = '<div class="bg-white rounded-2xl p-5 text-center text-sm text-gray-500">جاري تحميل الملف الشخصي...</div>';
+        loadSocialProfile(window.socialProfileUserId);
+        return;
+      }
+      if (currentTab === 'business' && currentProfile.role === 'merchant') {
+        main.innerHTML = renderMerchantBusinessHub();
+        return;
+      }
+      if (currentTab === 'settings' || currentTab === 'profile') {
         main.innerHTML = renderProfileView();
         populateWilayas();
         populateCategorySelects();
