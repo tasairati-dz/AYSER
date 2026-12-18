@@ -16,8 +16,8 @@ create or replace function public.notify_merchant_inventory_level()
 returns trigger
 language plpgsql
 security definer
-set search_path = public, pg_temp
-as $$
+set search_path = pg_catalog, public, pg_temp
+as $
 declare
   v_title text;
   v_body text;
@@ -85,6 +85,16 @@ declare
 begin
   if new.status <> 'delivered' or old.status = 'delivered'
      or coalesce(new.title, '') like '[بيع مباشر]%' then
+    return new;
+  end if;
+
+  -- Idempotency guard for a delivery transaction already committed by this RPC.
+  if exists (
+    select 1 from public.merchant_transactions t
+    where t.request_id = new.id
+      and t.transaction_type = 'order_delivery'
+      and t.metadata->>'source' = 'delivery_confirmation'
+  ) then
     return new;
   end if;
 
