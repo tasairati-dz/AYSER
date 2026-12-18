@@ -119,26 +119,43 @@ async function openOrderChat(quoteRequestId, merchantId) {
     showToast('سجّل الدخول أولاً لبدء المحادثة.', true);
     return;
   }
-  const { data, error } = await sb.rpc('get_or_create_chat_conversation', {
-    p_quote_request_id: quoteRequestId,
-    p_merchant_id: merchantId
-  });
-  if (error) {
-    showToast('تعذر فتح المحادثة: ' + error.message, true);
-    return;
+  try {
+    let customerId = currentProfile.role === 'customer' ? currentProfile.id : null;
+    const peerMerchantId = currentProfile.role === 'merchant' ? currentProfile.id : merchantId;
+    if (!customerId) {
+      const { data: requestRow, error: requestError } = await sb.from('quote_requests').select('customer_id').eq('id', quoteRequestId).maybeSingle();
+      if (requestError || !requestRow?.customer_id) throw requestError || new Error('تعذر تحديد صاحب الطلب.');
+      customerId = requestRow.customer_id;
+    }
+    const { data: existing, error: existingError } = await sb.from('chat_conversations')
+      .select('id')
+      .eq('customer_id', customerId)
+      .eq('merchant_id', peerMerchantId)
+      .order('last_message_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (existingError) throw existingError;
+    let conversationId = existing?.id || null;
+    if (!conversationId) {
+      const { data, error } = await sb.rpc('get_or_create_chat_conversation', {
+        p_quote_request_id: quoteRequestId,
+        p_merchant_id: peerMerchantId
+      });
+      if (error) throw error;
+      conversationId = typeof data === 'string' ? data : (data?.id || data?.conversation_id);
+    }
+    if (!conversationId) throw new Error('لم يتم العثور على محادثة أو إنشاؤها.');
+    chatActiveConversationId = String(conversationId);
+    localStorage.setItem('tasairati_chat_conversation', chatActiveConversationId);
+    const url = new URL(window.location.href);
+    url.searchParams.set('tab', 'chat');
+    url.searchParams.set('conversation_id', chatActiveConversationId);
+    window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
+    switchTab('chat');
+  } catch (error) {
+    console.error('Open peer chat failed:', error);
+    showToast('تعذر فتح المحادثة: ' + (error?.message || 'خطأ غير معروف'), true);
   }
-  const conversationId = typeof data === 'string' ? data : (data?.id || data?.conversation_id);
-  if (!conversationId) {
-    showToast('لم يتم إنشاء المحادثة. حاول مرة أخرى.', true);
-    return;
-  }
-  chatActiveConversationId = String(conversationId);
-  localStorage.setItem('tasairati_chat_conversation', chatActiveConversationId);
-  const url = new URL(window.location.href);
-  url.searchParams.set('tab', 'chat');
-  url.searchParams.set('conversation_id', chatActiveConversationId);
-  window.history.replaceState({}, document.title, url.pathname + url.search + url.hash);
-  switchTab('chat');
 }
 
 async function renderChatView(main) {
@@ -256,16 +273,30 @@ function backToChatList() {
   loadChatConversations();
 }
 
+function openChatImagePreviewEncoded(encodedUrl) {
+  try {
+    const url = decodeURIComponent(encodedUrl || '');
+    if (url && typeof showImageGallery === 'function') showImageGallery([url], 0);
+  } catch (error) { console.warn('Could not open chat image:', error); }
+}
+
 async function loadChatThread(conversationId) {
   if (!sb || !currentProfile || String(conversationId) !== String(chatActiveConversationId)) return;
   const list = document.getElementById('chat-messages-list');
   if (!list) return;
 
+  const activeConversation = chatConversationsCache.find(c => String(c.id) === String(conversationId));
+  let relatedConversationIds = [conversationId];
+  if (activeConversation) {
+    relatedConversationIds = chatConversationsCache
+      .filter(c => String(c.customer_id) === String(activeConversation.customer_id) && String(c.merchant_id) === String(activeConversation.merchant_id))
+      .map(c => c.id);
+  }
   const { data, error } = await sb.from('chat_messages')
     .select('*')
-    .eq('conversation_id', conversationId)
+    .in('conversation_id', relatedConversationIds)
     .order('created_at', { ascending: true })
-    .limit(150);
+    .limit(300);
 
   if (error) {
     list.innerHTML = '<div class="text-center text-xs text-red-600 py-5">تعذر تحميل الرسائل: ' + escapeHTML(error.message) + '</div>';
@@ -284,7 +315,7 @@ async function loadChatThread(conversationId) {
     const mine = String(m.sender_id) === String(currentProfile.id);
     let body = '';
     if (m.message_type === 'image' && signed[m.media_path]) {
-      body = '<img src="' + escapeHTML(signed[m.media_path]) + '" class="max-w-full max-h-64 rounded-xl object-contain" alt="صورة مرسلة">';
+      body = '<button type="button" class="block cursor-zoom-in" onclick="openChatImagePreviewEncoded(\'' + encodeURIComponent(signed[m.media_path]) + '\')" aria-label="فتح الصورة بالحجم الكامل"><img src="' + escapeHTML(signed[m.media_path]) + '" class="max-w-full max-h-64 rounded-xl object-contain" alt="صورة مرسلة"></button>';
     } else if (m.message_type === 'video' && signed[m.media_path]) {
       body = '<video src="' + escapeHTML(signed[m.media_path]) + '" controls playsinline class="max-w-full rounded-xl max-h-64"></video>';
     } else if (m.message_type === 'audio' && signed[m.media_path]) {
@@ -300,7 +331,7 @@ async function loadChatThread(conversationId) {
   }).join('') : '<div class="text-center text-xs text-gray-400 py-10">هذه بداية المحادثة. أرسل أول رسالة الآن.</div>';
 
   list.scrollTop = list.scrollHeight;
-  await sb.rpc('mark_chat_messages_read', { p_conversation_id: conversationId });
+  for (const relatedId of relatedConversationIds) await sb.rpc('mark_chat_messages_read', { p_conversation_id: relatedId });
 }
 
 async function sendChatText(event) {
