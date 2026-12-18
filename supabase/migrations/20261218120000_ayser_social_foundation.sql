@@ -56,7 +56,7 @@ for each row execute function public.set_social_follow_visibility();
 
 
 create or replace function public.guard_social_follow_update()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path='' as $$
 begin
  if old.follower_id is distinct from new.follower_id or old.following_id is distinct from new.following_id
     or old.following_id <> auth.uid() or old.status <> 'pending'
@@ -65,7 +65,7 @@ begin
  end if;
  return new;
 end;
-$;
+$$;
 drop trigger if exists guard_social_follow_update_trigger on public.social_follows;
 create trigger guard_social_follow_update_trigger before update on public.social_follows
 for each row execute function public.guard_social_follow_update();
@@ -120,7 +120,7 @@ alter table public.social_reports enable row level security;
 
 
 create or replace function public.protect_social_profile_identity()
-returns trigger language plpgsql security definer set search_path=public as $
+returns trigger language plpgsql security definer set search_path='' as $$
 declare source_profile public.profiles%rowtype;
 begin
  select * into source_profile from public.profiles where id=new.id;
@@ -134,7 +134,7 @@ begin
  new.updated_at := now();
  return new;
 end;
-$;
+$$;
 drop trigger if exists protect_social_profile_identity_trigger on public.social_profiles;
 create trigger protect_social_profile_identity_trigger before update on public.social_profiles
 for each row execute function public.protect_social_profile_identity();
