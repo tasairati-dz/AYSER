@@ -235,7 +235,7 @@ function renderChatThreadShell(root, conversation) {
     '<div class="flex flex-wrap gap-2 px-3 py-2 border-b border-gray-100 bg-gray-50">' +
       '<button type="button" onclick="hideChatConversation()" class="rounded-lg bg-white border border-gray-200 px-3 py-1.5 text-[10px] font-bold text-gray-700">🗑️ حذف من قائمتي</button>' +
       '<button type="button" onclick="reportChatConversation()" class="rounded-lg bg-white border border-amber-200 px-3 py-1.5 text-[10px] font-bold text-amber-700">⚑ إبلاغ</button>' +
-      '<button type="button" onclick="blockChatPeer()" class="rounded-lg bg-white border border-red-200 px-3 py-1.5 text-[10px] font-bold text-red-700">🚫 حظر المستخدم</button>' +
+      '<button type="button" onclick="blockChatPeer()" class="rounded-lg bg-white border border-red-200 px-3 py-1.5 text-[10px] font-bold text-red-700">🚫 حظر المستخدم في الدردشة</button>' +
     '</div>' +
     '<div id="chat-messages-list" class="flex-1 overflow-y-auto p-3 space-y-2 bg-gray-50"><div class="text-center text-xs text-gray-400 py-6">جاري تحميل الرسائل...</div></div>' +
     '<div class="border-t border-gray-100 p-2 bg-white space-y-2">' +
@@ -374,7 +374,7 @@ async function blockChatPeer() {
   if (!conversation || !currentProfile) return;
   const peer = chatPeer(conversation);
   if (!peer.id) return showToast('تعذر تحديد الحساب المراد حظره.', true);
-  if (!window.confirm('هل تريد حظر هذا المستخدم؟ سيُمنع التواصل بينكما وتختفي المحادثة من قائمتك.')) return;
+  if (!window.confirm('هل تريد حظر هذا المستخدم في الدردشة؟ سيُمنع تبادل رسائل هذه المحادثة وتختفي من قائمتك.')) return;
   const { error } = await sb.from('chat_user_blocks').upsert(
     { blocker_id: currentProfile.id, blocked_id: peer.id },
     { onConflict: 'blocker_id,blocked_id' }
