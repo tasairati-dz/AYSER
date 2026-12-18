@@ -441,6 +441,27 @@
     let marketAdImageData = null;
     let marketAdImages = [];
 
+    function isProActive(profile = currentProfile) {
+      if (!profile || !profile.is_pro) return false;
+      const expiry = profile.pro_expires_at ? new Date(profile.pro_expires_at).getTime() : 0;
+      return !expiry || expiry > Date.now();
+    }
+
+    function requireProFeature(featureLabel) {
+      if (isProActive()) return true;
+      showToast('هذه الميزة من مزايا AYSER PRO. اشترك أو جدّد الباقة لتفعيلها.', true);
+      if (currentProfile) switchTab('profile');
+      return false;
+    }
+
+    function verifiedBadgeHTML(isVerified) {
+      return isVerified ? '<span class="inline-flex items-center justify-center align-middle w-[17px] h-[17px] rounded-full bg-[#1877F2] text-white ml-1" title="حساب موثّق" aria-label="حساب موثّق"><svg viewBox="0 0 20 20" width="12" height="12" fill="none" aria-hidden="true"><path d="m4.5 10.2 3.4 3.3 7.6-7.2" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : '';
+    }
+
+    function renderProLockedFeature(featureName) {
+      return '<section class="bg-white rounded-2xl border border-blue-100 p-5 text-center space-y-3"><div class="text-4xl">🔒</div><h2 class="font-extrabold text-base text-gray-900">' + escapeHTML(featureName) + ' — AYSER PRO</h2><p class="text-xs text-gray-500 leading-6">هذه الأداة متاحة للتجار المشتركين في AYSER PRO فقط. بياناتك الحالية محفوظة ولن تُحذف.</p><button type="button" onclick="switchTab(\'profile\')" class="bg-cyan-700 text-white rounded-xl px-5 py-3 text-xs font-extrabold">عرض الباقة والاشتراك</button></section>';
+    }
+
     function escapeHTML(str) {
       if (str === null || str === undefined) return '';
       return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
@@ -1242,7 +1263,7 @@
 
       document.getElementById('modal-profile-body').innerHTML = `
         ${avatarH}
-        <h3 class="font-extrabold text-base text-gray-900">${escapeHTML(userData.shop_name || userData.full_name)}</h3>
+        <h3 class="font-extrabold text-base text-gray-900">${escapeHTML(userData.shop_name || userData.full_name)}${verifiedBadgeHTML(userData.is_verified)}</h3>
         <div class="flex items-center justify-center gap-1 my-1">
           <span class="text-amber-500 font-extrabold">★ ${reviews.length > 0 ? avgRating : '5.0'}</span>
           <span class="text-xs text-gray-400">(${reviews.length} تقييمات)</span>
@@ -1585,9 +1606,27 @@
 
       await loadAllData();
       setupRealtimeListeners();
+      setupSubscriptionRealtime();
       if (typeof initChatSystem === 'function') await initChatSystem();
       await loadNotifications();
       setupNotificationRealtime();
+    }
+
+    let subscriptionRealtimeChannel = null;
+
+    function setupSubscriptionRealtime() {
+      if (!sb || !currentProfile?.id) return;
+      if (subscriptionRealtimeChannel) { try { sb.removeChannel(subscriptionRealtimeChannel); } catch (e) {} }
+      subscriptionRealtimeChannel = sb.channel('ayser-entitlements-' + currentProfile.id)
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'profiles', filter: 'id=eq.' + currentProfile.id }, payload => {
+          if (!payload.new) return;
+          currentProfile = { ...currentProfile, ...payload.new };
+          localStorage.setItem('tasairati_cached_profile', JSON.stringify(currentProfile));
+          applyProfileToUI(currentProfile, false);
+          renderCurrentTab();
+        })
+        .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'subscription_requests', filter: 'merchant_id=eq.' + currentProfile.id }, async () => { await loadAllData(); })
+        .subscribe();
     }
 
     function setupRealtimeListeners() {
@@ -1674,6 +1713,7 @@
     }
 
     async function checkAndAutoRespondInventory(req) {
+      if (!isProActive()) return;
       if (req.status !== 'open' || (req.title || '').startsWith('[عرض سريع]') || (req.title || '').startsWith('[بيع مباشر]')) return;
       if (!req.items || req.items.length === 0) return;
 
@@ -1688,6 +1728,7 @@
         .maybeSingle();
       if (existingOffer) return;
 
+      if (!isProActive()) return;
       const { data: inv } = await sb.from('merchant_inventory').select('*').eq('merchant_id', currentProfile.id);
       if (!inv || inv.length === 0) return;
 
@@ -1748,6 +1789,10 @@
     }
 
     function switchTab(tab) {
+      if (currentProfile?.role === 'merchant' && ['inventory','profits'].includes(tab) && !isProActive()) {
+        showToast('المخزون والرد الآلي وتقارير الأرباح المتقدمة من مزايا AYSER PRO.', true);
+        tab = 'profile';
+      }
       currentTab = tab;
       localStorage.setItem('tasairati_current_tab', tab);
       try {
@@ -1768,6 +1813,14 @@
 
     async function loadAllData() {
       ordersLoadError = null;
+      try {
+        const { data: refreshedProfile, error: profileRefreshError } = await sb.from('profiles').select('*').eq('id', currentProfile.id).maybeSingle();
+        if (!profileRefreshError && refreshedProfile) {
+          currentProfile = refreshedProfile;
+          localStorage.setItem('tasairati_cached_profile', JSON.stringify(refreshedProfile));
+          applyProfileToUI(refreshedProfile, false);
+        }
+      } catch (profileRefreshErr) { console.warn('Profile entitlement refresh failed:', profileRefreshErr); }
       myRequests = [];
       openRequests = [];
       historyRequests = [];
@@ -2112,6 +2165,8 @@
 
     function renderCurrentTab() {
       const main = document.getElementById('main-content');
+      if (currentProfile?.role === 'merchant' && currentTab === 'inventory' && !isProActive()) { main.innerHTML = renderProLockedFeature('المخزون والرد الآلي'); return; }
+      if (currentProfile?.role === 'merchant' && currentTab === 'profits' && !isProActive()) { main.innerHTML = renderProLockedFeature('الأرباح والتحليلات'); return; }
       if (currentTab === 'notifications') {
         main.innerHTML = renderNotificationsView();
         return;
@@ -3109,6 +3164,7 @@
     }
 
     async function updateInventoryItemPrice(id) {
+      if (!requireProFeature('المخزون والرد الآلي')) return;
       const newPrice = Number(document.getElementById(`edit-inv-price-${id}`)?.value || 0);
       if (newPrice <= 0) return showToast('أدخل سعراً صحيحاً', true);
       const { error } = await sb.from('merchant_inventory').update({ unit_price: newPrice }).eq('id', id);
@@ -3117,6 +3173,7 @@
     }
 
     async function addInventoryItem() {
+      if (!requireProFeature('المخزون والرد الآلي')) return;
       const itemName = document.getElementById('inv-item-name').value.trim();
       const unitPrice = Number(document.getElementById('inv-item-price').value);
       const costPrice = Number(document.getElementById('inv-item-cost')?.value || 0);
@@ -3158,6 +3215,7 @@
     }
 
     async function deleteInventoryItem(id) {
+      if (!requireProFeature('المخزون والرد الآلي')) return;
       const { error } = await sb.from('merchant_inventory').delete().eq('id', id);
       if (error) {
         showToast('خطأ في الحذف: ' + error.message, true);
@@ -3749,7 +3807,7 @@
           delivery_type: deliveryType,
           latitude: currentProfile.latitude || null,
           longitude: currentProfile.longitude || null,
-          status: 'accepted'
+          status: 'open'
         }).select('id').single();
 
         if (error) {
@@ -3771,6 +3829,8 @@
             showToast('تعذر ربط الطلب بالتاجر: ' + offerErr.message, true);
             return;
           }
+          const { error: acceptError } = await sb.from('quote_requests').update({ status: 'accepted', accepted_merchant_id: activeDealForModal.merchant_id, accepted_offer_id: insertedReq.id }).eq('id', insertedReq.id);
+          if (acceptError) { showToast('تم إنشاء الطلب والعرض، لكن تعذر تحديث حالة الطلب: ' + acceptError.message, true); return; }
         }
 
         showToast('✅ تم إرسال طلب العرض السريع وتأكيده للتاجر بنجاح!');
@@ -4190,6 +4250,7 @@
     }
 
     async function refreshAutoQuotesForOrder(reqId) {
+      if (!requireProFeature('الرد الآلي')) return;
       const reqObj = myRequests.find(r => String(r.id) === String(reqId));
       if (!reqObj) return;
       showToast('🔄 جاري تحديث العروض المستلمة...');
@@ -4345,12 +4406,12 @@
     // --- لوحة طلبات التاجر ---
     function renderProHomeBanner() {
       const expires = currentProfile.pro_expires_at ? new Date(currentProfile.pro_expires_at) : null;
-      const active = Boolean(currentProfile.is_pro) && (!expires || expires.getTime() > Date.now());
+      const active = isProActive();
       const status = active
         ? 'باقة Pro فعالة' + (expires ? ' حتى ' + expires.toLocaleDateString('ar-DZ') : '')
         : 'فعّل باقة Pro لمدة 30 يوماً';
       return '<div class="bg-gradient-to-r from-amber-50 to-white border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2">' +
-        '<div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">TASAIRATI PRO</div><div class="text-xs font-extrabold text-gray-900 mt-1">' + escapeHTML(status) + '</div><div class="text-[10px] text-gray-500 mt-0.5">1000 دج أو 4 USDT / 30 يوماً</div></div>' +
+        '<div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">AYSER PRO</div><div class="text-xs font-extrabold text-gray-900 mt-1">' + escapeHTML(status) + '</div><div class="text-[10px] text-gray-500 mt-0.5">1000 دج أو 4 USDT / 30 يوماً</div></div>' +
         '<button onclick="switchTab(&quot;profile&quot;)" class="bg-amber-600 text-white px-3 py-2 rounded-xl text-[11px] font-extrabold shrink-0">إدارة Pro ⭐</button>' +
       '</div>';
     }
@@ -4527,7 +4588,7 @@
           '</div>';
 
       return '<section class="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 space-y-3">' +
-        '<div class="flex items-center justify-between gap-2"><div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">TASAIRATI PRO</div><h3 class="font-extrabold text-base text-gray-900 mt-0.5">باقة التاجر Pro</h3></div><span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-[10px] font-extrabold">PRO</span></div>' +
+        '<div class="flex items-center justify-between gap-2"><div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">AYSER PRO</div><h3 class="font-extrabold text-base text-gray-900 mt-0.5">باقة AYSER PRO</h3></div><span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-[10px] font-extrabold">PRO</span></div>' +
         '<div class="grid grid-cols-2 gap-2"><div class="bg-white rounded-xl border border-amber-100 p-3"><div class="text-[10px] text-gray-500">السعر</div><div class="font-extrabold text-sm text-gray-900 mt-1">1000 دج أو 4 USDT</div></div><div class="bg-white rounded-xl border border-amber-100 p-3"><div class="text-[10px] text-gray-500">مدة الصلاحية</div><div class="font-extrabold text-sm text-gray-900 mt-1">30 يوماً</div></div></div>' +
         '<div class="bg-white rounded-xl border border-gray-100 p-3"><div class="text-xs font-extrabold text-gray-800 mb-2">مزايا أدوات التاجر</div><ul class="text-[11px] text-gray-600 space-y-1.5"><li>✓ إدارة مخزون السلع والأسعار.</li><li>✓ الاستجابة الآلية لطلبات التسعير حسب المخزون.</li><li>✓ سجل المبيعات وتقارير الأرباح.</li><li>✓ إدارة العروض ومتابعة الطلبات.</li></ul></div>' +
         '<div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-gray-100 p-3"><div><div class="text-[11px] font-extrabold ' + (active ? 'text-cyan-700' : 'text-gray-700') + '">' + statusText + '</div><div class="text-[10px] text-gray-500 mt-1">' + expiryText + '</div></div>' +
@@ -4599,12 +4660,13 @@
               </label>
               <button type="button" onclick="openSocialProfile(currentProfile.id)" class="mt-2 text-[11px] font-extrabold text-cyan-700">عرض الملف الشخصي</button>
             </div>
-            <h2 class="font-extrabold text-base text-gray-900 mt-1">${escapeHTML(currentProfile.shop_name || currentProfile.full_name)}</h2>
+            <h2 class="font-extrabold text-base text-gray-900 mt-1">${escapeHTML(currentProfile.shop_name || currentProfile.full_name)}${verifiedBadgeHTML(currentProfile.is_verified)}</h2>
             <p class="text-xs text-gray-400">تعديل بيانات الحساب الشخصي وموقع المحل على الخريطة</p>
           </div>
           <details open class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
             <summary class="list-none cursor-pointer p-4 flex items-center justify-between font-extrabold text-sm text-gray-900"><span>👤 إعدادات الحساب</span><span class="text-gray-400">⌄</span></summary>
             <div class="px-4 pb-4 space-y-3">
+            <div class="text-[11px] font-extrabold text-gray-500 pt-1">تعديلات الحساب</div>
             <div>
               <label class="block text-xs font-bold text-gray-700 mb-1">الاسم الكامل</label>
               <input type="text" id="edit-name" value="${escapeHTML(currentProfile.full_name || '')}" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
