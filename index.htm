@@ -3187,19 +3187,18 @@
                         <h4 class="font-extrabold text-sm text-gray-900">${escapeHTML(i.item_name)}</h4>
                         <div class="flex flex-wrap gap-2 text-[11px] text-gray-400 mt-0.5">
                           ${i.barcode ? `<span>📊 باركود: ${escapeHTML(i.barcode)}</span>` : ''}
-                          ${i.stock_qty !== undefined && i.stock_qty !== null ? `<span>📦 الكمية: ${Number(i.stock_qty)} ${Number(i.stock_qty) > 0 && Number(i.stock_qty) <= 5 ? '<span class="bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-extrabold">⚠️ قرب النفاد</span>' : ''}</span>` : ''}
+                          ${i.stock_qty !== undefined && i.stock_qty !== null ? `<span>📦 الكمية: ${Number(i.stock_qty)} ${Number(i.stock_qty) > 0 && Number(i.stock_qty) <= Number(i.low_stock_threshold ?? 5) ? '<span class="bg-red-100 text-red-700 px-1.5 py-0.5 rounded font-extrabold">⚠️ قرب النفاد</span>' : ''}</span>` : ''}
                           ${Number(i.cost_price) > 0 ? `<span class="text-amber-600 font-bold">🔒 التكلفة: ${Number(i.cost_price).toLocaleString()} دج</span>` : ''}
                         </div>
                       </div>
                       <button onclick="deleteInventoryItem('${i.id}')" class="bg-red-50 text-red-600 px-2.5 py-1 rounded-xl text-xs font-bold">حذف</button>
                     </div>
-                    <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-gray-100">
-                      <div class="flex items-center gap-1.5">
-                        <span class="text-xs text-gray-500">سعر البيع:</span>
-                        <input type="number" id="edit-inv-price-${i.id}" value="${i.unit_price}" class="w-24 px-2 py-1 rounded-lg border border-gray-200 text-xs font-extrabold text-cyan-700 outline-none">
-                        <span class="text-xs font-bold text-gray-500">دج</span>
-                      </div>
-                      <button onclick="updateInventoryItemPrice('${i.id}')" class="bg-cyan-600 text-white px-3 py-1.5 rounded-xl text-xs font-bold">تحديث</button>
+                    <div class="grid grid-cols-3 gap-2 pt-1.5 border-t border-gray-100">
+                      <label class="text-[10px] text-gray-500">السعر (دج)<input type="number" id="edit-inv-price-${i.id}" value="${i.unit_price}" min="0" class="w-full mt-1 px-2 py-2 rounded-lg border border-gray-200 text-xs font-extrabold text-cyan-700 outline-none"></label>
+                      <label class="text-[10px] text-gray-500">الكمية<input type="number" id="edit-inv-stock-${i.id}" value="${Number(i.stock_qty ?? 0)}" min="0" class="w-full mt-1 px-2 py-2 rounded-lg border border-gray-200 text-xs font-extrabold outline-none"></label>
+                      <label class="text-[10px] text-gray-500">حد التنبيه<input type="number" id="edit-inv-threshold-${i.id}" value="${Number(i.low_stock_threshold ?? 5)}" min="0" class="w-full mt-1 px-2 py-2 rounded-lg border border-gray-200 text-xs font-extrabold outline-none"></label>
+                    </div>
+                    <button onclick="updateInventoryItemSettings('${i.id}')" class="w-full bg-cyan-600 text-white px-3 py-2 rounded-xl text-xs font-bold">حفظ السعر والكمية وحد التنبيه</button>
                     </div>
                   </div>
                 `).join('')}
@@ -3208,13 +3207,15 @@
         </div>`;
     }
 
-    async function updateInventoryItemPrice(id) {
+    async function updateInventoryItemSettings(id) {
       if (!requireProFeature('المخزون والرد الآلي')) return;
       const newPrice = Number(document.getElementById(`edit-inv-price-${id}`)?.value || 0);
-      if (newPrice <= 0) return showToast('أدخل سعراً صحيحاً', true);
-      const { error } = await sb.from('merchant_inventory').update({ unit_price: newPrice }).eq('id', id);
-      if (error) showToast('خطأ في التحديث: ' + error.message, true);
-      else { showToast('✅ تم تحديث السعر في المخزون'); await loadAllData(); }
+      const newStock = Number(document.getElementById(`edit-inv-stock-${id}`)?.value);
+      const threshold = Number(document.getElementById(`edit-inv-threshold-${id}`)?.value);
+      if (!Number.isFinite(newPrice) || newPrice <= 0 || !Number.isInteger(newStock) || newStock < 0 || !Number.isInteger(threshold) || threshold < 0) return showToast('تحقق من السعر والكمية وحد التنبيه.', true);
+      const { error } = await sb.from('merchant_inventory').update({ unit_price: newPrice, stock_qty: newStock, low_stock_threshold: threshold }).eq('id', id).eq('merchant_id', currentProfile.id);
+      if (error) showToast('خطأ في تحديث المخزون: ' + error.message, true);
+      else { showToast('✅ تم تحديث السعر والكمية وحد التنبيه'); await loadAllData(); }
     }
 
     async function addInventoryItem() {
