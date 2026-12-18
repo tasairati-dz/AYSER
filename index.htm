@@ -2133,6 +2133,12 @@
         return;
       }
       const p = result.data;
+      let publicVerified = false;
+      if (p.role === 'merchant') {
+        const verifiedResult = await sb.from('merchant_public_profiles').select('is_verified').eq('id', userId).maybeSingle();
+        publicVerified = Boolean(verifiedResult.data?.is_verified);
+      }
+      const verifiedBadge = verifiedBadgeHTML(publicVerified);
       const [followers, following, posts] = await Promise.all([
         sb.from('social_follows').select('id',{count:'exact',head:true}).eq('following_id',userId).eq('status','accepted'),
         sb.from('social_follows').select('id',{count:'exact',head:true}).eq('follower_id',userId).eq('status','accepted'),
@@ -2144,7 +2150,7 @@
       main.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-5 space-y-4">' +
         '<div class="text-center">' +
           (p.avatar_url ? '<img src="' + socialEscape(p.avatar_url) + '" class="w-20 h-20 rounded-full object-cover mx-auto">' : '<div class="w-20 h-20 rounded-full bg-cyan-50 text-cyan-700 mx-auto flex items-center justify-center text-3xl">👤</div>') +
-          '<h2 class="font-extrabold mt-2">' + socialEscape(p.display_name) + '</h2>' +
+          '<h2 class="font-extrabold mt-2">' + socialEscape(p.display_name) + verifiedBadge + '</h2>' +
           '<p class="text-xs text-gray-500">' + socialEscape(p.shop_name || p.wilaya || '') + '</p>' +
           '<div class="flex justify-center gap-6 text-xs mt-3"><span><b>' + (posts.count || postRows.length) + '</b> منشور</span><span><b>' + (followers.count || 0) + '</b> متابع</span><span><b>' + (following.count || 0) + '</b> يتابع</span></div>' +
           (!isSelf ? '<button type="button" onclick="toggleSocialFollow(&quot;' + userId + '&quot;)" class="mt-3 rounded-xl px-5 py-2 text-xs font-extrabold ' + (follow.data ? 'bg-gray-100 text-gray-700' : 'bg-cyan-700 text-white') + '">' + (follow.data ? (follow.data.status === 'pending' ? 'طلب متابعة مرسل' : 'إلغاء المتابعة') : 'متابعة') + '</button>' : '') +
@@ -2484,6 +2490,7 @@
     }
 
     async function unlockProfitDashboard() {
+      if (!requireProFeature('الأرباح والتحليلات')) return;
       const entered = (document.getElementById('profit-pin-input')?.value || '').trim();
       if (!/^\d{4}$/.test(entered)) return showToast('أدخل الرمز السري المكوّن من 4 أرقام', true);
       if (!sb) return showToast('تعذر الاتصال بالخادم للتحقق من الرمز', true);
@@ -2512,6 +2519,7 @@
     }
 
     async function setOrUpdateProfitPin() {
+      if (!requireProFeature('الأرباح والتحليلات')) return;
       const newPin = (document.getElementById('new-profit-pin-input')?.value || '').trim();
       const currentPin = (document.getElementById('current-profit-pin-input')?.value || '').trim();
       if (!/^\d{4}$/.test(newPin)) return showToast('يرجى إدخال رمز سري جديد مكوّن من 4 أرقام', true);
@@ -2562,6 +2570,7 @@
     }
 
     function onSelectDirectSaleInventory(invId) {
+      if (!requireProFeature('المخزون والمنتجات')) return;
       const item = merchantInventory.find(i => String(i.id) === String(invId));
       if (!item) return;
       document.getElementById('ds-item-name').value = item.item_name;
@@ -3226,6 +3235,7 @@
     }
 
     function downloadSampleInventoryCSV() {
+      if (!requireProFeature('استيراد المخزون')) return;
       const csvContent = "\uFEFFitem_name,unit_price,cost_price,barcode,stock_qty\nزيت المائدة 5ل,750,690,613000112233,40\nسكر أبيض 5كغ,550,510,613000445566,25\nقهوة مطحونة 250غ,380,330,613000778899,50\n";
       const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
       const url = URL.createObjectURL(blob);
@@ -3239,6 +3249,7 @@
     }
 
     function exportCurrentInventoryCSV() {
+      if (!requireProFeature('تصدير المخزون')) return;
       if (!merchantInventory || merchantInventory.length === 0) return showToast('مخزونك فارغ حالياً', true);
       const lines = ['item_name,unit_price,cost_price,barcode,stock_qty'];
       for (const it of merchantInventory) {
@@ -3265,6 +3276,7 @@
     }
 
     function handlePosCsvImport(event) {
+      if (!requireProFeature('استيراد المخزون')) return;
       const file = event.target.files[0];
       if (!file) return;
       const statusBox = document.getElementById('csv-import-status');
