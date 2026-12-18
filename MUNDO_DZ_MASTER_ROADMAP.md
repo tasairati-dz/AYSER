@@ -15,7 +15,7 @@
 ## الحالة التقنية عند آخر مراجعة — 19 ديسمبر 2026
 
 - المستودع: `tasairati-dz/tasairati-dz`، الفرع الافتراضي `main`.
-- فرع التطوير: `feature/product-image-galleries`، وPR #8 ما زال Draft/Open وغير مدمج. الفرع متقدم على `main` ومتأخر عنه بآخر commit واحد (121 commit أمامه حالياً)؛ GitHub أبلغ أن PR غير قابل للدمج حالياً، ويجب حل التباعد قبل الدمج.
+- فرع التطوير: `feature/product-image-galleries`، وPR #8 ما زال Draft/Open وغير مدمج. الفرع متقدم على `main` ومتأخر عنه بآخر commit واحد (122 commit أمامه حالياً)؛ GitHub أبلغ أن PR غير قابل للدمج حالياً، ويجب حل التباعد قبل الدمج.
 - التطبيق يعتمد أساساً على `index.htm` و`chat.js` و`sw.js`، مع إضافة `document-scanner.js` لماسح المستندات في الحاسوب. واجهة التطبيق ما زالت HTML/JavaScript وليست React.
 - تم فحص الصياغة بنجاح لخمسة scripts مضمنة في `index.htm`، وملفات `chat.js` و`sw.js` و`document-scanner.js`. هذا فحص صياغة وليس اختباراً وظيفياً كاملاً.
 - شعار AYSER وملف `manifest.json` وصفحة التحميل موجودة على فرع التطوير. لا تغيّر الهوية البصرية المعتمدة.
