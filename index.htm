@@ -1996,10 +1996,11 @@
         '<div class="rounded-2xl p-4 text-white" style="background:linear-gradient(120deg,#10243f,#126b83)">' +
           '<div class="text-xs opacity-80">AYSER BUSINESS</div><h2 class="font-extrabold text-lg mt-1">مساحة إدارة الأعمال</h2>' +
           '<p class="text-xs mt-1 opacity-90">إدارة المتجر والطلبات والمخزون والأرباح من مكان واحد.</p></div>' +
-        '<div class="grid grid-cols-2 gap-3">' + links.map(x =>
-          '<button type="button" onclick="switchTab(&quot;' + x[0] + '&quot;)" class="bg-white border border-gray-100 rounded-2xl p-4 text-right shadow-sm">' +
-          '<span class="text-2xl block mb-2">' + x[1] + '</span><span class="text-xs font-extrabold text-gray-800">' + x[2] + '</span></button>'
-        ).join('') + '</div></div>';
+        '<div class="grid grid-cols-2 gap-3">' + links.map(x => {
+          const locked = !isProActive() && ['inventory','profits'].includes(x[0]);
+          return '<button type="button" onclick="switchTab(&quot;' + x[0] + '&quot;)" class="bg-white border border-gray-100 rounded-2xl p-4 text-right shadow-sm">' +
+          '<span class="text-2xl block mb-2">' + x[1] + '</span><span class="text-xs font-extrabold text-gray-800">' + x[2] + (locked ? ' 🔒 PRO' : '') + '</span></button>';
+        }).join('') + '</div></div>';
     }
 
     function renderCommunityShell() {
@@ -4582,7 +4583,7 @@
       return '<section class="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 space-y-3">' +
         '<div class="flex items-center justify-between gap-2"><div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">AYSER PRO</div><h3 class="font-extrabold text-base text-gray-900 mt-0.5">باقة AYSER PRO</h3></div><span class="bg-amber-100 text-amber-800 px-3 py-1 rounded-full text-[10px] font-extrabold">PRO</span></div>' +
         '<div class="grid grid-cols-2 gap-2"><div class="bg-white rounded-xl border border-amber-100 p-3"><div class="text-[10px] text-gray-500">السعر</div><div class="font-extrabold text-sm text-gray-900 mt-1">1000 دج أو 4 USDT</div></div><div class="bg-white rounded-xl border border-amber-100 p-3"><div class="text-[10px] text-gray-500">مدة الصلاحية</div><div class="font-extrabold text-sm text-gray-900 mt-1">30 يوماً</div></div></div>' +
-        '<div class="bg-white rounded-xl border border-gray-100 p-3"><div class="text-xs font-extrabold text-gray-800 mb-2">مزايا أدوات التاجر</div><ul class="text-[11px] text-gray-600 space-y-1.5"><li>✓ إدارة مخزون السلع والأسعار.</li><li>✓ الاستجابة الآلية لطلبات التسعير حسب المخزون.</li><li>✓ سجل المبيعات وتقارير الأرباح.</li><li>✓ إدارة العروض ومتابعة الطلبات.</li></ul></div>' +
+        '<div class="bg-white rounded-xl border border-gray-100 p-3"><div class="text-xs font-extrabold text-gray-800 mb-2">مزايا أدوات التاجر</div><ul class="text-[11px] text-gray-600 space-y-1.5"><li>✓ إدارة مخزون السلع والأسعار والكميات.</li><li>✓ الرد الآلي الذكي على طلبات التسعير حسب المخزون.</li><li>✓ تقارير الأرباح والسجل المالي المتقدم.</li><li>✓ استيراد وتصدير المخزون وأدوات المتجر المتقدمة.</li></ul></div>' +
         '<div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-gray-100 p-3"><div><div class="text-[11px] font-extrabold ' + (active ? 'text-cyan-700' : 'text-gray-700') + '">' + statusText + '</div><div class="text-[10px] text-gray-500 mt-1">' + expiryText + '</div></div>' +
         (active ? '<span class="text-xl">⭐</span>' : '<span class="text-xl">🔒</span>') + '</div>' +
         (latest?.status === 'rejected' && !pending ? '<div class="text-[10px] text-red-700 bg-red-50 p-2 rounded-lg">تم رفض آخر طلب. يمكنك إرسال طلب جديد بعد مراجعة بيانات الدفع.</div>' : '') +
