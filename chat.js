@@ -127,23 +127,14 @@ async function openOrderChat(quoteRequestId, merchantId) {
       if (requestError || !requestRow?.customer_id) throw requestError || new Error('تعذر تحديد صاحب الطلب.');
       customerId = requestRow.customer_id;
     }
-    const { data: existing, error: existingError } = await sb.from('chat_conversations')
-      .select('id')
-      .eq('customer_id', customerId)
-      .eq('merchant_id', peerMerchantId)
-      .order('last_message_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    if (existingError) throw existingError;
-    let conversationId = existing?.id || null;
-    if (!conversationId) {
-      const { data, error } = await sb.rpc('get_or_create_chat_conversation', {
-        p_quote_request_id: quoteRequestId,
-        p_merchant_id: peerMerchantId
-      });
-      if (error) throw error;
-      conversationId = typeof data === 'string' ? data : (data?.id || data?.conversation_id);
-    }
+    // Conversations are scoped to a specific quote/order. Do not reuse the
+    // latest conversation for this buyer/merchant pair across different orders.
+    const { data, error } = await sb.rpc('get_or_create_chat_conversation', {
+      p_quote_request_id: quoteRequestId,
+      p_merchant_id: peerMerchantId
+    });
+    if (error) throw error;
+    const conversationId = typeof data === 'string' ? data : (data?.id || data?.conversation_id);
     if (!conversationId) throw new Error('لم يتم العثور على محادثة أو إنشاؤها.');
     chatActiveConversationId = String(conversationId);
     localStorage.setItem('tasairati_chat_conversation', chatActiveConversationId);
@@ -200,7 +191,6 @@ async function loadChatConversations() {
   }
 
   const active = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
-  const uniquePeerConversations = chatConversationsCache.filter((c, index, all) => all.findIndex(x => String(x.customer_id) === String(c.customer_id) && String(x.merchant_id) === String(c.merchant_id)) === index);
   if (active) {
     renderChatThreadShell(root, active);
     await loadChatThread(active.id);
@@ -210,7 +200,7 @@ async function loadChatConversations() {
   chatActiveConversationId = null;
   root.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">' +
     '<div class="p-4 border-b border-gray-100"><h2 class="font-extrabold text-base text-gray-900">💬 الرسائل والمحادثات</h2><p class="text-xs text-gray-500 mt-1">تواصل آمن بين الزبون والتاجر بخصوص الطلبات والعروض.</p></div>' +
-    (chatConversationsCache.length ? '<div class="divide-y divide-gray-100">' + uniquePeerConversations.map(c => {
+    (chatConversationsCache.length ? '<div class="divide-y divide-gray-100">' + chatConversationsCache.map(c => {
       const peer = chatPeer(c);
       const last = chatLatestMessages[c.id];
       const unread = last && String(last.sender_id) !== String(currentProfile.id) && !last.read_at;
@@ -218,7 +208,7 @@ async function loadChatConversations() {
         chatAvatar(peer.name, peer.avatar) +
         '<span class="min-w-0 flex-1"><span class="flex items-center justify-between gap-2"><b class="text-sm text-gray-900 truncate">' + escapeHTML(peer.name) + '</b><small class="text-[10px] text-gray-400">' + chatTime(last?.created_at || c.last_message_at) + '</small></span>' +
         '<span class="block text-xs text-gray-500 truncate mt-1">' + escapeHTML(chatPreview(last)) + '</span>' +
-        '<span class="block text-[10px] text-emerald-700 mt-1">طلب مرتبط بالمحادثة</span></span>' +
+        '<span class="block text-[10px] text-emerald-700 mt-1">محادثة مستقلة لهذا الطلب</span></span>' +
         (unread ? '<span class="w-2.5 h-2.5 rounded-full bg-emerald-500"></span>' : '') +
       '</button>';
     }).join('') + '</div>' : '<div class="p-8 text-center"><div class="text-4xl mb-2">💬</div><b class="block text-sm text-gray-700">لا توجد محادثات بعد</b><p class="text-xs text-gray-500 mt-2">يمكنك بدء محادثة من بطاقة عرض السعر أو الطلب المرتبط بها.</p></div>') +
@@ -287,12 +277,7 @@ async function loadChatThread(conversationId) {
   if (!list) return;
 
   const activeConversation = chatConversationsCache.find(c => String(c.id) === String(conversationId));
-  let relatedConversationIds = [conversationId];
-  if (activeConversation) {
-    relatedConversationIds = chatConversationsCache
-      .filter(c => String(c.customer_id) === String(activeConversation.customer_id) && String(c.merchant_id) === String(activeConversation.merchant_id))
-      .map(c => c.id);
-  }
+  // Keep every order's message history isolated to its own conversation.
   const { data, error } = await sb.from('chat_messages')
     .select('*')
     .in('conversation_id', relatedConversationIds)
