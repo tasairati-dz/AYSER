@@ -14,7 +14,7 @@
   overlay.setAttribute('role', 'dialog');
   overlay.setAttribute('aria-modal', 'true');
   overlay.setAttribute('aria-label', 'الماسح الضوئي للمستندات');
-  overlay.innerHTML = '<section id="ayser-document-scanner-panel"><header style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:14px"><div><h2 style="font-weight:900;font-size:18px;color:#10243f">الماسح الضوئي للمستندات</h2><p style="font-size:12px;color:#64748b">امسح الأوراق بالكاميرا أو استورد صوراً من ماسح متصل بالحاسوب</p></div><button type="button" data-close style="border:0;background:#fee2e2;color:#991b1b;border-radius:10px;padding:8px 12px;font-weight:900" aria-label="إغلاق">✕</button></header><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"><button type="button" data-camera style="background:#0e7490;color:white;border:0;border-radius:10px;padding:10px 14px;font-weight:800">تشغيل الكاميرا</button><button type="button" data-capture disabled style="background:#10243f;color:white;border:0;border-radius:10px;padding:10px 14px;font-weight:800;opacity:.45">مسح الصفحة</button><label style="background:#eef2ff;color:#3730a3;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer">استيراد صور / مسح من الجهاز<input data-files type="file" accept="image/*" multiple hidden></label><button type="button" data-export disabled style="background:#15803d;color:white;border:0;border-radius:10px;padding:10px 14px;font-weight:800;opacity:.45">حفظ PDF</button></div><video id="ayser-document-scanner-video" autoplay playsinline muted></video><canvas data-canvas hidden></canvas><p data-status role="status" aria-live="polite" style="font-size:12px;color:#64748b;margin:10px 0">يمكنك التقاط صفحات متعددة ثم جمعها في ملف PDF واحد.</p><div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px"><strong style="color:#10243f">الصفحات الممسوحة</strong><span data-count style="font-size:12px;color:#64748b">0 صفحة</span></div><div id="ayser-document-scanner-pages" data-pages></div><p style="font-size:11px;line-height:1.8;color:#64748b;margin-top:14px">لأجهزة المسح USB أو الشبكية: شغّل المسح من برنامج الجهاز في الحاسوب ثم استورد الصور هنا. المتصفح لا يدعم التحكم العام المباشر بكل أجهزة TWAIN/WIA.</p></section>';
+  overlay.innerHTML = '<section id="ayser-document-scanner-panel"><header style="display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #e5e7eb;padding-bottom:12px;margin-bottom:14px"><div><h2 style="font-weight:900;font-size:18px;color:#10243f">الماسح الضوئي للمستندات</h2><p style="font-size:12px;color:#64748b">امسح الأوراق بالكاميرا أو استورد صوراً من ماسح متصل بالحاسوب</p></div><button type="button" data-close style="border:0;background:#fee2e2;color:#991b1b;border-radius:10px;padding:8px 12px;font-weight:900" aria-label="إغلاق">✕</button></header><div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px"><button type="button" data-camera style="background:#0e7490;color:white;border:0;border-radius:10px;padding:10px 14px;font-weight:800">تشغيل الكاميرا</button><button type="button" data-capture disabled style="background:#10243f;color:white;border:0;border-radius:10px;padding:10px 14px;font-weight:800;opacity:.45">مسح الصفحة</button><label style="background:#eef2ff;color:#3730a3;border-radius:10px;padding:10px 14px;font-weight:800;cursor:pointer">استيراد صور أو PDF من الماسح<input data-files type="file" accept="image/*,application/pdf" multiple hidden></label><button type="button" data-export disabled style="background:#15803d;color:white;border:0;border-radius:10px;padding:10px 14px;font-weight:800;opacity:.45">حفظ PDF</button></div><video id="ayser-document-scanner-video" autoplay playsinline muted></video><canvas data-canvas hidden></canvas><p data-status role="status" aria-live="polite" style="font-size:12px;color:#64748b;margin:10px 0">يمكنك التقاط صفحات متعددة ثم جمعها في ملف PDF واحد.</p><div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0 8px"><strong style="color:#10243f">الصفحات الممسوحة</strong><span data-count style="font-size:12px;color:#64748b">0 صفحة</span></div><div id="ayser-document-scanner-pages" data-pages></div><p style="font-size:11px;line-height:1.8;color:#64748b;margin-top:14px">لأجهزة المسح USB أو الشبكية: شغّل المسح من برنامج الجهاز في الحاسوب ثم استورد الصور هنا. المتصفح لا يدعم التحكم العام المباشر بكل أجهزة TWAIN/WIA.</p></section>';
   document.body.appendChild(overlay);
   const video = overlay.querySelector('video');
   const canvas = overlay.querySelector('canvas');
@@ -55,17 +55,51 @@
     const ctx = canvas.getContext('2d', {alpha:false}); ctx.filter = 'grayscale(0.12) contrast(1.08)'; ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
     addPage(canvas.toDataURL('image/jpeg', 0.9));
   }
+  function loadPdfJs() {
+    return new Promise((resolve, reject) => {
+      if (window.pdfjsLib) return resolve(window.pdfjsLib);
+      const script = document.createElement('script');
+      script.src = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
+      script.onload = () => {
+        if (!window.pdfjsLib) return reject(new Error('تعذر تهيئة قارئ PDF.'));
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        resolve(window.pdfjsLib);
+      };
+      script.onerror = () => reject(new Error('تعذر تحميل قارئ ملفات PDF.'));
+      document.head.appendChild(script);
+    });
+  }
+  async function importPdf(file) {
+    const pdfjs = await loadPdfJs();
+    const bytes = await file.arrayBuffer();
+    const pdfDoc = await pdfjs.getDocument({data:bytes}).promise;
+    for (let pageNo = 1; pageNo <= pdfDoc.numPages; pageNo++) {
+      const page = await pdfDoc.getPage(pageNo);
+      const viewport = page.getViewport({scale:1.6});
+      canvas.width = Math.ceil(viewport.width);
+      canvas.height = Math.ceil(viewport.height);
+      const ctx = canvas.getContext('2d', {alpha:false});
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      await page.render({canvasContext:ctx,viewport}).promise;
+      addPage(canvas.toDataURL('image/jpeg', 0.9));
+    }
+  }
   async function importImages(files) {
-    const selected = Array.from(files || []).filter(file => file.type.startsWith('image/'));
-    if (!selected.length) { setStatus('اختر صوراً بصيغة مدعومة. للمستندات الورقية استخدم برنامج الماسح ثم استورد الصور.', true); return; }
+    const selected = Array.from(files || []).filter(file => file.type.startsWith('image/') || file.type === 'application/pdf');
+    if (!selected.length) { setStatus('اختر صوراً أو ملف PDF من جهازك أو من برنامج الماسح الضوئي.', true); return; }
     for (const file of selected) {
       try {
+        if (file.type === 'application/pdf') {
+          await importPdf(file);
+          continue;
+        }
         const dataUrl = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(file); });
         const img = await new Promise((resolve, reject) => { const image = new Image(); image.onload = () => resolve(image); image.onerror = reject; image.src = dataUrl; });
         canvas.width = img.naturalWidth; canvas.height = img.naturalHeight;
         const ctx = canvas.getContext('2d', {alpha:false}); ctx.filter = 'grayscale(0.08) contrast(1.06)'; ctx.drawImage(img, 0, 0);
         addPage(canvas.toDataURL('image/jpeg', 0.9));
-      } catch (error) { setStatus('تعذرت قراءة أحد الملفات. جرّب صورة أخرى.', true); }
+      } catch (error) { setStatus(error.message || 'تعذرت قراءة أحد الملفات. جرّب ملفاً آخر.', true); }
     }
   }
   function loadPdfLibrary() {
