@@ -17,7 +17,7 @@ async function createReceiptPreviewUrl(value: unknown): Promise<string> {
   let bucket = "pro-receipts";
   let objectPath = raw;
 
-  if (/^https?:\\/\\//i.test(raw)) {
+  if (/^https?:\/\/i.test(raw)) {
     const url = new URL(raw);
     const base = new URL(SUPABASE_URL);
     if (url.origin !== base.origin) {
