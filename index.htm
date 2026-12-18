@@ -1178,66 +1178,52 @@
         : 'فعّل الإشعارات لتصلك الطلبات الجديدة والرسائل وعروض الأسعار فوراً، حتى عندما لا يكون التطبيق مفتوحاً.';
       return '<div class="bg-blue-50 border border-blue-200 rounded-2xl p-3 flex items-center gap-3">' +
         '<div class="text-2xl">🔔</div><div class="flex-1"><div class="text-xs font-extrabold text-blue-900">لا تفوّت أي طلب أو رسالة</div><p class="text-[10px] text-blue-700 mt-1">' + message + '</p></div>' +
-        '<button onclick="requestNotificationPermission()" class="bg-blue-600 text-white px-3 py-2 rounded-xl text-[10px] font-extrabold shrink-0">تفعيل</button></div>';
+        '<button id="push-activation-btn" type="button" onclick="window.requestNotificationPermission()" class="bg-blue-600 text-white px-3 py-2 rounded-xl text-[10px] font-extrabold shrink-0">تفعيل</button></div>';
     }
 
     async function requestNotificationPermission() {
-      const button = document.querySelector('[onclick="requestNotificationPermission()"]');
-      if (!("Notification" in window)) {
-        showToast('هذا المتصفح لا يدعم الإشعارات الفورية. جرّب فتح AYSER من Chrome.', true);
-        return;
-      }
-      if (!window.isSecureContext) {
-        showToast('يجب فتح التطبيق عبر اتصال آمن HTTPS لتفعيل الإشعارات.', true);
-        return;
-      }
-      if (Notification.permission === 'denied') {
-        showToast('الإشعارات محظورة من إعدادات المتصفح. اسمح بها لموقع AYSER ثم أعد المحاولة.', true);
-        return;
-      }
-      if (!window.OneSignalDeferred) {
-        showToast('خدمة الإشعارات لم تجهز بعد. حدّث الصفحة ثم أعد المحاولة.', true);
-        return;
-      }
-
+      const button = document.getElementById('push-activation-btn');
+      const OneSignal = window.__ayserOneSignal;
       if (button) {
         button.disabled = true;
         button.dataset.originalText = button.textContent;
         button.textContent = 'جارٍ التفعيل…';
       }
       try {
-        // Request permission immediately in the real click gesture. Deferring this
-        // call until OneSignalDeferred runs can lose the browser's user activation.
-        const permissionPromise = Notification.permission === 'granted'
-          ? Promise.resolve('granted')
-          : Notification.requestPermission();
-        const permission = await permissionPromise;
-        if (permission !== 'granted') {
-          showToast('لم يتم السماح بالإشعارات. يمكنك السماح بها من إعدادات الموقع.', true);
+        if (!('Notification' in window) || !window.isSecureContext) {
+          showToast('تفعيل الإشعارات يحتاج متصفحاً يدعمها واتصال HTTPS آمناً. افتح AYSER في Chrome أو ثبّته كتطبيق.', true);
+          return;
+        }
+        if (!OneSignal?.Notifications || !OneSignal?.User?.PushSubscription) {
+          showToast('خدمة الإشعارات لم تكتمل تهيئتها بعد. أعد تحميل الصفحة، وإذا استمر الخطأ فالتكامل يحتاج إصلاحاً.', true);
+          console.error('AYSER OneSignal SDK is not initialized');
+          return;
+        }
+        if (Notification.permission === 'denied') {
+          showToast('الإشعارات محظورة لهذا الموقع. افتح إعدادات الموقع في Chrome واسمح بها ثم أعد المحاولة.', true);
           return;
         }
 
-        await new Promise((resolve, reject) => {
-          window.OneSignalDeferred.push(async function(OneSignal) {
-            try {
-              if (currentProfile?.id) await OneSignal.login(String(currentProfile.id));
-              await OneSignal.User.PushSubscription.optIn();
-              syncNotificationButton(OneSignal);
-              if (OneSignal.User.PushSubscription.optedIn) {
-                showToast('✅ تم السماح بالإشعارات وتفعيل الاشتراك على هذا الجهاز.');
-                resolve();
-              } else {
-                showToast('تم السماح من المتصفح، لكن اشتراك OneSignal لم يكتمل. تحقق من إعدادات الموقع وحاول مجدداً.', true);
-                reject(new Error('OneSignal PushSubscription is not opted in'));
-              }
-            } catch (error) {
-              reject(error);
-            }
-          });
-        });
+        // Invoke the SDK permission prompt synchronously from this click handler.
+        if (Notification.permission !== 'granted') {
+          await OneSignal.Notifications.requestPermission();
+        }
+        if (Notification.permission !== 'granted' && OneSignal.Notifications.permission !== true) {
+          showToast('لم تمنح إذن الإشعارات. اسمح بها من إعدادات الموقع ثم أعد المحاولة.', true);
+          return;
+        }
+
+        if (currentProfile?.id) await OneSignal.login(String(currentProfile.id));
+        await OneSignal.User.PushSubscription.optIn();
+        syncNotificationButton(OneSignal);
+        if (OneSignal.User.PushSubscription.optedIn) {
+          showToast('✅ تم تفعيل اشتراك الإشعارات على هذا الجهاز.');
+        } else {
+          showToast('تم منح الإذن، لكن OneSignal لم يكمل الاشتراك. تحقق من إعدادات المتصفح واتصال الإنترنت.', true);
+        }
       } catch (error) {
-        console.error('OneSignal subscription activation failed:', error);
-        showToast('تعذر إكمال اشتراك الإشعارات. تحقق من اتصال الإنترنت ثم أعد المحاولة.', true);
+        console.error('AYSER push activation error:', error);
+        showToast('فشل تفعيل الإشعارات: ' + (error?.message || 'خطأ غير معروف'), true);
       } finally {
         if (button) {
           button.disabled = false;
@@ -1246,6 +1232,7 @@
         }
       }
     }
+    window.requestNotificationPermission = requestNotificationPermission;
 
     function triggerBackgroundNotification(title, body) {
       // Persistent records and background push are generated server-side; avoid duplicate local notifications.
@@ -4961,12 +4948,18 @@
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.OneSignalDeferred.push(async function(OneSignal) {
-      await OneSignal.init({
-        appId: "598d034c-3d51-4e39-bf11-ae84a66dc028",
-        serviceWorkerPath: "/sw.js",
-        serviceWorkerParam: { scope: "/" },
-      });
-      syncNotificationButton(OneSignal);
+      try {
+        await OneSignal.init({
+          appId: "598d034c-3d51-4e39-bf11-ae84a66dc028",
+          serviceWorkerPath: "/sw.js",
+          serviceWorkerParam: { scope: "/" },
+        });
+        window.__ayserOneSignal = OneSignal;
+        syncNotificationButton(OneSignal);
+      } catch (error) {
+        console.error('AYSER OneSignal initialization failed:', error);
+        window.__ayserOneSignal = null;
+      }
     });
   </script>
   <script>
