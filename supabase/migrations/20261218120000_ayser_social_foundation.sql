@@ -54,6 +54,22 @@ drop trigger if exists set_social_follow_visibility_trigger on public.social_fol
 create trigger set_social_follow_visibility_trigger before insert on public.social_follows
 for each row execute function public.set_social_follow_visibility();
 
+
+create or replace function public.guard_social_follow_update()
+returns trigger language plpgsql security definer set search_path=public as $
+begin
+ if old.follower_id is distinct from new.follower_id or old.following_id is distinct from new.following_id
+    or old.following_id <> auth.uid() or old.status <> 'pending'
+    or new.status not in ('accepted','rejected') then
+   raise exception 'Invalid follow request update';
+ end if;
+ return new;
+end;
+$;
+drop trigger if exists guard_social_follow_update_trigger on public.social_follows;
+create trigger guard_social_follow_update_trigger before update on public.social_follows
+for each row execute function public.guard_social_follow_update();
+
 create table if not exists public.social_likes (
  id uuid primary key default gen_random_uuid(), post_id uuid not null references public.social_posts(id) on delete cascade,
  user_id uuid not null references public.social_profiles(id) on delete cascade, created_at timestamptz not null default now(), unique(post_id,user_id)
@@ -134,7 +150,7 @@ drop policy if exists social_posts_read_visible on public.social_posts;
 create policy social_posts_read_visible on public.social_posts for select to authenticated using(
  deleted_at is null and not exists(select 1 from public.social_blocks b where
  (b.blocker_id=auth.uid() and b.blocked_id=author_id) or (b.blocker_id=author_id and b.blocked_id=auth.uid())) and
- (author_id=auth.uid() or visibility='public' or (visibility='followers' and exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=author_id and f.status='accepted')))
+ (author_id=auth.uid() or ((select sp.visibility from public.social_profiles sp where sp.id=author_id)='public' and visibility='public') or (visibility='followers' and exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=author_id and f.status='accepted')))
 );
 drop policy if exists social_posts_insert_self on public.social_posts;
 create policy social_posts_insert_self on public.social_posts for insert to authenticated with check(author_id=auth.uid());
@@ -158,7 +174,7 @@ using(following_id=auth.uid() and status='pending') with check(following_id=auth
 
 drop policy if exists social_likes_read_visible on public.social_likes;
 create policy social_likes_read_visible on public.social_likes for select to authenticated using(exists(select 1 from public.social_posts p where p.id=post_id and p.deleted_at is null and
- (p.author_id=auth.uid() or p.visibility='public' or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))));
+ (p.author_id=auth.uid() or ((select sp.visibility from public.social_profiles sp where sp.id=p.author_id)='public' and p.visibility='public') or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))));
 drop policy if exists social_likes_insert_self on public.social_likes;
 create policy social_likes_insert_self on public.social_likes for insert to authenticated with check(user_id=auth.uid() and exists(select 1 from public.social_posts p where p.id=post_id and p.deleted_at is null and
  (p.author_id=auth.uid() or p.visibility='public' or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))));
@@ -180,7 +196,7 @@ create policy social_saved_posts_owner on public.social_saved_posts for all to a
 drop policy if exists social_stories_read_visible on public.social_stories;
 create policy social_stories_read_visible on public.social_stories for select to authenticated using(expires_at>now() and not exists(select 1 from public.social_blocks b where
  (b.blocker_id=auth.uid() and b.blocked_id=author_id) or (b.blocker_id=author_id and b.blocked_id=auth.uid())) and
- (author_id=auth.uid() or visibility='public' or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=author_id and f.status='accepted')));
+ (author_id=auth.uid() or ((select sp.visibility from public.social_profiles sp where sp.id=author_id)='public' and visibility='public') or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=author_id and f.status='accepted')));
 drop policy if exists social_stories_owner on public.social_stories;
 create policy social_stories_owner on public.social_stories for all to authenticated using(author_id=auth.uid()) with check(author_id=auth.uid());
 

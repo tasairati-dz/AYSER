@@ -1930,7 +1930,7 @@
         if (Array.isArray(post.media_paths) && post.media_paths.length) {
           const signed = await sb.storage.from('social-media').createSignedUrls(post.media_paths, 1800);
           if (!signed.error) mediaHtml = '<div class="grid grid-cols-2 gap-2">' + signed.data.map((m,i) =>
-            m.signedUrl ? '<a href="' + socialEscape(m.signedUrl) + '" target="_blank" rel="noopener"><img src="' + socialEscape(m.signedUrl) + '" alt="وسائط المنشور ' + (i+1) + '" class="w-full rounded-xl object-cover max-h-64"></a>' : ''
+            m.signedUrl ? (String(post.media_paths[i] || '').match(/\\.(mp4|webm)$/i) ? '<video controls playsinline preload="metadata" src="' + socialEscape(m.signedUrl) + '" class="w-full rounded-xl max-h-72"></video>' : '<a href="' + socialEscape(m.signedUrl) + '" target="_blank" rel="noopener"><img src="' + socialEscape(m.signedUrl) + '" alt="وسائط المنشور ' + (i+1) + '" class="w-full rounded-xl object-cover max-h-64"></a>') : ''
           ).join('') + '</div>';
         }
         cards.push('<article class="bg-white rounded-2xl border border-gray-100 p-4 space-y-3">' +
