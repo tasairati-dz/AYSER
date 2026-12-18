@@ -102,6 +102,27 @@ alter table public.social_stories enable row level security;
 alter table public.social_blocks enable row level security;
 alter table public.social_reports enable row level security;
 
+
+create or replace function public.protect_social_profile_identity()
+returns trigger language plpgsql security definer set search_path=public as $
+declare source_profile public.profiles%rowtype;
+begin
+ select * into source_profile from public.profiles where id=new.id;
+ if found then
+  new.display_name := coalesce(source_profile.full_name,'');
+  new.avatar_url := source_profile.avatar_url;
+  new.role := coalesce(source_profile.role,'customer');
+  new.shop_name := source_profile.shop_name;
+  new.wilaya := source_profile.wilaya;
+ end if;
+ new.updated_at := now();
+ return new;
+end;
+$;
+drop trigger if exists protect_social_profile_identity_trigger on public.social_profiles;
+create trigger protect_social_profile_identity_trigger before update on public.social_profiles
+for each row execute function public.protect_social_profile_identity();
+
 drop policy if exists social_profiles_read on public.social_profiles;
 create policy social_profiles_read on public.social_profiles for select to authenticated using(
  id=auth.uid() or visibility='public' or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=id and f.status='accepted')
@@ -165,6 +186,8 @@ create policy social_stories_owner on public.social_stories for all to authentic
 
 drop policy if exists social_blocks_owner on public.social_blocks;
 create policy social_blocks_owner on public.social_blocks for all to authenticated using(blocker_id=auth.uid()) with check(blocker_id=auth.uid());
+drop policy if exists social_blocks_participant_read on public.social_blocks;
+create policy social_blocks_participant_read on public.social_blocks for select to authenticated using(blocker_id=auth.uid() or blocked_id=auth.uid());
 drop policy if exists social_reports_insert_self on public.social_reports;
 create policy social_reports_insert_self on public.social_reports for insert to authenticated with check(reporter_id=auth.uid());
 drop policy if exists social_reports_read_self on public.social_reports;

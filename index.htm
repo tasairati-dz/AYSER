@@ -1757,9 +1757,10 @@
       } catch (e) {}
       const isMer = currentProfile.role === 'merchant';
       const tabsList = isMer ? ['home', 'community', 'chat', 'business', 'settings'] : ['home', 'community', 'chat', 'orders', 'settings'];
+      const activeNavTab = isMer && ['inventory','profits','deals','market','history'].includes(tab) ? 'business' : tab;
       tabsList.forEach(t => {
         const el = document.getElementById(`nav-${t}`);
-        if (el) el.className = `flex-1 min-w-0 flex flex-col items-center font-bold ${isMer ? 'text-[9px]' : 'text-[10px]'} leading-tight ${t === tab ? 'text-cyan-600' : 'text-gray-400'}`;
+        if (el) el.className = `flex-1 min-w-0 flex flex-col items-center font-bold ${isMer ? 'text-[9px]' : 'text-[10px]'} leading-tight ${t === activeNavTab ? 'text-cyan-600' : 'text-gray-400'}`;
       });
       renderCurrentTab();
     }
@@ -3947,6 +3948,11 @@
       const cat = CATEGORIES[selectedCategory] || CATEGORIES.supermarket;
       return `
         <div class="space-y-4">
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="switchTab('deals')" class="bg-white rounded-xl border border-gray-100 p-3 text-center shadow-sm"><span class="block text-xl">⚡</span><span class="text-[10px] font-extrabold text-gray-700">العروض</span></button>
+            <button type="button" onclick="switchTab('market')" class="bg-white rounded-xl border border-gray-100 p-3 text-center shadow-sm"><span class="block text-xl">🛍️</span><span class="text-[10px] font-extrabold text-gray-700">السوق اليومي</span></button>
+            <button type="button" onclick="switchTab('merchants')" class="bg-white rounded-xl border border-gray-100 p-3 text-center shadow-sm"><span class="block text-xl">🏪</span><span class="text-[10px] font-extrabold text-gray-700">المحلات</span></button>
+          </div>
           ${renderPushActivationBanner()}
           <div class="bg-white p-4 rounded-2xl shadow-sm border border-gray-100 space-y-2.5">
             <div class="flex items-center justify-between">
