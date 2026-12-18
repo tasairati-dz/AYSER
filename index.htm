@@ -4400,11 +4400,11 @@
       const expires = currentProfile.pro_expires_at ? new Date(currentProfile.pro_expires_at) : null;
       const active = isProActive();
       const status = active
-        ? 'باقة Pro فعالة' + (expires ? ' حتى ' + expires.toLocaleDateString('ar-DZ') : '')
-        : 'فعّل باقة Pro لمدة 30 يوماً';
+        ? 'باقة AYSER PRO فعالة' + (expires ? ' حتى ' + expires.toLocaleDateString('ar-DZ') : '')
+        : 'فعّل AYSER PRO لمدة 30 يوماً';
       return '<div class="bg-gradient-to-r from-amber-50 to-white border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2">' +
         '<div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">AYSER PRO</div><div class="text-xs font-extrabold text-gray-900 mt-1">' + escapeHTML(status) + '</div><div class="text-[10px] text-gray-500 mt-0.5">1000 دج أو 4 USDT / 30 يوماً</div></div>' +
-        '<button onclick="switchTab(&quot;profile&quot;)" class="bg-amber-600 text-white px-3 py-2 rounded-xl text-[11px] font-extrabold shrink-0">إدارة Pro ⭐</button>' +
+        '<button onclick="switchTab(&quot;profile&quot;)" class="bg-amber-600 text-white px-3 py-2 rounded-xl text-[11px] font-extrabold shrink-0">إدارة AYSER PRO ⭐</button>' +
       '</div>';
     }
 
@@ -4556,7 +4556,7 @@
       const latest = merchantSubscriptionRequests[0] || null;
       const pending = merchantSubscriptionRequests.some(r => r.status === 'pending');
       const statusText = active
-        ? '✓ باقة Pro نشطة'
+        ? '✓ باقة AYSER PRO نشطة'
         : (pending ? '⏳ طلبك قيد المراجعة' : (latest?.status === 'rejected' ? 'لم تتم الموافقة على آخر طلب' : 'غير مشترك حالياً'));
       const expiryText = active && expires
         ? 'صالحة حتى ' + expires.toLocaleDateString('ar-DZ')
