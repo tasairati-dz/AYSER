@@ -15,24 +15,27 @@ returns trigger
 language plpgsql
 security definer
 set search_path = pg_catalog, public, pg_temp
-as $
+as $$
 declare
   v_title text;
   v_body text;
   v_type text;
 begin
-  if new.stock_qty is not distinct from old.stock_qty then
+  if tg_op = 'UPDATE' and new.stock_qty is not distinct from old.stock_qty
+     and new.min_stock is not distinct from old.min_stock then
     return new;
   end if;
 
-  if coalesce(new.stock_qty, 0) = 0 and coalesce(old.stock_qty, 0) > 0 then
+  if coalesce(new.stock_qty, 0) = 0
+     and (tg_op = 'INSERT' or coalesce(old.stock_qty, 0) > 0) then
     v_title := 'نفد المخزون';
     v_body := 'نفدت كمية المنتج: ' || coalesce(new.item_name, 'منتج');
     v_type := 'inventory_out_of_stock';
   elsif coalesce(new.stock_qty, 0) > 0
     and coalesce(new.stock_qty, 0) <= coalesce(new.min_stock, 5)
-    and (coalesce(old.stock_qty, 0) > coalesce(old.min_stock, 5)
-      or coalesce(old.min_stock, 5) is distinct from coalesce(new.min_stock, 5)) then
+    and (tg_op = 'INSERT'
+      or coalesce(old.stock_qty, 0) > coalesce(old.min_stock, 5)
+      or old.min_stock is distinct from new.min_stock) then
     v_title := 'المخزون منخفض';
     v_body := 'بقيت ' || new.stock_qty::text || ' من المنتج: ' || coalesce(new.item_name, 'منتج');
     v_type := 'inventory_low_stock';
@@ -60,7 +63,7 @@ $$;
 
 drop trigger if exists trg_notify_merchant_inventory_level on public.merchant_inventory;
 create trigger trg_notify_merchant_inventory_level
-after update of stock_qty, min_stock on public.merchant_inventory
+after insert or update of stock_qty, min_stock on public.merchant_inventory
 for each row execute function public.notify_merchant_inventory_level();
 
 -- Deduct inventory for normal orders at the moment delivery is confirmed.
