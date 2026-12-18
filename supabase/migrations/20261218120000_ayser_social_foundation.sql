@@ -177,16 +177,16 @@ create policy social_likes_read_visible on public.social_likes for select to aut
  (p.author_id=auth.uid() or ((select sp.visibility from public.social_profiles sp where sp.id=p.author_id)='public' and p.visibility='public') or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))));
 drop policy if exists social_likes_insert_self on public.social_likes;
 create policy social_likes_insert_self on public.social_likes for insert to authenticated with check(user_id=auth.uid() and exists(select 1 from public.social_posts p where p.id=post_id and p.deleted_at is null and
- (p.author_id=auth.uid() or p.visibility='public' or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))));
+ (p.author_id=auth.uid() or ((select sp.visibility from public.social_profiles sp where sp.id=p.author_id)='public' and p.visibility='public') or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))));
 drop policy if exists social_likes_delete_self on public.social_likes;
 create policy social_likes_delete_self on public.social_likes for delete to authenticated using(user_id=auth.uid());
 
 drop policy if exists social_comments_read_visible on public.social_comments;
 create policy social_comments_read_visible on public.social_comments for select to authenticated using(exists(select 1 from public.social_posts p where p.id=post_id and p.deleted_at is null and
- (p.author_id=auth.uid() or p.visibility='public' or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))));
+ (p.author_id=auth.uid() or ((select sp.visibility from public.social_profiles sp where sp.id=p.author_id)='public' and p.visibility='public') or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))));
 drop policy if exists social_comments_insert_self on public.social_comments;
 create policy social_comments_insert_self on public.social_comments for insert to authenticated with check(user_id=auth.uid() and exists(select 1 from public.social_posts p where p.id=post_id and p.deleted_at is null and
- (p.author_id=auth.uid() or p.visibility='public' or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))));
+ (p.author_id=auth.uid() or ((select sp.visibility from public.social_profiles sp where sp.id=p.author_id)='public' and p.visibility='public') or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))));
 drop policy if exists social_comments_delete_owner on public.social_comments;
 create policy social_comments_delete_owner on public.social_comments for delete to authenticated using(user_id=auth.uid() or exists(select 1 from public.social_posts p where p.id=post_id and p.author_id=auth.uid()));
 
@@ -218,9 +218,9 @@ drop policy if exists social_media_read_authorized on storage.objects;
 create policy social_media_read_authorized on storage.objects for select to authenticated using(bucket_id='social-media' and (
  (storage.foldername(name))[1]=(select auth.uid())::text or
  exists(select 1 from public.social_posts p where p.media_paths @> array[name] and p.deleted_at is null and
-  (p.author_id=auth.uid() or p.visibility='public' or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))) or
+  (p.author_id=auth.uid() or ((select sp.visibility from public.social_profiles sp where sp.id=p.author_id)='public' and p.visibility='public') or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=p.author_id and f.status='accepted'))) or
  exists(select 1 from public.social_stories s where s.media_path=name and s.expires_at>now() and
-  (s.author_id=auth.uid() or s.visibility='public' or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=s.author_id and f.status='accepted')))
+  (s.author_id=auth.uid() or ((select sp.visibility from public.social_profiles sp where sp.id=s.author_id)='public' and s.visibility='public') or exists(select 1 from public.social_follows f where f.follower_id=auth.uid() and f.following_id=s.author_id and f.status='accepted')))
 ));
 drop policy if exists social_media_delete_owner on storage.objects;
 create policy social_media_delete_owner on storage.objects for delete to authenticated using(bucket_id='social-media' and (storage.foldername(name))[1]=(select auth.uid())::text);
