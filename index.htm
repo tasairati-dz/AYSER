@@ -322,7 +322,7 @@
   <div id="app-view" class="hidden">
     <header class="bg-cyan-600 text-white px-4 py-3.5 sticky top-0 z-30 shadow-sm flex items-center justify-between">
       <div class="flex items-center gap-2.5">
-        <div id="header-avatar" class="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center overflow-hidden border border-white/30 text-xs font-extrabold">DZ</div>
+        <div id="header-avatar" role="button" tabindex="0" aria-label="فتح الملف الشخصي" title="الملف الشخصي" onclick="openSocialProfile(currentProfile.id)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSocialProfile(currentProfile.id)}" class="w-9 h-9 bg-white/20 rounded-full flex items-center justify-center overflow-hidden border border-white/30 text-xs font-extrabold cursor-pointer">DZ</div>
         <div>
           <div class="flex items-center gap-2">
             <span class="font-extrabold text-base">AYSER – أيسر</span>
