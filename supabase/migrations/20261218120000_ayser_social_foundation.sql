@@ -13,7 +13,7 @@ create table if not exists public.social_profiles (
 );
 
 create or replace function public.sync_social_profile_from_profile()
-returns trigger language plpgsql security definer set search_path='' as $
+returns trigger language plpgsql security definer set search_path='' as $$
 begin
   insert into public.social_profiles(id,display_name,avatar_url,role,shop_name,wilaya)
   values(new.id,coalesce(new.full_name,''),new.avatar_url,coalesce(new.role,'customer'),new.shop_name,new.wilaya)
@@ -42,7 +42,7 @@ create table if not exists public.social_follows (
  created_at timestamptz not null default now(), unique(follower_id,following_id), check(follower_id<>following_id)
 );
 create or replace function public.set_social_follow_visibility()
-returns trigger language plpgsql security definer set search_path='' as $
+returns trigger language plpgsql security definer set search_path='' as $$
 declare target_visibility text;
 begin
  select visibility into target_visibility from public.social_profiles where id=new.following_id;
