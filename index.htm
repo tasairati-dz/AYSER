@@ -1182,28 +1182,69 @@
     }
 
     async function requestNotificationPermission() {
-      if (!("Notification" in window)) return showToast('متصفحك لا يدعم الإشعارات الفورية', true);
-      if (!window.OneSignalDeferred) return showToast('خدمة الإشعارات لم تكتمل جاهزيتها، أعد المحاولة بعد لحظات', true);
+      const button = document.querySelector('[onclick="requestNotificationPermission()"]');
+      if (!("Notification" in window)) {
+        showToast('هذا المتصفح لا يدعم الإشعارات الفورية. جرّب فتح AYSER من Chrome.', true);
+        return;
+      }
+      if (!window.isSecureContext) {
+        showToast('يجب فتح التطبيق عبر اتصال آمن HTTPS لتفعيل الإشعارات.', true);
+        return;
+      }
+      if (Notification.permission === 'denied') {
+        showToast('الإشعارات محظورة من إعدادات المتصفح. اسمح بها لموقع AYSER ثم أعد المحاولة.', true);
+        return;
+      }
+      if (!window.OneSignalDeferred) {
+        showToast('خدمة الإشعارات لم تجهز بعد. حدّث الصفحة ثم أعد المحاولة.', true);
+        return;
+      }
 
-      window.OneSignalDeferred.push(async function(OneSignal) {
-        try {
-          await OneSignal.Notifications.requestPermission();
-          if (OneSignal.Notifications.permission === true || Notification.permission === 'granted') {
-            await OneSignal.User.PushSubscription.optIn();
-            syncNotificationButton(OneSignal);
-            if (OneSignal.User.PushSubscription.optedIn) {
-              showToast('✅ تم تفعيل اشتراك الإشعارات لهذا الحساب');
-            } else {
-              showToast('تم السماح بالإشعارات، لكن الاشتراك لم يكتمل. أعد المحاولة بعد تحديث الصفحة.', true);
-            }
-          } else {
-            showToast('لم يتم السماح بالإشعارات. يمكنك تفعيلها من إعدادات المتصفح', true);
-          }
-        } catch (error) {
-          console.error('OneSignal permission error:', error);
-          showToast('تعذر تفعيل الإشعارات حالياً. تحقق من إعدادات المتصفح وحاول مجدداً', true);
+      if (button) {
+        button.disabled = true;
+        button.dataset.originalText = button.textContent;
+        button.textContent = 'جارٍ التفعيل…';
+      }
+      try {
+        // Request permission immediately in the real click gesture. Deferring this
+        // call until OneSignalDeferred runs can lose the browser's user activation.
+        const permissionPromise = Notification.permission === 'granted'
+          ? Promise.resolve('granted')
+          : Notification.requestPermission();
+        const permission = await permissionPromise;
+        if (permission !== 'granted') {
+          showToast('لم يتم السماح بالإشعارات. يمكنك السماح بها من إعدادات الموقع.', true);
+          return;
         }
-      });
+
+        await new Promise((resolve, reject) => {
+          window.OneSignalDeferred.push(async function(OneSignal) {
+            try {
+              if (currentProfile?.id) await OneSignal.login(String(currentProfile.id));
+              await OneSignal.User.PushSubscription.optIn();
+              syncNotificationButton(OneSignal);
+              if (OneSignal.User.PushSubscription.optedIn) {
+                showToast('✅ تم السماح بالإشعارات وتفعيل الاشتراك على هذا الجهاز.');
+                resolve();
+              } else {
+                showToast('تم السماح من المتصفح، لكن اشتراك OneSignal لم يكتمل. تحقق من إعدادات الموقع وحاول مجدداً.', true);
+                reject(new Error('OneSignal PushSubscription is not opted in'));
+              }
+            } catch (error) {
+              reject(error);
+            }
+          });
+        });
+      } catch (error) {
+        console.error('OneSignal subscription activation failed:', error);
+        showToast('تعذر إكمال اشتراك الإشعارات. تحقق من اتصال الإنترنت ثم أعد المحاولة.', true);
+      } finally {
+        if (button) {
+          button.disabled = false;
+          button.textContent = button.dataset.originalText || 'تفعيل';
+          delete button.dataset.originalText;
+        }
+      }
     }
 
     function triggerBackgroundNotification(title, body) {
