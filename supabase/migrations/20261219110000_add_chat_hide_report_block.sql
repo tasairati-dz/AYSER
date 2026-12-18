@@ -186,3 +186,29 @@ using (
       )
   )
 );
+
+
+create or replace function public.guard_chat_conversation_not_blocked()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $$
+begin
+  if exists (
+    select 1 from public.chat_user_blocks b
+    where (b.blocker_id = new.customer_id and b.blocked_id = new.merchant_id)
+       or (b.blocker_id = new.merchant_id and b.blocked_id = new.customer_id)
+  ) then
+    raise exception 'Chat is unavailable because one participant blocked the other';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists chat_conversation_block_guard on public.chat_conversations;
+create trigger chat_conversation_block_guard
+before insert or update of customer_id, merchant_id on public.chat_conversations
+for each row execute function public.guard_chat_conversation_not_blocked();
+
+revoke all on function public.guard_chat_conversation_not_blocked() from public, anon, authenticated;
