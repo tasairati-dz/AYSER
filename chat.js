@@ -221,8 +221,13 @@ function renderChatThreadShell(root, conversation) {
     '<div class="p-3 border-b border-gray-100 flex items-center gap-2 bg-white">' +
       '<button type="button" onclick="backToChatList()" class="p-2 rounded-lg bg-gray-100 text-gray-700" aria-label="رجوع">‹</button>' +
       chatAvatar(peer.name, peer.avatar, 'w-10 h-10') +
-      '<button type="button" onclick="startVoiceCall()" class="shrink-0 bg-emerald-50 text-emerald-700 rounded-xl px-3 py-2 text-sm font-extrabold" aria-label="اتصال صوتي" title="اتصال صوتي">📞</button>' +
-      '<div class="min-w-0 flex-1"><b class="block text-sm text-gray-900 truncate">' + escapeHTML(peer.name) + '</b><span class="text-[10px] text-gray-500">محادثة مستمرة بينكما في تسعيرتي DZ</span></div>' +
+      '<div class="min-w-0 flex-1"><b class="block text-sm text-gray-900 truncate">' + escapeHTML(peer.name) + '</b><span class="text-[10px] text-gray-500">محادثة مرتبطة بالطلب</span></div>' +
+      '<button type="button" onclick="startVoiceCall()" class="shrink-0 bg-emerald-50 text-emerald-700 rounded-xl px-2.5 py-2 text-sm font-extrabold" aria-label="اتصال صوتي" title="اتصال صوتي">📞</button>' +
+    '</div>' +
+    '<div class="flex flex-wrap gap-2 px-3 py-2 border-b border-gray-100 bg-gray-50">' +
+      '<button type="button" onclick="hideChatConversation()" class="rounded-lg bg-white border border-gray-200 px-3 py-1.5 text-[10px] font-bold text-gray-700">🗑️ حذف من قائمتي</button>' +
+      '<button type="button" onclick="reportChatConversation()" class="rounded-lg bg-white border border-amber-200 px-3 py-1.5 text-[10px] font-bold text-amber-700">⚑ إبلاغ</button>' +
+      '<button type="button" onclick="blockChatPeer()" class="rounded-lg bg-white border border-red-200 px-3 py-1.5 text-[10px] font-bold text-red-700">🚫 حظر المستخدم</button>' +
     '</div>' +
     '<div id="chat-messages-list" class="flex-1 overflow-y-auto p-3 space-y-2 bg-gray-50"><div class="text-center text-xs text-gray-400 py-6">جاري تحميل الرسائل...</div></div>' +
     '<div class="border-t border-gray-100 p-2 bg-white space-y-2">' +
@@ -276,11 +281,11 @@ async function loadChatThread(conversationId) {
   const list = document.getElementById('chat-messages-list');
   if (!list) return;
 
-  const activeConversation = chatConversationsCache.find(c => String(c.id) === String(conversationId));
-  // Keep every order's message history isolated to its own conversation.
+  // Each order has its own thread; fetch and mark read only this conversation.
+  const relatedConversationIds = [String(conversationId)];
   const { data, error } = await sb.from('chat_messages')
     .select('*')
-    .in('conversation_id', relatedConversationIds)
+    .eq('conversation_id', conversationId)
     .order('created_at', { ascending: true })
     .limit(300);
 
@@ -317,7 +322,65 @@ async function loadChatThread(conversationId) {
   }).join('') : '<div class="text-center text-xs text-gray-400 py-10">هذه بداية المحادثة. أرسل أول رسالة الآن.</div>';
 
   list.scrollTop = list.scrollHeight;
-  for (const relatedId of relatedConversationIds) await sb.rpc('mark_chat_messages_read', { p_conversation_id: relatedId });
+  await sb.rpc('mark_chat_messages_read', { p_conversation_id: conversationId });
+}
+
+async function hideChatConversation() {
+  const id = chatActiveConversationId;
+  if (!id || !currentProfile) return;
+  if (!window.confirm('سيتم إخفاء هذه المحادثة من قائمتك فقط. لن تُحذف رسائل الطرف الآخر. هل تريد المتابعة؟')) return;
+  const { error } = await sb.from('chat_conversation_hides').upsert(
+    { conversation_id: id, user_id: currentProfile.id },
+    { onConflict: 'conversation_id,user_id' }
+  );
+  if (error) return showToast('تعذر حذف المحادثة من قائمتك: ' + error.message, true);
+  chatActiveConversationId = null;
+  localStorage.removeItem('tasairati_chat_conversation');
+  const url = new URL(window.location.href);
+  url.searchParams.delete('conversation_id');
+  url.searchParams.set('tab','chat');
+  window.history.replaceState({}, '', url);
+  showToast('تم إخفاء المحادثة من قائمتك.');
+  await loadChatConversations();
+}
+
+async function reportChatConversation() {
+  const conversation = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
+  if (!conversation || !currentProfile) return;
+  const peer = chatPeer(conversation);
+  const reason = window.prompt('ما سبب الإبلاغ؟ اكتب: احتيال، إساءة، تحرش، رسائل مزعجة، أو سبب آخر.');
+  if (!reason || !reason.trim()) return;
+  const details = window.prompt('تفاصيل إضافية (اختياري):') || '';
+  const { error } = await sb.from('chat_reports').insert({
+    reporter_id: currentProfile.id,
+    conversation_id: conversation.id,
+    reported_user_id: peer.id,
+    reason: reason.trim().slice(0,120),
+    details: details.trim().slice(0,2000)
+  });
+  if (error) return showToast('تعذر إرسال البلاغ: ' + error.message, true);
+  showToast('تم إرسال البلاغ للمراجعة. شكراً لمساعدتنا في حماية المجتمع.');
+}
+
+async function blockChatPeer() {
+  const conversation = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
+  if (!conversation || !currentProfile) return;
+  const peer = chatPeer(conversation);
+  if (!peer.id) return showToast('تعذر تحديد الحساب المراد حظره.', true);
+  if (!window.confirm('هل تريد حظر هذا المستخدم؟ سيُمنع التواصل بينكما وتختفي المحادثة من قائمتك.')) return;
+  const { error } = await sb.from('chat_user_blocks').upsert(
+    { blocker_id: currentProfile.id, blocked_id: peer.id },
+    { onConflict: 'blocker_id,blocked_id' }
+  );
+  if (error) return showToast('تعذر حظر المستخدم: ' + error.message, true);
+  chatActiveConversationId = null;
+  localStorage.removeItem('tasairati_chat_conversation');
+  const url = new URL(window.location.href);
+  url.searchParams.delete('conversation_id');
+  url.searchParams.set('tab','chat');
+  window.history.replaceState({}, '', url);
+  showToast('تم حظر المستخدم ومنع التواصل بينكما.');
+  await loadChatConversations();
 }
 
 async function sendChatText(event) {
