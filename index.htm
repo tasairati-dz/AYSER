@@ -401,6 +401,7 @@
     let dealImages = [];
     let myRequests = [];
     let openRequests = [];
+    let ordersLoadError = null;
     let flashDeals = [];
     let historyRequests = [];
     let merchantDeliveredRequests = [];
@@ -1766,6 +1767,11 @@
     }
 
     async function loadAllData() {
+      ordersLoadError = null;
+      myRequests = [];
+      openRequests = [];
+      historyRequests = [];
+      merchantDeliveredRequests = [];
       try {
         const nowIso = new Date().toISOString();
         const { data: dealsData } = await sb
@@ -1809,12 +1815,17 @@
         }
 
         if (currentProfile.role === 'customer') {
-          const { data } = await sb
+          const { data, error } = await sb
             .from('quote_requests')
             .select('*, quote_offers(*, profiles:merchant_public_profiles!quote_offers_merchant_id_fkey(shop_name, full_name, phone, wilaya, municipality, avatar_url, category, latitude, longitude, delivery_settings))')
             .eq('customer_id', currentProfile.id)
             .order('created_at', { ascending: false });
-          myRequests = (data || []).filter(r => !(r.title || '').startsWith('[بيع مباشر]'));
+          if (error) {
+            ordersLoadError = error.message || 'تعذر تحميل طلباتك من قاعدة البيانات.';
+            console.error('Customer orders load failed:', error);
+          } else {
+            myRequests = (data || []).filter(r => !(r.title || '').startsWith('[بيع مباشر]'));
+          }
           historyRequests = myRequests.filter(r => r.status === 'delivered');
         } else {
           let query = sb
@@ -1825,7 +1836,11 @@
           if (!showAllWilayas) {
             query = query.eq('wilaya', currentProfile.wilaya);
           }
-          const { data } = await query;
+          const { data, error } = await query;
+          if (error) {
+            ordersLoadError = error.message || 'تعذر تحميل الطلبات الموجهة إلى متجرك.';
+            console.error('Merchant orders load failed:', error);
+          }
           let allReqs = data || [];
           
           if (!showAllWilayas && currentProfile.category) {
@@ -1859,6 +1874,7 @@
           merchantSubscriptionRequests = subscriptionError ? [] : (subscriptionData || []);
         }
       } catch (err) {
+        if (!ordersLoadError) ordersLoadError = err?.message || 'حدث خطأ أثناء تحميل بيانات التطبيق.';
         loadOfflineInventoryFallback();
         console.error(err);
       }
@@ -1869,6 +1885,7 @@
     // AYSER Community: live social feed. The companion migration creates the isolated social schema.
     function renderMerchantBusinessHub() {
       const links = [
+        ['orders','📋','الطلبات ومتابعتها'],
         ['inventory','📦','المخزون والمنتجات'],
         ['profits','💰','الأرباح والتحليلات'],
         ['deals','⚡','العروض السريعة'],
@@ -1999,7 +2016,21 @@
       if (!userId || !main) return;
       const result = await sb.from('social_profiles').select('*').eq('id',userId).maybeSingle();
       if (result.error || !result.data) {
-        main.innerHTML = '<div class="bg-white rounded-2xl p-5 text-center text-sm text-gray-500">تعذر تحميل الملف الشخصي الاجتماعي. تحقق من تهيئة قاعدة البيانات والصلاحيات.</div>';
+        if (String(userId) === String(currentProfile.id)) {
+          const avatar = currentProfile.avatar_url
+            ? '<img src="' + socialEscape(currentProfile.avatar_url) + '" alt="" class="w-24 h-24 rounded-full object-cover mx-auto border-2 border-cyan-500">'
+            : '<div class="w-24 h-24 rounded-full bg-cyan-50 text-cyan-700 mx-auto flex items-center justify-center text-3xl">👤</div>';
+          main.innerHTML = '<section class="bg-white rounded-2xl border border-gray-100 p-5 text-center space-y-3">' +
+            avatar +
+            '<h2 class="font-extrabold text-base text-gray-900">' + socialEscape(currentProfile.shop_name || currentProfile.full_name || 'حساب أيسر') + '</h2>' +
+            '<p class="text-xs text-gray-500">' + socialEscape(currentProfile.role === 'merchant' ? 'حساب تاجر' : 'حساب زبون') + ' • ' + socialEscape(currentProfile.wilaya || '') + '</p>' +
+            (currentProfile.shop_name ? '<p class="text-sm text-gray-700">' + socialEscape(currentProfile.shop_name) + '</p>' : '') +
+            '<p class="text-[10px] text-amber-700 bg-amber-50 rounded-xl p-3">الملف الشخصي الاجتماعي قيد تهيئة قاعدة البيانات. يمكنك عرض بيانات حسابك وتعديلها الآن.</p>' +
+            '<button type="button" onclick="switchTab(\'settings\')" class="w-full bg-cyan-700 text-white rounded-xl py-2.5 text-xs font-extrabold">إعدادات الحساب وتعديل البيانات</button>' +
+          '</section>';
+          return;
+        }
+        main.innerHTML = '<div class="bg-white rounded-2xl p-5 text-center text-sm text-gray-500">تعذر تحميل الملف الشخصي. قد يكون الحساب غير متاح أو أن إعدادات الخصوصية تمنع عرضه.</div>';
         return;
       }
       const p = result.data;
@@ -2055,6 +2086,10 @@
       }
       if (currentTab === 'business' && currentProfile.role === 'merchant') {
         main.innerHTML = renderMerchantBusinessHub();
+        return;
+      }
+      if (currentTab === 'orders') {
+        main.innerHTML = currentProfile.role === 'merchant' ? renderMerchantOrdersView() : renderCustomerOrders();
         return;
       }
       if (currentTab === 'settings' || currentTab === 'profile') {
@@ -4122,7 +4157,8 @@
     }
 
     function renderCustomerOrders() {
-      if (myRequests.length === 0) return `<div class="text-center py-12 bg-white rounded-2xl border border-gray-100 p-6"><p class="font-bold text-gray-700">لم ترسل أي طلب تسعيرة بعد</p></div>`;
+      if (ordersLoadError) return `<div class="bg-white rounded-2xl border border-red-100 p-5 text-center space-y-3"><div class="text-3xl">⚠️</div><p class="font-extrabold text-sm text-gray-800">تعذر تحميل طلباتك</p><p class="text-xs text-gray-500 break-words">${escapeHTML(ordersLoadError)}</p><button type="button" onclick="loadAllData()" class="bg-cyan-700 text-white rounded-xl px-5 py-2.5 text-xs font-extrabold">إعادة المحاولة</button></div>`;
+      if (myRequests.length === 0) return `<div class="text-center py-12 bg-white rounded-2xl border border-gray-100 p-6"><div class="text-3xl mb-2">📦</div><p class="font-bold text-gray-700">لم ترسل أي طلب تسعيرة بعد</p><button type="button" onclick="loadAllData()" class="mt-3 text-cyan-700 text-xs font-bold">تحديث الطلبات ↻</button></div>`;
       return `<div class="space-y-4">
         <div class="bg-white p-2.5 rounded-2xl border border-gray-100 flex items-center justify-between">
           <span class="text-xs font-bold text-gray-600 px-1">ترتيب العروض حسب:</span>
@@ -4264,6 +4300,23 @@
         '<div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">TASAIRATI PRO</div><div class="text-xs font-extrabold text-gray-900 mt-1">' + escapeHTML(status) + '</div><div class="text-[10px] text-gray-500 mt-0.5">1000 دج أو 4 USDT / 30 يوماً</div></div>' +
         '<button onclick="switchTab(&quot;profile&quot;)" class="bg-amber-600 text-white px-3 py-2 rounded-xl text-[11px] font-extrabold shrink-0">إدارة Pro ⭐</button>' +
       '</div>';
+    }
+
+    function renderMerchantOrdersView() {
+      if (ordersLoadError) return `<div class="bg-white rounded-2xl border border-red-100 p-5 text-center space-y-3"><div class="text-3xl">⚠️</div><p class="font-extrabold text-sm text-gray-800">تعذر تحميل طلبات متجرك</p><p class="text-xs text-gray-500 break-words">${escapeHTML(ordersLoadError)}</p><button type="button" onclick="loadAllData()" class="bg-cyan-700 text-white rounded-xl px-5 py-2.5 text-xs font-extrabold">إعادة المحاولة</button></div>`;
+      return `<div class="space-y-4">
+        <div class="flex items-center justify-between bg-white rounded-2xl border border-gray-100 p-3">
+          <div><h2 class="font-extrabold text-sm text-gray-900">طلبات متجرك</h2><p class="text-[10px] text-gray-500 mt-1">الطلبات الجديدة والمؤكدة ومتابعة التسليم</p></div>
+          <button type="button" onclick="loadAllData()" class="text-cyan-700 text-xs font-extrabold">تحديث ↻</button>
+        </div>
+        <div class="grid grid-cols-3 gap-2">
+          <div class="bg-white rounded-xl border border-gray-100 p-3 text-center"><b class="block text-lg text-cyan-700">${openRequests.length}</b><span class="text-[10px] text-gray-500">جديدة</span></div>
+          <div class="bg-white rounded-xl border border-gray-100 p-3 text-center"><b class="block text-lg text-cyan-700">${historyRequests.length}</b><span class="text-[10px] text-gray-500">مؤكدة</span></div>
+          <div class="bg-white rounded-xl border border-gray-100 p-3 text-center"><b class="block text-lg text-cyan-700">${merchantDeliveredRequests.length}</b><span class="text-[10px] text-gray-500">مكتملة</span></div>
+        </div>
+        <section><h3 class="font-extrabold text-sm text-gray-800 mb-2">الطلبات الجديدة</h3>${renderMerchantDashboard()}</section>
+        <section><h3 class="font-extrabold text-sm text-gray-800 mb-2">الطلبات المؤكدة ومتابعة التسليم</h3>${renderHistoryView()}</section>
+      </div>`;
     }
 
     function renderMerchantDashboard() {
@@ -4478,10 +4531,11 @@
         <div class="bg-white rounded-2xl p-5 shadow-sm border border-gray-100 space-y-4">
           <div class="text-center pb-3 border-b border-gray-100">
             <div class="relative inline-block">
-              <div id="edit-avatar-preview" class="w-20 h-20 rounded-full overflow-hidden mx-auto">${avatarHtml}</div>
-              <label class="absolute bottom-1 left-1 bg-cyan-600 text-white p-1.5 rounded-full cursor-pointer shadow text-xs">
+              <div id="edit-avatar-preview" role="button" tabindex="0" aria-label="فتح الملف الشخصي" onclick="openSocialProfile(currentProfile.id)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openSocialProfile(currentProfile.id)}" class="w-20 h-20 rounded-full overflow-hidden mx-auto cursor-pointer">${avatarHtml}</div>
+              <label onclick="event.stopPropagation()" class="absolute bottom-1 left-1 bg-cyan-600 text-white p-1.5 rounded-full cursor-pointer shadow text-xs">
                 📷 <input type="file" accept="image/*" onchange="handleEditAvatarUpload(event)" class="hidden">
               </label>
+              <button type="button" onclick="openSocialProfile(currentProfile.id)" class="mt-2 text-[11px] font-extrabold text-cyan-700">عرض الملف الشخصي</button>
             </div>
             <h2 class="font-extrabold text-base text-gray-900 mt-1">${escapeHTML(currentProfile.shop_name || currentProfile.full_name)}</h2>
             <p class="text-xs text-gray-400">تعديل بيانات الحساب الشخصي وموقع المحل على الخريطة</p>
