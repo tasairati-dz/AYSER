@@ -232,7 +232,7 @@ function renderChatThreadShell(root, conversation) {
       '<button type="button" onclick="backToChatList()" class="p-2 rounded-lg bg-gray-100 text-gray-700" aria-label="رجوع">‹</button>' +
       chatAvatar(peer.name, peer.avatar, 'w-10 h-10') +
       '<button type="button" onclick="startVoiceCall()" class="shrink-0 bg-emerald-50 text-emerald-700 rounded-xl px-3 py-2 text-sm font-extrabold" aria-label="اتصال صوتي" title="اتصال صوتي">📞</button>' +
-      '<div class="min-w-0 flex-1"><b class="block text-sm text-gray-900 truncate">' + escapeHTML(peer.name) + '</b><span class="text-[10px] text-gray-500">محادثة مرتبطة بطلب في تسعيرتي DZ</span></div>' +
+      '<div class="min-w-0 flex-1"><b class="block text-sm text-gray-900 truncate">' + escapeHTML(peer.name) + '</b><span class="text-[10px] text-gray-500">محادثة مستمرة بينكما في تسعيرتي DZ</span></div>' +
     '</div>' +
     '<div id="chat-messages-list" class="flex-1 overflow-y-auto p-3 space-y-2 bg-gray-50"><div class="text-center text-xs text-gray-400 py-6">جاري تحميل الرسائل...</div></div>' +
     '<div class="border-t border-gray-100 p-2 bg-white space-y-2">' +
