@@ -4602,9 +4602,9 @@
             <h2 class="font-extrabold text-base text-gray-900 mt-1">${escapeHTML(currentProfile.shop_name || currentProfile.full_name)}</h2>
             <p class="text-xs text-gray-400">تعديل بيانات الحساب الشخصي وموقع المحل على الخريطة</p>
           </div>
-          ${isMerchant ? renderProSubscriptionCard() : ''}
-
-          <div class="space-y-3">
+          <details open class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+            <summary class="list-none cursor-pointer p-4 flex items-center justify-between font-extrabold text-sm text-gray-900"><span>👤 إعدادات الحساب</span><span class="text-gray-400">⌄</span></summary>
+            <div class="px-4 pb-4 space-y-3">
             <div>
               <label class="block text-xs font-bold text-gray-700 mb-1">الاسم الكامل</label>
               <input type="text" id="edit-name" value="${escapeHTML(currentProfile.full_name || '')}" class="w-full px-3 py-2.5 rounded-xl border border-gray-200 text-sm outline-none">
@@ -4664,10 +4664,64 @@
               حفظ التعديلات
             </button>
           </div>
-          <div class="pt-3 border-t border-gray-100 space-y-2">
-            <a href="/download.html" class="block w-full bg-blue-50 text-blue-700 font-bold py-2.5 rounded-xl text-xs text-center">📥 صفحة تحميل وتثبيت التطبيق</a>
-            <button onclick="handleLogout()" class="w-full bg-red-50 text-red-600 font-bold py-2.5 rounded-xl text-xs">تسجيل الخروج</button>
-          </div>
+            </div>
+          </details>
+
+          ${isMerchant ? '<details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden"><summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">💳 الاشتراك والباقات</summary><div class="px-4 pb-4">' + renderProSubscriptionCard() + '</div></details>' : ''}
+
+          <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+            <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">📱 إعدادات التطبيق</summary>
+            <div class="px-4 pb-4 space-y-3 text-xs text-gray-600">
+              <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">اللغة</b><p>العربية هي اللغة الافتراضية. إعداد اختيار العربية والإنجليزية والفرنسية ومزامنته مع الحساب ضمن مرحلة تفعيل نظام الترجمة الشامل.</p></div>
+              <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">الدولة والمنطقة والعملة</b><p>سيتم ربط اختيار الدولة والتقسيمات الإدارية والعملة وطرق الدفع والتوصيل بإعدادات الدولة من لوحة الإدارة.</p></div>
+              <button type="button" onclick="switchTab('notifications')" class="w-full text-right rounded-xl border border-gray-100 p-3 font-bold text-gray-800">🔔 إعدادات الإشعارات ومركز التنبيهات <span class="float-left text-cyan-700">فتح</span></button>
+              <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">الخصوصية والأمان</b><p>إعدادات ظهور الهاتف ومشاركته موجودة ضمن إعدادات الحساب أعلاه؛ بقية أدوات الخصوصية والحظر وإدارة الجلسات تُستكمل ضمن قسم الأمان.</p></div>
+              <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">المظهر والبيانات والتشغيل التلقائي</b><p>تُضاف عناصر التحكم المتقدمة هنا دون تغيير الهوية البصرية المعتمدة.</p></div>
+            </div>
+          </details>
+
+          <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+            <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">♿ تسهيلات الاستخدام</summary>
+            <div class="px-4 pb-4 space-y-2 text-xs text-gray-600">
+              <p>تكبير أو تصغير النصوص لتحسين القراءة على الهاتف:</p>
+              <div class="grid grid-cols-3 gap-2">
+                <button type="button" onclick="setAccessibilityScale(0.9)" class="rounded-xl border border-gray-200 p-2 font-bold">A− أصغر</button>
+                <button type="button" onclick="setAccessibilityScale(1)" class="rounded-xl border border-cyan-200 bg-cyan-50 p-2 font-bold text-cyan-800">A عادي</button>
+                <button type="button" onclick="setAccessibilityScale(1.1)" class="rounded-xl border border-gray-200 p-2 font-bold">A+ أكبر</button>
+              </div>
+              <p class="text-[10px] text-gray-400">يُحفظ اختيار حجم النص على هذا الجهاز.</p>
+            </div>
+          </details>
+
+          <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+            <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">🎧 طلب الدعم</summary>
+            <div class="px-4 pb-4 space-y-2 text-xs text-gray-600"><p>للتواصل مع فريق الدعم، افتح محادثة داخل التطبيق وأرفق وصف المشكلة وصورة الشاشة عند الحاجة.</p><button type="button" onclick="switchTab('chat')" class="w-full rounded-xl bg-cyan-700 text-white p-3 font-extrabold">فتح الدردشة</button></div>
+          </details>
+
+          <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+            <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">❓ المساعدة</summary>
+            <div class="px-4 pb-4 space-y-2 text-xs text-gray-600"><p><b class="text-gray-800">كيف أتابع طلباتي؟</b><br>من تبويب «طلباتي» للزبون أو «الطلبات ومتابعتها» داخل مساحة أعمال التاجر.</p><p><b class="text-gray-800">كيف أراجع الفاتورة؟</b><br>افتح سجل الطلبات أو تفاصيل الطلب ثم اختر «الفاتورة».</p><p><b class="text-gray-800">كيف أطلب المساعدة؟</b><br>من قسم «طلب الدعم» افتح الدردشة داخل التطبيق.</p></div>
+          </details>
+
+          <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+            <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">🚩 الإبلاغ وتقديم شكوى</summary>
+            <div class="px-4 pb-4 space-y-2 text-xs text-gray-600"><p>يجب أن يتيح هذا القسم الإبلاغ عن حساب أو إعلان أو صورة أو رسالة، مع تحديد السبب وإضافة التفاصيل ومتابعة قرار المراجعة.</p><p class="text-amber-700 font-bold">نموذج البلاغات وربطه بلوحة مراجعة الإدارة ما زال ضمن التنفيذ؛ لن نعرض إرسالاً وهمياً قبل ربطه بقاعدة البيانات.</p></div>
+          </details>
+
+          <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+            <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">📜 سياسات وشروط الاستخدام</summary>
+            <div class="px-4 pb-4 text-xs text-gray-600 space-y-2"><p>سياسة الخصوصية، شروط الاستخدام، قواعد النشر، سياسة المحتوى والشراء، معالجة الشكاوى وحماية البيانات.</p><p class="text-amber-700 font-bold">يجب إكمال النصوص القانونية ومراجعتها قبل الإطلاق العام؛ لم نضع روابط أو نصوصاً قانونية غير معتمدة.</p></div>
+          </details>
+
+          <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+            <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">ℹ️ حول AYSER</summary>
+            <div class="px-4 pb-4 text-xs text-gray-600"><div class="font-extrabold text-gray-900">AYSER – أيسر</div><p class="mt-1">عالم واحد.. تواصل، سوق وخدمات.</p><p class="mt-1">منصة اجتماعية وتجارية وخدمية تساعدك على الاكتشاف والتواصل والتسوق وإنجاز الخدمات.</p><a href="/download.html" class="inline-block mt-3 rounded-xl bg-blue-50 text-blue-700 px-3 py-2 font-bold">📥 تحميل وتثبيت التطبيق</a></div>
+          </details>
+
+          <details class="rounded-2xl border border-red-100 bg-white shadow-sm overflow-hidden">
+            <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-red-700">🚪 تسجيل الخروج</summary>
+            <div class="px-4 pb-4"><button onclick="handleLogout()" class="w-full bg-red-50 text-red-600 font-bold py-2.5 rounded-xl text-xs">تسجيل الخروج من حساب AYSER</button></div>
+          </details>
         </div>`;
     }
 
@@ -4709,6 +4763,21 @@
       else { showToast('تم تحديث الملف بنجاح!'); editAvatarUrl = null; await loadUserProfile(); }
     }
 
+    function setAccessibilityScale(scale) {
+      const allowed = [0.9, 1, 1.1];
+      const value = allowed.includes(Number(scale)) ? Number(scale) : 1;
+      try { localStorage.setItem('ayser_accessibility_scale', String(value)); } catch (e) {}
+      document.documentElement.style.fontSize = (16 * value) + 'px';
+      showToast(value === 1 ? 'تمت إعادة حجم النص إلى الوضع العادي' : 'تم تحديث حجم النص');
+    }
+
+    function restoreAccessibilityScale() {
+      try {
+        const value = Number(localStorage.getItem('ayser_accessibility_scale') || 1);
+        document.documentElement.style.fontSize = (16 * ([0.9,1,1.1].includes(value) ? value : 1)) + 'px';
+      } catch (e) {}
+    }
+
     async function handleLogout() {
       localStorage.removeItem('tasairati_cached_profile');
       localStorage.removeItem('tasairati_current_tab');
@@ -4727,7 +4796,7 @@
       showAuthView();
     }
 
-    window.addEventListener('DOMContentLoaded', initApp);
+    window.addEventListener('DOMContentLoaded', () => { restoreAccessibilityScale(); initApp(); });
   </script>
 
   <script>
