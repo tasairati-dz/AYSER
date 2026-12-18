@@ -4566,7 +4566,7 @@
         : (active ? '✓ باقة AYSER PRO نشطة' : (trialClaimedAt ? 'انتهت التجربة المجانية' : (pending ? '⏳ طلبك قيد المراجعة' : (latest?.status === 'rejected' ? 'لم تتم الموافقة على آخر طلب' : 'غير مشترك حالياً'))));
       const expiryText = active && expires
         ? (trialActive ? 'تنتهي التجربة في ' : 'صالحة حتى ') + expires.toLocaleDateString('ar-DZ')
-        : (trialClaimedAt ? 'لقد استُخدمت التجربة المجانية ولا يمكن تكرارها لهذا الحساب.' : (active ? 'الاشتراك نشط' : 'التفعيل لمدة 30 يوماً بعد موافقة الإدارة')));
+        : (trialClaimedAt ? 'لقد استُخدمت التجربة المجانية ولا يمكن تكرارها لهذا الحساب.' : (active ? 'الاشتراك نشط' : 'التفعيل لمدة 30 يوماً بعد موافقة الإدارة'));
       const trialPanel = trialClaimedAt
         ? '<div class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">🎁 تم تسجيل استفادتك السابقة من التجربة المجانية. لا يمكن تفعيل تجربة ثانية لهذا الحساب أو لرقم الهاتف الموثّق نفسه.</div>'
         : (active
