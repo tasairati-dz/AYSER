@@ -8,6 +8,49 @@ const SUPABASE_SERVICE_ROLE_KEY = (Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || 
 const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
 const TELEGRAM_API = `https://api.telegram.org/bot${BOT_TOKEN}`;
 
+async function createReceiptPreviewUrl(value: unknown): Promise<string> {
+  if (typeof value !== "string" || !value.trim()) {
+    throw new Error("Missing subscription receipt path");
+  }
+
+  const raw = value.trim();
+  let bucket = "pro-receipts";
+  let objectPath = raw;
+
+  if (/^https?:\\/\\//i.test(raw)) {
+    const url = new URL(raw);
+    const base = new URL(SUPABASE_URL);
+    if (url.origin !== base.origin) {
+      throw new Error("Receipt URL is not hosted by this Supabase project");
+    }
+
+    const publicMarker = "/storage/v1/object/public/";
+    const signedMarker = "/storage/v1/object/sign/";
+    if (url.pathname.includes(signedMarker)) return raw;
+    const markerIndex = url.pathname.indexOf(publicMarker);
+    if (markerIndex < 0) throw new Error("Unsupported receipt URL format");
+    const objectRef = url.pathname.slice(markerIndex + publicMarker.length);
+    const slash = objectRef.indexOf("/");
+    if (slash < 1) throw new Error("Invalid receipt storage path");
+    bucket = decodeURIComponent(objectRef.slice(0, slash));
+    objectPath = decodeURIComponent(objectRef.slice(slash + 1));
+  } else if (!raw.includes("/")) {
+    // Legacy receipts used a flat UUID_timestamp.jpg path in the receipts bucket.
+    bucket = "receipts";
+  }
+
+  if (!["receipts", "pro-receipts", "uploads"].includes(bucket)) {
+    throw new Error("Unexpected receipt storage bucket");
+  }
+
+  const { data, error } = await supabase.storage.from(bucket).createSignedUrl(objectPath, 60 * 60);
+  if (error || !data?.signedUrl) {
+    throw error || new Error("Could not create a temporary receipt link");
+  }
+  return data.signedUrl;
+}
+
+
 const esc = (val: unknown) =>
   String(val ?? "")
       .replace(/&/g, "&amp;")
@@ -37,14 +80,19 @@ const esc = (val: unknown) =>
                                                                                                                               if (body.type === "INSERT" && body.table === "subscription_requests") {
                                                                                                                                     const record = body.record;
 
-                                                                                                                                          const caption =
-                                                                                                                                                  `🔔 <b>طلب ترقية إلى باقة PRO - تسعيرتي DZ</b>\n\n` +
-                                                                                                                                                          `🏪 <b>المتجر:</b> ${esc(record.merchant_name || "غير محدد")}\n` +
-                                                                                                                                                                  `📞 <b>الهاتف:</b> <code>${esc(record.phone || "-")}</code>\n` +
-                                                                                                                                                `💰 <b>المبلغ المطلوب:</b> ${esc(record.payment_amount || (record.payment_currency === "USDT" ? 4 : 1000))} ${esc(record.payment_currency || "DZD")} (${esc(record.duration_days || 30)} يومًا)\n\n` +
-                                                                                                                                                        `تحقق من وصول المبلغ ثم اضغط للتفعيل:`;
-                                                                                                                                                        
-                                                                                                                       const replyMarkup = {
+                                                                                                                                          const paymentMethodLabel =
+              record.payment_method === "redotpay" || record.payment_currency === "USDT"
+                ? "RedotPay"
+                : "BaridiMob";
+const caption =
+              `🔔 <b>طلب اشتراك AYSER PRO</b>\\n\\n` +
+              `🏪 <b>المتجر:</b> ${esc(record.merchant_name || "غير محدد")}\\n` +
+              `📞 <b>الهاتف:</b> <code>${esc(record.phone || "-")}</code>\\n` +
+              `💳 <b>طريقة الدفع:</b> ${esc(paymentMethodLabel)}\\n` +
+              `💰 <b>المبلغ المطلوب:</b> ${esc(record.payment_amount || (record.payment_currency === "USDT" ? 4 : 1000))} ${esc(record.payment_currency || "DZD")} (${esc(record.duration_days || 30)} يومًا)\\n\\n` +
+              `تحقق من وصول المبلغ ثم اضغط للتفعيل:`;
+              
+              const replyMarkup = {
                                                                                                                                                                                                 inline_keyboard: [
                                                                                                                                                                                                           [
                                                                                                                                                                                                                       {
@@ -61,17 +109,7 @@ const esc = (val: unknown) =>
                                                                                                                                                                                                                                                                                                                                                         ],
                                                                                                                                                                                                                                                                                                                                                               };
 
-                                                                                                                                                                                                                                                                                                                                                                    let receiptPhotoUrl = record.receipt_url;
-if (typeof receiptPhotoUrl === "string" && !/^https?:\/\//i.test(receiptPhotoUrl)) {
-  const { data: signedReceipt, error: signedReceiptError } = await supabase
-    .storage
-    .from("pro-receipts")
-    .createSignedUrl(receiptPhotoUrl, 60 * 60);
-  if (signedReceiptError || !signedReceipt?.signedUrl) {
-    throw signedReceiptError || new Error("Could not create a temporary receipt link");
-  }
-  receiptPhotoUrl = signedReceipt.signedUrl;
-}
+                                                                                                                                                                                                                                                                                                                                                                    const receiptPhotoUrl = await createReceiptPreviewUrl(record.receipt_url);
 
 const photoRes = await fetch(`${TELEGRAM_API}/sendPhoto`, {
                                                                                                                                                                                                                                                                                                                                                                             method: "POST",
