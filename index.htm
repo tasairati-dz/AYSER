@@ -4556,14 +4556,25 @@
     function renderProSubscriptionCard() {
       const expires = currentProfile.pro_expires_at ? new Date(currentProfile.pro_expires_at) : null;
       const active = Boolean(currentProfile.is_pro) && (!expires || expires.getTime() > Date.now());
+      const trialClaimedAt = currentProfile.pro_trial_claimed_at ? new Date(currentProfile.pro_trial_claimed_at) : null;
+      const trialEndAt = trialClaimedAt ? new Date(trialClaimedAt.getTime() + 7 * 24 * 60 * 60 * 1000) : null;
+      const trialActive = Boolean(trialClaimedAt && active && expires && trialEndAt && expires.getTime() <= trialEndAt.getTime() + 60000);
       const latest = merchantSubscriptionRequests[0] || null;
       const pending = merchantSubscriptionRequests.some(r => r.status === 'pending');
-      const statusText = active
-        ? '✓ باقة AYSER PRO نشطة'
-        : (pending ? '⏳ طلبك قيد المراجعة' : (latest?.status === 'rejected' ? 'لم تتم الموافقة على آخر طلب' : 'غير مشترك حالياً'));
+      const statusText = trialActive
+        ? '✓ التجربة المجانية لـ AYSER PRO فعالة'
+        : (active ? '✓ باقة AYSER PRO نشطة' : (trialClaimedAt ? 'انتهت التجربة المجانية' : (pending ? '⏳ طلبك قيد المراجعة' : (latest?.status === 'rejected' ? 'لم تتم الموافقة على آخر طلب' : 'غير مشترك حالياً'))));
       const expiryText = active && expires
-        ? 'صالحة حتى ' + expires.toLocaleDateString('ar-DZ')
-        : (active ? 'الاشتراك نشط' : 'التفعيل لمدة 30 يوماً بعد موافقة الإدارة');
+        ? (trialActive ? 'تنتهي التجربة في ' : 'صالحة حتى ') + expires.toLocaleDateString('ar-DZ')
+        : (trialClaimedAt ? 'لقد استُخدمت التجربة المجانية ولا يمكن تكرارها لهذا الحساب.' : (active ? 'الاشتراك نشط' : 'التفعيل لمدة 30 يوماً بعد موافقة الإدارة')));
+      const trialPanel = trialClaimedAt
+        ? '<div class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">🎁 تم تسجيل استفادتك السابقة من التجربة المجانية. لا يمكن تفعيل تجربة ثانية لهذا الحساب أو لرقم الهاتف الموثّق نفسه.</div>'
+        : (active
+          ? ''
+          : (currentProfile.phone_verified && currentProfile.phone
+            ? '<div class="rounded-xl border border-cyan-200 bg-cyan-50 p-3 space-y-2"><div class="font-extrabold text-sm text-cyan-900">🎁 جرّب AYSER PRO مجاناً لمدة 7 أيام</div><p class="text-[11px] leading-5 text-cyan-800">عرض لمرة واحدة للتجار الذين أكدوا رقم هاتفهم. لا تحتاج إلى دفع أو رفع وصل. بعد انتهاء الأيام السبعة تعود المزايا المدفوعة إلى وضعها العادي ما لم تشترك.</p><button type="button" onclick="claimAyserProTrial()" class="w-full bg-cyan-700 text-white font-extrabold py-2.5 rounded-xl text-xs">تفعيل التجربة المجانية الآن</button></div>'
+            : '<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-800">🎁 التجربة المجانية متاحة بعد تأكيد رقم هاتفك. أكّد رقمك من إعدادات الحساب أولاً، ثم ارجع إلى هذه الصفحة.</div>'));
+      
       const requestForm = pending
         ? '<div class="mt-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 text-xs font-bold">طلب اشتراك قيد المراجعة حالياً. لا تحتاج إلى إرسال طلب آخر.</div>'
         : '<div class="mt-3 space-y-2">' +
@@ -4592,6 +4603,31 @@
         requestForm +
         '<p class="text-[10px] text-gray-400 leading-5">تتم مراجعة الوصل من الإدارة عبر تيليغرام. لا يتم تفعيل الباقة تلقائياً عند رفع الصورة.</p>' +
       '</section>';
+    }
+
+    async function claimAyserProTrial() {
+      if (currentProfile?.role !== 'merchant') return showToast('التجربة المجانية مخصصة لحسابات التجار.', true);
+      if (currentProfile?.pro_trial_claimed_at) return showToast('سبق لك الاستفادة من التجربة المجانية ولا يمكن تكرارها.', true);
+      if (!currentProfile?.phone_verified || !currentProfile?.phone) return showToast('يجب تأكيد رقم هاتفك أولاً.', true);
+      const button = document.querySelector('button[onclick="claimAyserProTrial()"]');
+      if (button) { button.disabled = true; button.textContent = 'جارٍ التحقق والتفعيل...'; }
+      try {
+        const { data, error } = await sb.rpc('claim_ayser_pro_trial');
+        if (error) throw error;
+        if (!data?.success) {
+          if (data?.already_claimed) throw new Error('سبق لك أو لرقم هاتفك الموثّق الاستفادة من التجربة المجانية.');
+          if (data?.phone_verification_required) throw new Error('يجب تأكيد رقم الهاتف قبل تفعيل التجربة.');
+          if (data?.pro_active) throw new Error('لديك اشتراك AYSER PRO فعال حالياً.');
+          throw new Error(data?.message || 'تعذر تفعيل التجربة المجانية.');
+        }
+        showToast('🎉 تم تفعيل AYSER PRO مجاناً لمدة 7 أيام!');
+        await loadAllData();
+        renderCurrentTab();
+      } catch (err) {
+        console.error('AYSER PRO trial activation failed:', err);
+        showToast(err.message || 'تعذر تفعيل التجربة المجانية. حاول لاحقاً.', true);
+        if (button) { button.disabled = false; button.textContent = 'تفعيل التجربة المجانية الآن'; }
+      }
     }
 
     async function submitProRequest() {
