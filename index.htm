@@ -1365,7 +1365,7 @@
       }
 
       const isMerchant = currentProfile.role === 'merchant';
-      document.getElementById('role-badge').textContent = isMerchant ? 'حساب تاجر' : 'حساب زبون';
+      document.getElementById('role-badge').innerHTML = (isMerchant ? 'حساب تاجر' : 'حساب زبون') + verifiedBadgeHTML(currentProfile.is_verified);
       document.getElementById('header-subtitle').textContent = isMerchant
         ? `${currentProfile.shop_name} • ${currentProfile.wilaya}`
         : `مرحبًا ${currentProfile.full_name} • ${currentProfile.wilaya}`;
@@ -1949,7 +1949,7 @@
             });
           }
 
-          openRequests = allReqs.filter(r => r.status === 'open' && !(r.title || '').startsWith('[عرض سريع]') && !(r.title || '').startsWith('[بيع مباشر]'));
+          openRequests = allReqs.filter(r => r.status === 'open' && !(r.title || '').startsWith('[بيع مباشر]'));
           
           historyRequests = allReqs.filter(r => {
             const hasAcceptedOffer = (r.quote_offers || []).some(o => o.merchant_id === currentProfile.id && ['accepted','selected'].includes(o.status));
@@ -3782,61 +3782,41 @@
     }
 
     async function submitDealOrder() {
-      if (!activeDealForModal) return;
+      if (!activeDealForModal || currentProfile?.role !== 'customer') return showToast('يجب تسجيل الدخول بحساب زبون لطلب العرض.', true);
       const tierSelect = document.getElementById('modal-deal-tier');
-      const tierIdx = Number(tierSelect.value || 0);
-      const selectedTier = (activeDealForModal.tiers || [])[tierIdx] || { label: '1 وحدة', price: 0 };
+      const tierIdx = Number(tierSelect?.value || 0);
+      const selectedTier = (activeDealForModal.tiers || [])[tierIdx];
+      if (!selectedTier || Number(selectedTier.price) <= 0) return showToast('اختر كمية وسعراً صحيحين.', true);
       const tierLabel = selectedTier.label;
-      const basePrice = Number(selectedTier.price || 0);
-      
-      const deliveryType = document.getElementById('deal-order-delivery').value;
+      const basePrice = Number(selectedTier.price);
+      const deliveryType = document.getElementById('deal-order-delivery')?.value || 'delivery';
       const deliveryFee = deliveryType === 'delivery' ? Number(activeDealForModal.delivery_fee || 0) : 0;
       const totalPrice = basePrice + deliveryFee;
-
       const btn = document.getElementById('submit-deal-btn');
       if (btn) btn.disabled = true;
-
       try {
         const { data: insertedReq, error } = await sb.from('quote_requests').insert({
           customer_id: currentProfile.id,
           category: activeDealForModal.category || 'supermarket',
-          wilaya: activeDealForModal.profiles?.wilaya || currentProfile.wilaya,
+          wilaya: activeDealForModal.wilaya || activeDealForModal.profiles?.wilaya || currentProfile.wilaya,
           municipality: currentProfile.municipality || 'وسط المدينة',
-          title: `[عرض سريع] ${activeDealForModal.title} (${tierLabel})`,
+          title: '[عرض سريع] ' + activeDealForModal.title + ' (' + tierLabel + ')',
           items: [{ name: activeDealForModal.title, qty: tierLabel, price: basePrice }],
+          notes: 'طلب من العرض السريع #' + activeDealForModal.id + ' — السعر ' + totalPrice + ' دج شامل رسوم التوصيل ' + deliveryFee + ' دج.',
           delivery_type: deliveryType,
           latitude: currentProfile.latitude || null,
           longitude: currentProfile.longitude || null,
           status: 'open'
         }).select('id').single();
-
-        if (error) {
-          showToast('خطأ في إرسال الطلب: ' + error.message, true);
-          return;
-        }
-
-        if (insertedReq && insertedReq.id) {
-          const { error: offerErr } = await sb.from('quote_offers').insert({
-            request_id: insertedReq.id,
-            merchant_id: activeDealForModal.merchant_id,
-            total_price: totalPrice,
-            delivery_fee: deliveryFee,
-            priced_items: [{ name: activeDealForModal.title, qty: tierLabel, price: basePrice }],
-            status: 'accepted'
-          });
-          if (offerErr) {
-            await sb.from('quote_requests').delete().eq('id', insertedReq.id);
-            showToast('تعذر ربط الطلب بالتاجر: ' + offerErr.message, true);
-            return;
-          }
-          const { error: acceptError } = await sb.from('quote_requests').update({ status: 'accepted', accepted_merchant_id: activeDealForModal.merchant_id, accepted_offer_id: insertedReq.id }).eq('id', insertedReq.id);
-          if (acceptError) { showToast('تم إنشاء الطلب والعرض، لكن تعذر تحديث حالة الطلب: ' + acceptError.message, true); return; }
-        }
-
-        showToast('✅ تم إرسال طلب العرض السريع وتأكيده للتاجر بنجاح!');
+        if (error) throw error;
+        if (!insertedReq?.id) throw new Error('لم يؤكد النظام حفظ الطلب.');
+        showToast('تم إرسال طلب العرض إلى التاجر، وهو بانتظار تأكيده.');
         closeDealOrderModal();
         await loadAllData();
         switchTab('orders');
+      } catch (error) {
+        console.error('Flash deal order failed:', error);
+        showToast('تعذر إرسال طلب العرض: ' + (error?.message || 'خطأ غير معروف'), true);
       } finally {
         if (btn) btn.disabled = false;
       }
