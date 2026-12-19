@@ -458,6 +458,14 @@
       return isVerified ? '<span class="inline-flex items-center justify-center align-middle w-[17px] h-[17px] rounded-full bg-[#1877F2] text-white ml-1" title="حساب موثّق" aria-label="حساب موثّق"><svg viewBox="0 0 20 20" width="12" height="12" fill="none" aria-hidden="true"><path d="m4.5 10.2 3.4 3.3 7.6-7.2" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>' : '';
     }
 
+    function proBadgeHTML(profile) {
+      const expiry = profile?.pro_expires_at ? new Date(profile.pro_expires_at).getTime() : 0;
+      const active = Boolean(profile?.is_pro) && (!expiry || expiry > Date.now());
+      return active
+        ? '<span class="inline-flex items-center align-middle ml-1 px-1.5 py-0.5 rounded-md bg-amber-100 text-amber-800 text-[9px] font-extrabold tracking-wide" title="اشتراك AYSER PRO نشط" aria-label="اشتراك AYSER PRO نشط">★ PRO</span>'
+        : '';
+    }
+
     function renderProLockedFeature(featureName) {
       return '<section class="bg-white rounded-2xl border border-blue-100 p-5 text-center space-y-3"><div class="text-4xl">🔒</div><h2 class="font-extrabold text-base text-gray-900">' + escapeHTML(featureName) + ' — AYSER PRO</h2><p class="text-xs text-gray-500 leading-6">هذه الأداة متاحة للتجار المشتركين في AYSER PRO فقط. بياناتك الحالية محفوظة ولن تُحذف.</p><button type="button" onclick="switchTab(\'profile\')" class="bg-cyan-700 text-white rounded-xl px-5 py-3 text-xs font-extrabold">عرض الباقة والاشتراك</button></section>';
     }
@@ -1291,7 +1299,7 @@
 
       document.getElementById('modal-profile-body').innerHTML = `
         ${avatarH}
-        <h3 class="font-extrabold text-base text-gray-900">${escapeHTML(userData.shop_name || userData.full_name)}${verifiedBadgeHTML(userData.is_verified)}</h3>
+        <h3 class="font-extrabold text-base text-gray-900">${escapeHTML(userData.shop_name || userData.full_name)}${verifiedBadgeHTML(userData.is_verified)}${isMer ? proBadgeHTML(userData) : ''}</h3>
         <div class="flex items-center justify-center gap-1 my-1">
           <span class="text-amber-500 font-extrabold">★ ${reviews.length > 0 ? avgRating : '5.0'}</span>
           <span class="text-xs text-gray-400">(${reviews.length} تقييمات)</span>
@@ -1393,7 +1401,7 @@
       }
 
       const isMerchant = currentProfile.role === 'merchant';
-      document.getElementById('role-badge').innerHTML = (isMerchant ? 'حساب تاجر' : 'حساب زبون') + verifiedBadgeHTML(currentProfile.is_verified);
+      document.getElementById('role-badge').innerHTML = (isMerchant ? 'حساب تاجر' : 'حساب زبون') + verifiedBadgeHTML(currentProfile.is_verified) + (isMerchant ? proBadgeHTML(currentProfile) : '');
       document.getElementById('header-subtitle').textContent = isMerchant
         ? `${currentProfile.shop_name} • ${currentProfile.wilaya}`
         : `مرحبًا ${currentProfile.full_name} • ${currentProfile.wilaya}`;
@@ -2175,7 +2183,7 @@
             const isMerchant = Boolean(merchantFallback.data);
             main.innerHTML = '<section class="bg-white rounded-2xl border border-gray-100 p-5 text-center space-y-3">' +
               (p.avatar_url ? '<img src="' + socialEscape(p.avatar_url) + '" class="w-24 h-24 rounded-full object-cover mx-auto border-2 border-cyan-500">' : '<div class="w-24 h-24 rounded-full bg-cyan-50 text-cyan-700 mx-auto flex items-center justify-center text-3xl">👤</div>') +
-              '<h2 class="font-extrabold text-base text-gray-900">' + socialEscape(displayName) + (isMerchant ? verifiedBadgeHTML(p.is_verified) : '') + '</h2>' +
+              '<h2 class="font-extrabold text-base text-gray-900">' + socialEscape(displayName) + (isMerchant ? verifiedBadgeHTML(p.is_verified) + proBadgeHTML(p) : '') + '</h2>' +
               '<p class="text-xs text-gray-500">' + (isMerchant ? 'حساب تاجر' : 'حساب زبون') + ' • ' + socialEscape(p.wilaya || '') + '</p>' +
               (p.municipality ? '<p class="text-xs text-gray-500">' + socialEscape(p.municipality) + '</p>' : '') +
               '<p class="text-[10px] text-gray-500">الملف الاجتماعي الكامل والمتابعة والمنشورات تتطلب تفعيل جداول المجتمع.</p>' +
@@ -4783,7 +4791,7 @@
               </label>
               <button type="button" onclick="openSocialProfile(currentProfile.id)" class="mt-2 text-[11px] font-extrabold text-cyan-700">عرض الملف الشخصي</button>
             </div>
-            <h2 class="font-extrabold text-base text-gray-900 mt-1">${escapeHTML(currentProfile.shop_name || currentProfile.full_name)}${verifiedBadgeHTML(currentProfile.is_verified)}</h2>
+            <h2 class="font-extrabold text-base text-gray-900 mt-1">${escapeHTML(currentProfile.shop_name || currentProfile.full_name)}${verifiedBadgeHTML(currentProfile.is_verified)}${isMerchant ? proBadgeHTML(currentProfile) : ''}</h2>
             <p class="text-xs text-gray-400">تعديل بيانات الحساب الشخصي وموقع المحل على الخريطة</p>
           </div>
           <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
