@@ -226,16 +226,18 @@ async function loadChatConversations() {
 function renderChatThreadShell(root, conversation) {
   const peer = chatPeer(conversation);
   root.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden flex flex-col" style="height:min(72vh,760px)">' +
-    '<div class="p-3 border-b border-gray-100 flex items-center gap-2 bg-white">' +
+    '<div class="p-3 border-b border-gray-100 flex items-center gap-2 bg-white relative">' +
       '<button type="button" onclick="backToChatList()" class="p-2 rounded-lg bg-gray-100 text-gray-700" aria-label="رجوع">‹</button>' +
       chatAvatar(peer.name, peer.avatar, 'w-10 h-10') +
       '<div class="min-w-0 flex-1"><b class="block text-sm text-gray-900 truncate">' + escapeHTML(peer.name) + '</b><span class="text-[10px] text-gray-500">محادثة مرتبطة بالطلب</span></div>' +
       '<button type="button" onclick="startVoiceCall()" class="shrink-0 bg-emerald-50 text-emerald-700 rounded-xl px-2.5 py-2 text-sm font-extrabold" aria-label="اتصال صوتي" title="اتصال صوتي">📞</button>' +
-    '</div>' +
-    '<div class="flex flex-wrap gap-2 px-3 py-2 border-b border-gray-100 bg-gray-50">' +
-      '<button type="button" onclick="hideChatConversation()" class="rounded-lg bg-white border border-gray-200 px-3 py-1.5 text-[10px] font-bold text-gray-700">🗑️ حذف من قائمتي</button>' +
-      '<button type="button" onclick="reportChatConversation()" class="rounded-lg bg-white border border-amber-200 px-3 py-1.5 text-[10px] font-bold text-amber-700">⚑ إبلاغ</button>' +
-      '<button type="button" onclick="blockChatPeer()" class="rounded-lg bg-white border border-red-200 px-3 py-1.5 text-[10px] font-bold text-red-700">🚫 حظر المستخدم في الدردشة</button>' +
+      '<button type="button" onclick="toggleChatSettingsMenu(event)" class="shrink-0 w-9 h-9 rounded-xl bg-gray-100 text-gray-700 text-xl font-extrabold" aria-label="إعدادات الدردشة" aria-expanded="false" title="إعدادات الدردشة">⋮</button>' +
+      '<div id="chat-settings-menu" class="hidden absolute left-2 top-full mt-1 w-56 bg-white border border-gray-200 rounded-xl shadow-xl z-40 overflow-hidden">' +
+        '<button type="button" onclick="openChatPeerProfile()" class="w-full text-right px-4 py-3 text-xs font-bold text-gray-800 hover:bg-gray-50">👤 الدخول إلى صفحة الحساب</button>' +
+        '<button type="button" onclick="hideChatConversation()" class="w-full text-right px-4 py-3 text-xs font-bold text-gray-800 border-t border-gray-100 hover:bg-gray-50">🗑️ حذف الدردشة من قائمتي</button>' +
+        '<button type="button" onclick="reportChatConversation()" class="w-full text-right px-4 py-3 text-xs font-bold text-amber-700 border-t border-gray-100 hover:bg-amber-50">⚑ الإبلاغ عن الحساب أو المحادثة</button>' +
+        '<button type="button" onclick="blockChatPeer()" class="w-full text-right px-4 py-3 text-xs font-bold text-red-700 border-t border-gray-100 hover:bg-red-50">🚫 حظر المستخدم في الدردشة</button>' +
+      '</div>' +
     '</div>' +
     '<div id="chat-messages-list" class="flex-1 overflow-y-auto p-3 space-y-2 bg-gray-50"><div class="text-center text-xs text-gray-400 py-6">جاري تحميل الرسائل...</div></div>' +
     '<div class="border-t border-gray-100 p-2 bg-white space-y-2">' +
@@ -248,6 +250,32 @@ function renderChatThreadShell(root, conversation) {
         '</form>' +
       '</div><div id="chat-recording-status" class="hidden text-[11px] text-rose-600 font-bold text-center">● جاري تسجيل الرسالة الصوتية… اضغط الميكروفون للإيقاف والإرسال</div>' +
     '</div></div>';
+}
+
+function toggleChatSettingsMenu(event) {
+  if (event) event.stopPropagation();
+  const menu = document.getElementById('chat-settings-menu');
+  if (!menu) return;
+  const opening = menu.classList.contains('hidden');
+  menu.classList.toggle('hidden');
+  const trigger = document.querySelector('[aria-label="إعدادات الدردشة"]');
+  if (trigger) trigger.setAttribute('aria-expanded', opening ? 'true' : 'false');
+}
+
+function closeChatSettingsMenu() {
+  const menu = document.getElementById('chat-settings-menu');
+  if (menu) menu.classList.add('hidden');
+  const trigger = document.querySelector('[aria-label="إعدادات الدردشة"]');
+  if (trigger) trigger.setAttribute('aria-expanded', 'false');
+}
+
+function openChatPeerProfile() {
+  closeChatSettingsMenu();
+  const conversation = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
+  if (!conversation) return showToast('تعذر العثور على الحساب.', true);
+  const peer = chatPeer(conversation);
+  if (typeof viewUserProfile === 'function') viewUserProfile(peer.id);
+  else showToast('صفحة الحساب غير متاحة حالياً.', true);
 }
 
 async function openChatConversation(id) {
@@ -333,6 +361,7 @@ async function loadChatThread(conversationId) {
 }
 
 async function hideChatConversation() {
+  closeChatSettingsMenu();
   const id = chatActiveConversationId;
   if (!id || !currentProfile) return;
   if (!window.confirm('سيتم إخفاء هذه المحادثة من قائمتك فقط. لن تُحذف رسائل الطرف الآخر. هل تريد المتابعة؟')) return;
@@ -352,6 +381,7 @@ async function hideChatConversation() {
 }
 
 async function reportChatConversation() {
+  closeChatSettingsMenu();
   const conversation = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
   if (!conversation || !currentProfile) return;
   const peer = chatPeer(conversation);
@@ -370,6 +400,7 @@ async function reportChatConversation() {
 }
 
 async function blockChatPeer() {
+  closeChatSettingsMenu();
   const conversation = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
   if (!conversation || !currentProfile) return;
   const peer = chatPeer(conversation);
