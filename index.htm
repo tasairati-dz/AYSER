@@ -1606,7 +1606,22 @@
         if (!data.user) throw new Error('تعذر إنشاء الحساب');
 
         if (!data.session) {
-          showToast('تم إنشاء الحساب. افتح رسالة التأكيد التي أرسلناها إلى بريدك ثم سجّل الدخول.');
+          showToast('أرسلنا رمز تأكيد إلى بريدك الإلكتروني. أدخل الرمز لإكمال إنشاء الحساب.');
+          const emailOtp = window.prompt('أدخل رمز التحقق المكوّن من 6 أرقام الذي وصلك في البريد الإلكتروني:');
+          if (!emailOtp || !/^\\d{6}$/.test(emailOtp.trim())) {
+            showToast('لم يكتمل تأكيد البريد. افتح رسالة AYSER وأدخل رمز التحقق عند إعادة المحاولة.', true);
+            return;
+          }
+          const { data: verifiedData, error: verifyError } = await sb.auth.verifyOtp({
+            email,
+            token: emailOtp.trim(),
+            type: 'signup'
+          });
+          if (verifyError) throw new Error('تعذر تأكيد البريد الإلكتروني: ' + verifyError.message);
+          currentUser = verifiedData.user || data.user;
+          showToast('تم تأكيد بريدك وإنشاء حسابك بنجاح!');
+          requestUserGPSLocation(true);
+          await loadUserProfile();
           return;
         }
 
