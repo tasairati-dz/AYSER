@@ -274,8 +274,13 @@ function openChatPeerProfile() {
   const conversation = chatConversationsCache.find(c => String(c.id) === String(chatActiveConversationId));
   if (!conversation) return showToast('تعذر العثور على الحساب.', true);
   const peer = chatPeer(conversation);
-  if (typeof viewUserProfile === 'function') viewUserProfile(peer.id);
-  else showToast('صفحة الحساب غير متاحة حالياً.', true);
+  if (typeof openSocialProfile === 'function') {
+    openSocialProfile(peer.id);
+  } else if (typeof viewUserProfile === 'function') {
+    viewUserProfile(peer.id);
+  } else {
+    showToast('صفحة الحساب غير متاحة حالياً.', true);
+  }
 }
 
 async function openChatConversation(id) {
