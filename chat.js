@@ -411,9 +411,11 @@ async function blockChatPeer() {
   const peer = chatPeer(conversation);
   if (!peer.id) return showToast('تعذر تحديد الحساب المراد حظره.', true);
   if (!window.confirm('هل تريد حظر هذا المستخدم في الدردشة؟ سيُمنع تبادل رسائل هذه المحادثة وتختفي من قائمتك.')) return;
+  // INSERT ... ON CONFLICT DO NOTHING: chat_user_blocks intentionally grants
+  // no UPDATE privilege, so upsert's implicit UPDATE caused the block action to fail.
   const { error } = await sb.from('chat_user_blocks').upsert(
     { blocker_id: currentProfile.id, blocked_id: peer.id },
-    { onConflict: 'blocker_id,blocked_id' }
+    { onConflict: 'blocker_id,blocked_id', ignoreDuplicates: true }
   );
   if (error) return showToast('تعذر حظر المستخدم: ' + error.message, true);
   chatActiveConversationId = null;
