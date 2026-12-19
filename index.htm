@@ -1545,6 +1545,68 @@
       });
     }
 
+    function showEmailOtpDialog(email) {
+      return new Promise((resolve) => {
+        const overlay = document.createElement('div');
+        overlay.id = 'ayser-email-otp-overlay';
+        overlay.className = 'fixed inset-0 z-[100] bg-slate-950/60 flex items-center justify-center p-4';
+        overlay.innerHTML = `
+          <section role="dialog" aria-modal="true" aria-labelledby="ayser-email-otp-title" class="w-full max-w-sm rounded-2xl bg-white p-5 shadow-2xl text-right">
+            <div class="text-3xl text-center mb-2">✉️</div>
+            <h2 id="ayser-email-otp-title" class="text-base font-extrabold text-slate-900 text-center">تأكيد البريد الإلكتروني</h2>
+            <p class="text-xs leading-6 text-gray-500 text-center mt-2">أدخل رمز التأكيد المكوّن من 6 أرقام الذي أرسلناه إلى:</p>
+            <p id="ayser-email-otp-address" dir="ltr" class="text-sm font-bold text-cyan-700 text-center mt-1"></p>
+            <label for="ayser-email-otp-code" class="block text-xs font-bold text-gray-700 mt-4 mb-1">رمز التأكيد</label>
+            <input id="ayser-email-otp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" placeholder="••••••" dir="ltr" class="w-full text-center tracking-[0.5em] text-xl font-extrabold px-3 py-3 rounded-xl border border-gray-300 focus:border-cyan-600 outline-none">
+            <p id="ayser-email-otp-error" class="hidden text-xs text-red-600 mt-2"></p>
+            <button id="ayser-email-otp-verify" type="button" class="w-full mt-4 bg-cyan-700 text-white rounded-xl py-3 text-sm font-extrabold">تأكيد الرمز وإكمال التسجيل</button>
+            <button id="ayser-email-otp-resend" type="button" class="w-full mt-2 bg-cyan-50 text-cyan-800 rounded-xl py-2.5 text-xs font-bold">إعادة إرسال الرمز</button>
+            <button id="ayser-email-otp-cancel" type="button" class="w-full mt-2 text-gray-500 py-2 text-xs font-bold">إلغاء</button>
+          </section>`;
+        document.body.appendChild(overlay);
+        const address = overlay.querySelector('#ayser-email-otp-address');
+        address.textContent = email;
+        const input = overlay.querySelector('#ayser-email-otp-code');
+        const verify = overlay.querySelector('#ayser-email-otp-verify');
+        const resend = overlay.querySelector('#ayser-email-otp-resend');
+        const errorBox = overlay.querySelector('#ayser-email-otp-error');
+        let settled = false;
+        const finish = (value) => {
+          if (settled) return;
+          settled = true;
+          overlay.remove();
+          resolve(value);
+        };
+        const showError = (message) => {
+          errorBox.textContent = message;
+          errorBox.classList.remove('hidden');
+        };
+        verify.addEventListener('click', () => {
+          const token = input.value.trim();
+          if (!/^\\d{6}$/.test(token)) return showError('أدخل رمزاً صحيحاً مكوّناً من 6 أرقام.');
+          finish(token);
+        });
+        input.addEventListener('input', () => {
+          input.value = input.value.replace(/\\D/g, '').slice(0, 6);
+          errorBox.classList.add('hidden');
+        });
+        input.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') verify.click();
+        });
+        resend.addEventListener('click', async () => {
+          resend.disabled = true;
+          resend.textContent = 'جارٍ إعادة الإرسال...';
+          const { error } = await sb.auth.resend({ type: 'signup', email });
+          if (error) showError('تعذرت إعادة الإرسال: ' + error.message);
+          else showError('تم طلب إعادة إرسال الرمز. تحقق من البريد الوارد والرسائل غير المرغوب فيها.');
+          resend.disabled = false;
+          resend.textContent = 'إعادة إرسال الرمز';
+        });
+        overlay.querySelector('#ayser-email-otp-cancel').addEventListener('click', () => finish(null));
+        setTimeout(() => input.focus(), 50);
+      });
+    }
+
     async function handleAuth(e) {
       e.preventDefault();
       const password = document.getElementById('auth-password').value;
@@ -1614,15 +1676,15 @@
         if (!data.user) throw new Error('تعذر إنشاء الحساب');
 
         if (!data.session) {
-          showToast('أرسلنا رمز تأكيد إلى بريدك الإلكتروني. أدخل الرمز لإكمال إنشاء الحساب.');
-          const emailOtp = window.prompt('أدخل رمز التحقق المكوّن من 6 أرقام الذي وصلك في البريد الإلكتروني:');
-          if (!emailOtp || !/^\\d{6}$/.test(emailOtp.trim())) {
-            showToast('لم يكتمل تأكيد البريد. افتح رسالة AYSER وأدخل رمز التحقق عند إعادة المحاولة.', true);
+          showToast('أرسلنا رمز تأكيد إلى بريدك الإلكتروني.');
+          const emailOtp = await showEmailOtpDialog(email);
+          if (!emailOtp) {
+            showToast('لم يكتمل تأكيد البريد. يمكنك إعادة المحاولة وإدخال الرمز لاحقاً.', true);
             return;
           }
           const { data: verifiedData, error: verifyError } = await sb.auth.verifyOtp({
             email,
-            token: emailOtp.trim(),
+            token: emailOtp,
             type: 'signup'
           });
           if (verifyError) throw new Error('تعذر تأكيد البريد الإلكتروني: ' + verifyError.message);
