@@ -171,8 +171,17 @@ if (reqRow.status !== "pending") {
   return new Response(JSON.stringify({ ok: true, alreadyProcessed: true }), { status: 200 });
 }
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          const expiresAt = new Date();
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  expiresAt.setDate(expiresAt.getDate() + Math.max(1, Number(reqRow.duration_days || 30)));
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          const { data: currentPlan, error: currentPlanError } = await supabase
+  .from("profiles")
+  .select("pro_expires_at")
+  .eq("id", reqRow.merchant_id)
+  .maybeSingle();
+if (currentPlanError) throw currentPlanError;
+const now = new Date();
+const existingExpiry = currentPlan?.pro_expires_at ? new Date(currentPlan.pro_expires_at) : null;
+const renewalBase = existingExpiry && existingExpiry.getTime() > now.getTime() ? existingExpiry : now;
+const expiresAt = new Date(renewalBase.getTime());
+expiresAt.setDate(expiresAt.getDate() + Math.max(1, Number(reqRow.duration_days || 30)));
 
                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           const { error: profileError } = await supabase
   .from("profiles")
