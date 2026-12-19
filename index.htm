@@ -2148,6 +2148,27 @@
       if (!userId || !main) return;
       const result = await sb.from('social_profiles').select('*').eq('id',userId).maybeSingle();
       if (result.error || !result.data) {
+        if (String(userId) !== String(currentProfile.id)) {
+          // Social foundation may not yet be migrated in this environment; still show the public account page.
+          const [merchantFallback, customerFallback] = await Promise.all([
+            sb.from('merchant_public_profiles').select('*').eq('id', userId).maybeSingle(),
+            sb.from('customer_public_profiles').select('*').eq('id', userId).maybeSingle()
+          ]);
+          const p = merchantFallback.data || customerFallback.data;
+          if (p) {
+            const displayName = p.shop_name || p.full_name || 'مستخدم AYSER';
+            const isMerchant = Boolean(merchantFallback.data);
+            main.innerHTML = '<section class="bg-white rounded-2xl border border-gray-100 p-5 text-center space-y-3">' +
+              (p.avatar_url ? '<img src="' + socialEscape(p.avatar_url) + '" class="w-24 h-24 rounded-full object-cover mx-auto border-2 border-cyan-500">' : '<div class="w-24 h-24 rounded-full bg-cyan-50 text-cyan-700 mx-auto flex items-center justify-center text-3xl">👤</div>') +
+              '<h2 class="font-extrabold text-base text-gray-900">' + socialEscape(displayName) + (isMerchant ? verifiedBadgeHTML(p.is_verified) : '') + '</h2>' +
+              '<p class="text-xs text-gray-500">' + (isMerchant ? 'حساب تاجر' : 'حساب زبون') + ' • ' + socialEscape(p.wilaya || '') + '</p>' +
+              (p.municipality ? '<p class="text-xs text-gray-500">' + socialEscape(p.municipality) + '</p>' : '') +
+              '<p class="text-[10px] text-gray-500">الملف الاجتماعي الكامل والمتابعة والمنشورات تتطلب تفعيل جداول المجتمع.</p>' +
+              '<button type="button" onclick="switchTab(\'chat\')" class="w-full bg-cyan-700 text-white rounded-xl py-2.5 text-xs font-extrabold">العودة إلى الدردشة</button>' +
+            '</section>';
+            return;
+          }
+        }
         if (String(userId) === String(currentProfile.id)) {
           const avatar = currentProfile.avatar_url
             ? '<img src="' + socialEscape(currentProfile.avatar_url) + '" alt="" class="w-24 h-24 rounded-full object-cover mx-auto border-2 border-cyan-500">'
@@ -4613,8 +4634,9 @@
       const statusText = trialActive
         ? '✓ التجربة المجانية لـ AYSER PRO فعالة'
         : (active ? '✓ باقة AYSER PRO نشطة' : (trialClaimedAt ? 'انتهت التجربة المجانية' : (pending ? '⏳ طلبك قيد المراجعة' : (latest?.status === 'rejected' ? 'لم تتم الموافقة على آخر طلب' : 'غير مشترك حالياً'))));
+      const remainingDays = active && expires ? Math.max(0, Math.ceil((expires.getTime() - Date.now()) / 86400000)) : null;
       const expiryText = active && expires
-        ? (trialActive ? 'تنتهي التجربة في ' : 'صالحة حتى ') + expires.toLocaleDateString('ar-DZ')
+        ? (trialActive ? 'تنتهي التجربة في ' : 'صالحة حتى ') + expires.toLocaleDateString('ar-DZ') + (trialActive ? '' : ' • متبقي ' + remainingDays + ' يوم')
         : (trialClaimedAt ? 'لقد استُخدمت التجربة المجانية ولا يمكن تكرارها لهذا الحساب.' : (active ? 'الاشتراك نشط' : 'التفعيل لمدة 30 يوماً بعد موافقة الإدارة'));
       const trialPanel = trialClaimedAt
         ? '<div class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">🎁 تم تسجيل استفادتك السابقة من التجربة المجانية. لا يمكن تفعيل تجربة ثانية لهذا الحساب أو لرقم الهاتف الموثّق نفسه.</div>'
@@ -4625,8 +4647,10 @@
             : '<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-800">🎁 التجربة المجانية متاحة بعد تأكيد رقم هاتفك. أكّد رقمك من إعدادات الحساب أولاً، ثم ارجع إلى هذه الصفحة.</div>'));
       
       const requestForm = pending
-        ? '<div class="mt-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 text-xs font-bold">طلب اشتراك قيد المراجعة حالياً. لا تحتاج إلى إرسال طلب آخر.</div>'
-        : '<div class="mt-3 space-y-2">' +
+        ? '<div class="mt-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 text-xs font-bold">طلب اشتراك قيد المراجعة حالياً. ستصلك رسالة في الإشعارات فور اتخاذ قرار الإدارة.</div>'
+        : (active
+          ? '<button type="button" onclick="toggleProRenewalForm()" class="w-full mt-3 bg-cyan-700 hover:bg-cyan-800 text-white rounded-xl py-2.5 text-xs font-extrabold">🔄 طلب تجديد الاشتراك</button><div id="pro-renewal-form" class="hidden mt-3 space-y-2">' +
+          : '<div class="mt-3 space-y-2">') +
           '<label class="block text-[11px] font-bold text-gray-700">رقم هاتف للتواصل بشأن الدفع</label>' +
           '<input id="pro-phone" type="tel" dir="ltr" value="' + escapeHTML(currentProfile.phone || '') + '" placeholder="0550123456" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none">' +
           '<label class="block text-[11px] font-bold text-gray-700">اختر طريقة الدفع</label>' +
@@ -4640,7 +4664,7 @@
           '<label class="block text-[11px] font-bold text-gray-700">صورة وصل الدفع (JPG أو PNG)</label>' +
           '<input id="pro-receipt" type="file" accept="image/jpeg,image/png" class="w-full text-xs file:mr-2 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-cyan-50 file:text-cyan-700">' +
           '<p class="text-[10px] text-gray-500">يمكنك اختيار صورة الوصل من معرض الهاتف أو الملفات، أو التقاط صورة بالكاميرا من خيارات الهاتف.</p>' +
-          '<button type="button" onclick="submitProRequest()" class="w-full bg-cyan-700 hover:bg-cyan-800 text-white font-extrabold py-2.5 rounded-xl text-xs">📨 إرسال طلب الاشتراك للإدارة</button>' +
+          '<button type="button" onclick="submitProRequest()" class="w-full bg-cyan-700 hover:bg-cyan-800 text-white font-extrabold py-2.5 rounded-xl text-xs">' + (active ? '🔄 إرسال طلب تجديد الاشتراك' : '📨 إرسال طلب الاشتراك للإدارة') + '</button>' +
           '</div>';
 
       return '<section class="rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-4 space-y-3">' +
@@ -4650,10 +4674,16 @@
         '<div class="flex items-center justify-between gap-2 bg-white rounded-xl border border-gray-100 p-3"><div><div class="text-[11px] font-extrabold ' + (active ? 'text-cyan-700' : 'text-gray-700') + '">' + statusText + '</div><div class="text-[10px] text-gray-500 mt-1">' + expiryText + '</div></div>' +
         (active ? '<span class="text-xl">⭐</span>' : '<span class="text-xl">🔒</span>') + '</div>' +
         trialPanel +
+        (active ? '<div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 space-y-1"><div class="flex items-center justify-between"><b class="text-xs text-emerald-800">⭐ خطة الاشتراك: AYSER PRO</b><span class="text-[10px] bg-emerald-100 text-emerald-800 rounded-full px-2 py-1 font-extrabold">شارة PRO مفعّلة</span></div><p class="text-[11px] text-emerald-800">مدة الباقة: ' + (trialActive ? '7 أيام تجريبية' : '30 يوماً لكل دورة اشتراك') + '.</p><p class="text-[11px] text-emerald-800">تاريخ الانتهاء: ' + (expires ? expires.toLocaleDateString('ar-DZ') : 'غير محدد') + '.</p><p class="text-[10px] text-emerald-700">ستبقى مزايا PRO والشارة مفعّلة طوال مدة الصلاحية. يمكنك تقديم طلب التجديد من هنا.</p></div>' : '') +
         (latest?.status === 'rejected' && !pending ? '<div class="text-[10px] text-red-700 bg-red-50 p-2 rounded-lg">تم رفض آخر طلب. يمكنك إرسال طلب جديد بعد مراجعة بيانات الدفع.</div>' : '') +
         requestForm +
         '<p class="text-[10px] text-gray-400 leading-5">تتم مراجعة الوصل من الإدارة عبر تيليغرام. لا يتم تفعيل الباقة تلقائياً عند رفع الصورة.</p>' +
       '</section>';
+    }
+
+    function toggleProRenewalForm() {
+      const panel = document.getElementById('pro-renewal-form');
+      if (panel) panel.classList.toggle('hidden');
     }
 
     async function claimAyserProTrial() {
@@ -4719,7 +4749,7 @@
         return showToast('تعذر إرسال طلب الاشتراك: ' + error.message,true);
       }
 
-      showToast('✅ تم إرسال طلب Pro إلى الإدارة للمراجعة.');
+      showToast(currentProfile.is_pro && isProActive() ? '✅ تم إرسال طلب تجديد AYSER PRO إلى الإدارة للمراجعة.' : '✅ تم إرسال طلب AYSER PRO إلى الإدارة للمراجعة.');
       await loadAllData();
       renderCurrentTab();
     }
