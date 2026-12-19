@@ -4472,9 +4472,7 @@
       const trialAvailable = !currentProfile.pro_trial_claimed_at;
       const status = active
         ? 'باقة AYSER PRO فعالة' + (expires ? ' حتى ' + expires.toLocaleDateString('ar-DZ') : '')
-        : (trialAvailable && currentProfile.phone_verified && currentProfile.phone
-          ? 'جرّب AYSER PRO مجاناً لمدة 7 أيام'
-          : (trialAvailable ? 'أكّد هاتفك لتفعيل تجربة 7 أيام' : 'فعّل AYSER PRO لمدة 30 يوماً'));
+        : (trialAvailable ? 'جرّب AYSER PRO مجاناً لمدة 7 أيام' : 'فعّل AYSER PRO لمدة 30 يوماً');
       return '<div class="bg-gradient-to-r from-amber-50 to-white border border-amber-200 rounded-2xl p-3 flex items-center justify-between gap-2">' +
         '<div><div class="text-[10px] font-extrabold tracking-widest text-amber-700">AYSER PRO</div><div class="text-xs font-extrabold text-gray-900 mt-1">' + escapeHTML(status) + '</div><div class="text-[10px] text-gray-500 mt-0.5">1000 دج أو 4 USDT / 30 يوماً</div></div>' +
         '<button onclick="switchTab(&quot;profile&quot;)" class="bg-amber-600 text-white px-3 py-2 rounded-xl text-[11px] font-extrabold shrink-0">إدارة AYSER PRO ⭐</button>' +
@@ -4642,17 +4640,15 @@
         ? '<div class="rounded-xl border border-gray-200 bg-gray-50 p-3 text-xs text-gray-600">🎁 تم تسجيل استفادتك السابقة من التجربة المجانية. لا يمكن تفعيل تجربة ثانية لهذا الحساب أو لرقم الهاتف الموثّق نفسه.</div>'
         : (active
           ? ''
-          : (currentProfile.phone_verified && currentProfile.phone
-            ? '<div class="rounded-xl border border-cyan-200 bg-cyan-50 p-3 space-y-2"><div class="font-extrabold text-sm text-cyan-900">🎁 جرّب AYSER PRO مجاناً لمدة 7 أيام</div><p class="text-[11px] leading-5 text-cyan-800">عرض لمرة واحدة للتجار الذين أكدوا رقم هاتفهم. لا تحتاج إلى دفع أو رفع وصل. بعد انتهاء الأيام السبعة تعود المزايا المدفوعة إلى وضعها العادي ما لم تشترك.</p><button type="button" onclick="claimAyserProTrial()" class="w-full bg-cyan-700 text-white font-extrabold py-2.5 rounded-xl text-xs">تفعيل التجربة المجانية الآن</button></div>'
-            : '<div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-[11px] leading-5 text-amber-800">🎁 التجربة المجانية متاحة بعد تأكيد رقم هاتفك. أكّد رقمك من إعدادات الحساب أولاً، ثم ارجع إلى هذه الصفحة.</div>'));
+          : ('<div class="rounded-xl border border-cyan-200 bg-cyan-50 p-3 space-y-2"><div class="font-extrabold text-sm text-cyan-900">🎁 جرّب AYSER PRO مجاناً لمدة 7 أيام</div><p class="text-[11px] leading-5 text-cyan-800">عرض لمرة واحدة لكل حساب تاجر. لا تحتاج إلى تأكيد رقم الهاتف أو دفع أو رفع وصل. بعد انتهاء الأيام السبعة تعود المزايا المدفوعة إلى وضعها العادي ما لم تشترك.</p><button type="button" onclick="claimAyserProTrial()" class="w-full bg-cyan-700 text-white font-extrabold py-2.5 rounded-xl text-xs">تفعيل التجربة المجانية الآن</button></div>'));
       
       const requestForm = pending
         ? '<div class="mt-3 bg-amber-50 border border-amber-200 text-amber-800 rounded-xl p-3 text-xs font-bold">طلب اشتراك قيد المراجعة حالياً. ستصلك رسالة في الإشعارات فور اتخاذ قرار الإدارة.</div>'
         : (active
           ? '<button type="button" onclick="toggleProRenewalForm()" class="w-full mt-3 bg-cyan-700 hover:bg-cyan-800 text-white rounded-xl py-2.5 text-xs font-extrabold">🔄 طلب تجديد الاشتراك</button><div id="pro-renewal-form" class="hidden mt-3 space-y-2">'
           : '<div class="mt-3 space-y-2">') +
-          '<label class="block text-[11px] font-bold text-gray-700">رقم هاتف للتواصل بشأن الدفع</label>' +
-          '<input id="pro-phone" type="tel" dir="ltr" value="' + escapeHTML(currentProfile.phone || '') + '" placeholder="0550123456" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none">' +
+          '<label class="block text-[11px] font-bold text-gray-700">رقم هاتف للتواصل بشأن الدفع (اختياري)</label>' +
+          '<input id="pro-phone" type="tel" dir="ltr" value="' + escapeHTML(currentProfile.phone || '') + '" placeholder="اختياري — 0550123456" class="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm outline-none">' +
           '<label class="block text-[11px] font-bold text-gray-700">اختر طريقة الدفع</label>' +
           '<select id="pro-payment-method" class="w-full px-3 py-2 rounded-xl border border-gray-200 bg-white text-sm"><option value="baridimob">بريدي موب BaridiMob — 1000 دج</option><option value="redotpay">RedotPay — 4 USDT</option></select>' +
           '<div class="rounded-xl border border-cyan-100 bg-cyan-50/70 p-3 space-y-2">' +
@@ -4689,7 +4685,7 @@
     async function claimAyserProTrial() {
       if (currentProfile?.role !== 'merchant') return showToast('التجربة المجانية مخصصة لحسابات التجار.', true);
       if (currentProfile?.pro_trial_claimed_at) return showToast('سبق لك الاستفادة من التجربة المجانية ولا يمكن تكرارها.', true);
-      if (!currentProfile?.phone_verified || !currentProfile?.phone) return showToast('يجب تأكيد رقم هاتفك أولاً.', true);
+      
       const button = document.querySelector('button[onclick="claimAyserProTrial()"]');
       if (button) { button.disabled = true; button.textContent = 'جارٍ التحقق والتفعيل...'; }
       try {
@@ -4721,7 +4717,7 @@
       const paymentMethod = document.getElementById('pro-payment-method')?.value === 'redotpay' ? 'redotpay' : 'baridimob';
       const currency = paymentMethod === 'redotpay' ? 'USDT' : 'DZD';
       const amount = paymentMethod === 'redotpay' ? 4 : 1000;
-      if (!isValidDzPhone(phone)) return showToast('أدخل رقم هاتف صحيحاً للتواصل بشأن الدفع.', true);
+      const optionalPaymentPhone = isValidDzPhone(phone) ? phone : null;
       if (!file || !['image/jpeg','image/png'].includes(file.type)) return showToast('أرفق صورة وصل بصيغة JPG أو PNG.', true);
       if (file.size > 10 * 1024 * 1024) return showToast('حجم صورة الوصل يجب ألا يتجاوز 10 ميغابايت.', true);
 
@@ -4738,7 +4734,7 @@
       const { error } = await sb.from('subscription_requests').insert({
         merchant_id:currentProfile.id,
         merchant_name:currentProfile.shop_name || currentProfile.full_name,
-        phone,
+        phone:optionalPaymentPhone,
         receipt_url:path,
         payment_currency:currency,
         payment_amount:amount,
