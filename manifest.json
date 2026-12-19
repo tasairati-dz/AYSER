@@ -1,6 +1,7 @@
 {
-  "name": "تسعيرتي DZ",
-  "short_name": "تسعيرتي",
+  "name": "AYSER – أيسر | عالم واحد، تواصل وسوق وخدمات",
+  "short_name": "AYSER",
+  "description": "منصة AYSER للتواصل والتسوق والخدمات",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
