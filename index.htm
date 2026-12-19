@@ -1937,7 +1937,11 @@
               const merchantById = new Map((merchantProfiles || []).map(p => [p.id, p]));
               myRequests = myRequests.map(r => ({
                 ...r,
-                quote_offers: (r.quote_offers || []).map(o => ({ ...o, profiles: merchantById.get(o.merchant_id) || null }))
+                // Only show offers from merchants in the destination wilaya selected on this request.
+                // This also prevents stale/cross-wilaya offers from appearing on a new test order.
+                quote_offers: (r.quote_offers || [])
+                  .map(o => ({ ...o, profiles: merchantById.get(o.merchant_id) || null }))
+                  .filter(o => String(o.profiles?.wilaya || '').trim() === String(r.wilaya || '').trim())
               }));
             }
           }
@@ -4064,10 +4068,25 @@
           console.warn('RPC fallback to local suggestions:', e);
         }
 
-        if (suggestions.length === 0 && wilayaCatalogSuggestions.length > 0) {
+        if (suggestions.length === 0) {
           const q = normalizeArabicText(cleanVal);
           const seen = new Set();
-          for (const item of wilayaCatalogSuggestions) {
+          let localCatalog = [];
+          if (String(activeWilaya).trim() === String(currentProfile.wilaya || '').trim()) {
+            localCatalog = wilayaCatalogSuggestions;
+          } else {
+            // Do not fall back to the customer's home wilaya when the request targets another wilaya.
+            const { data: destinationMerchants, error: destinationMerchantsError } = await sb
+              .from('merchant_public_profiles').select('id').eq('wilaya', activeWilaya);
+            if (!destinationMerchantsError && destinationMerchants?.length) {
+              const destinationIds = destinationMerchants.map(m => m.id);
+              const { data: destinationItems, error: destinationItemsError } = await sb
+                .from('merchant_public_inventory').select('item_name,unit_price,merchant_id')
+                .in('merchant_id', destinationIds).limit(150);
+              if (!destinationItemsError) localCatalog = destinationItems || [];
+            }
+          }
+          for (const item of localCatalog) {
             const norm = normalizeArabicText(item.item_name);
             if (norm.includes(q) && !seen.has(norm)) {
               seen.add(norm);
@@ -4619,7 +4638,8 @@
             '<p class="text-[10px] text-gray-500">حوّل المبلغ إلى بيانات الطريقة التي اخترتها، ثم أرفق صورة الوصل. سيتم التحقق يدوياً قبل تفعيل الباقة.</p>' +
           '</div>' +
           '<label class="block text-[11px] font-bold text-gray-700">صورة وصل الدفع (JPG أو PNG)</label>' +
-          '<input id="pro-receipt" type="file" accept="image/jpeg,image/png" capture="environment" class="w-full text-xs file:mr-2 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-cyan-50 file:text-cyan-700">' +
+          '<input id="pro-receipt" type="file" accept="image/*" class="w-full text-xs file:mr-2 file:px-3 file:py-2 file:rounded-lg file:border-0 file:bg-cyan-50 file:text-cyan-700">' +
+          '<p class="text-[10px] text-gray-500">يمكنك اختيار صورة الوصل من معرض الهاتف أو الملفات، أو التقاط صورة بالكاميرا من خيارات الهاتف.</p>' +
           '<button type="button" onclick="submitProRequest()" class="w-full bg-cyan-700 hover:bg-cyan-800 text-white font-extrabold py-2.5 rounded-xl text-xs">📨 إرسال طلب الاشتراك للإدارة</button>' +
           '</div>';
 
@@ -4672,10 +4692,10 @@
       const currency = paymentMethod === 'redotpay' ? 'USDT' : 'DZD';
       const amount = paymentMethod === 'redotpay' ? 4 : 1000;
       if (!isValidDzPhone(phone)) return showToast('أدخل رقم هاتف صحيحاً للتواصل بشأن الدفع.', true);
-      if (!file || !['image/jpeg','image/png'].includes(file.type)) return showToast('أرفق صورة وصل بصيغة JPG أو PNG.', true);
+      if (!file || !['image/jpeg','image/png','image/webp'].includes(file.type)) return showToast('أرفق صورة وصل بصيغة JPG أو PNG أو WEBP.', true);
       if (file.size > 10 * 1024 * 1024) return showToast('حجم صورة الوصل يجب ألا يتجاوز 10 ميغابايت.', true);
 
-      const ext = file.type === 'image/png' ? 'png' : 'jpg';
+      const ext = file.type === 'image/png' ? 'png' : (file.type === 'image/webp' ? 'webp' : 'jpg');
       // Keep the user id as the first storage path segment for the existing owner-only bucket policy.
       // The payment method is recorded in the path so the admin can identify it without a production schema change.
       const path = currentProfile.id + '/' + paymentMethod + '/' + Date.now() + '_' + Math.random().toString(36).slice(2,8) + '.' + ext;
@@ -4690,7 +4710,6 @@
         merchant_name:currentProfile.shop_name || currentProfile.full_name,
         phone,
         receipt_url:path,
-        payment_method:paymentMethod,
         payment_currency:currency,
         payment_amount:amount,
         duration_days:30
