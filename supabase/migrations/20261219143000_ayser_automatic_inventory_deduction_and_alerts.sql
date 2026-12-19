@@ -255,3 +255,13 @@ $$;
 
 revoke all on function private.register_direct_sale_impl(text,numeric,numeric,numeric,text,uuid) from public,anon;
 grant execute on function private.register_direct_sale_impl(text,numeric,numeric,numeric,text,uuid) to authenticated;
+
+-- The legacy auto-responder trigger previously ran for every inserted request,
+-- including direct sales created with status='delivered'. Restrict it to genuine
+-- open customer requests so a direct sale cannot create unrelated pending offers.
+drop trigger if exists trg_auto_respond_inventory on public.quote_requests;
+create trigger trg_auto_respond_inventory
+after insert on public.quote_requests
+for each row
+when (new.status = 'open' and coalesce(new.title, '') not like '[بيع مباشر]%')
+execute function public.auto_respond_from_inventory();
