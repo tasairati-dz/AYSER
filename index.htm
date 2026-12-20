@@ -308,6 +308,18 @@
       </button>
     </form>
 
+    <div id="google-signin-wrap" class="mt-3">
+      <div class="flex items-center gap-3 my-3">
+        <span class="h-px flex-1 bg-gray-200"></span>
+        <span class="text-[11px] text-gray-400 font-bold">أو تابع باستخدام</span>
+        <span class="h-px flex-1 bg-gray-200"></span>
+      </div>
+      <button type="button" id="google-signin-btn" onclick="signInWithGoogle()" class="w-full flex items-center justify-center gap-3 bg-white border border-gray-300 hover:bg-gray-50 text-gray-800 font-bold py-3 rounded-xl shadow-sm transition">
+        <svg aria-hidden="true" viewBox="0 0 48 48" class="w-5 h-5"><path fill="#EA4335" d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"/><path fill="#4285F4" d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.76 7.18l7.73 6C44.42 37.96 46.98 31.87 46.98 24.55z"/><path fill="#FBBC05" d="M10.53 28.59A14.4 14.4 0 0 1 9.75 24c0-1.59.27-3.13.76-4.59l-7.98-6.19A23.9 23.9 0 0 0 0 24c0 3.87.93 7.52 2.56 10.78l7.97-6.19z"/><path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.91-5.8l-7.73-6c-2.14 1.45-4.89 2.3-8.18 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"/></svg>
+        <span>تسجيل الدخول باستخدام Google</span>
+      </button>
+    </div>
+
     <div class="mt-5 pt-4 border-t border-gray-100 space-y-2 text-center">
       <button id="install-btn" style="display:none;" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-2.5 px-4 rounded-xl text-xs font-extrabold shadow">
         📲 تثبيت تطبيق AYSER على هاتفك
@@ -1605,6 +1617,39 @@
         overlay.querySelector('#ayser-email-otp-cancel').addEventListener('click', () => finish(null));
         setTimeout(() => input.focus(), 50);
       });
+    }
+
+    async function signInWithGoogle() {
+      if (authMode !== 'login') {
+        switchAuthMode('login');
+      }
+      if (!sb) {
+        showToast('تعذر الاتصال بخدمة تسجيل الدخول. أعد تحميل الصفحة وحاول مجدداً.', true);
+        return;
+      }
+      const button = document.getElementById('google-signin-btn');
+      if (button?.disabled) return;
+      if (button) {
+        button.disabled = true;
+        button.classList.add('opacity-60', 'cursor-not-allowed');
+      }
+      try {
+        const redirectTo = window.location.origin + '/';
+        const { error } = await sb.auth.signInWithOAuth({
+          provider: 'google',
+          options: {
+            redirectTo,
+            queryParams: { prompt: 'select_account' }
+          }
+        });
+        if (error) throw error;
+      } catch (err) {
+        showToast('تعذر بدء تسجيل الدخول عبر Google: ' + (err?.message || 'خطأ غير معروف'), true);
+        if (button) {
+          button.disabled = false;
+          button.classList.remove('opacity-60', 'cursor-not-allowed');
+        }
+      }
     }
 
     async function handleAuth(e) {
