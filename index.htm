@@ -1762,6 +1762,11 @@
       localStorage.setItem('tasairati_cached_profile', JSON.stringify(data));
       applyProfileToUI(data, !wasAlreadyOpen);
 
+      if (data.account_status && data.account_status !== 'active') {
+        renderAccountStatusGate(data.account_status);
+        return;
+      }
+      document.getElementById('ayser-account-status-gate')?.remove();
       await loadAllData();
       setupRealtimeListeners();
       setupSubscriptionRealtime();
@@ -5018,11 +5023,144 @@
             <div class="px-4 pb-4 text-xs text-gray-600"><div class="font-extrabold text-gray-900">AYSER – أيسر</div><p class="mt-1">عالم واحد.. تواصل، سوق وخدمات.</p><p class="mt-1">منصة اجتماعية وتجارية وخدمية تساعدك على الاكتشاف والتواصل والتسوق وإنجاز الخدمات.</p><a href="/download.html" class="inline-block mt-3 rounded-xl bg-blue-50 text-blue-700 px-3 py-2 font-bold">📥 تحميل وتثبيت التطبيق</a></div>
           </details>
 
+          <details class="rounded-2xl border border-amber-200 bg-white shadow-sm overflow-hidden">
+            <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-amber-800">🛡️ إدارة الحساب: التعطيل أو الحذف</summary>
+            <div class="px-4 pb-4 space-y-3 text-xs text-gray-600">
+              <div class="rounded-xl bg-amber-50 border border-amber-100 p-3">
+                <b class="block text-amber-900 mb-1">التعطيل المؤقت</b>
+                <p>يخفي حسابك ويوقف استخدامه مؤقتاً دون حذف بياناتك. يمكنك إعادة تفعيله عند تسجيل الدخول.</p>
+                <button type="button" onclick="deactivateAyserAccount()" class="mt-2 w-full rounded-xl bg-amber-600 text-white py-2.5 font-extrabold">تعطيل حسابي مؤقتاً</button>
+              </div>
+              <div class="rounded-xl bg-red-50 border border-red-100 p-3">
+                <b class="block text-red-800 mb-1">طلب حذف الحساب نهائياً</b>
+                <p>يتطلب تأكيد كلمة المرور. بعد تقديم الطلب تبدأ مهلة 30 يوماً يمكنك خلالها إلغاء الحذف. لن يتم حذف بيانات المعاملات المالية أو الطلبات التي يلزم الاحتفاظ بها قبل مراجعة متطلبات الاحتفاظ القانونية.</p>
+                <button type="button" onclick="openAyserDeleteRequestDialog()" class="mt-2 w-full rounded-xl bg-red-600 text-white py-2.5 font-extrabold">متابعة طلب حذف الحساب</button>
+              </div>
+              <details class="rounded-xl border border-gray-200 p-3">
+                <summary class="font-bold text-gray-800 cursor-pointer">حساب Google فقط؟ إعداد كلمة مرور للحساب</summary>
+                <div class="pt-3 space-y-2">
+                  <p>إذا أنشأت حسابك عبر Google ولا تملك كلمة مرور محلية، أنشئها هنا أولاً حتى تتمكن من تأكيد طلب الحذف لاحقاً.</p>
+                  <input id="ayser-new-account-password" type="password" autocomplete="new-password" minlength="8" placeholder="كلمة مرور جديدة (8 أحرف على الأقل)" class="w-full rounded-xl border border-gray-200 px-3 py-2.5">
+                  <input id="ayser-confirm-account-password" type="password" autocomplete="new-password" minlength="8" placeholder="تأكيد كلمة المرور" class="w-full rounded-xl border border-gray-200 px-3 py-2.5">
+                  <button type="button" onclick="setAyserAccountPassword()" class="w-full rounded-xl bg-slate-800 text-white py-2.5 font-extrabold">حفظ كلمة المرور</button>
+                </div>
+              </details>
+            </div>
+          </details>
+
           <details class="rounded-2xl border border-red-100 bg-white shadow-sm overflow-hidden">
             <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-red-700">🚪 تسجيل الخروج</summary>
             <div class="px-4 pb-4"><button onclick="handleLogout()" class="w-full bg-red-50 text-red-600 font-bold py-2.5 rounded-xl text-xs">تسجيل الخروج من حساب AYSER</button></div>
           </details>
         </div>`;
+    }
+
+    function showAyserAccountDialog(title, bodyHtml) {
+      let modal = document.getElementById('ayser-account-action-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'ayser-account-action-modal';
+        modal.className = 'fixed inset-0 z-[90] bg-black/60 flex items-center justify-center p-4';
+        document.body.appendChild(modal);
+      }
+      modal.innerHTML = '<div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl max-h-[90vh] overflow-y-auto"><div class="flex items-center justify-between"><h3 class="font-extrabold text-sm text-gray-900">'+escapeHTML(title)+'</h3><button type="button" onclick="document.getElementById(\'ayser-account-action-modal\').remove()" class="text-gray-400 text-xl">×</button></div>'+bodyHtml+'</div>';
+      modal.classList.remove('hidden');
+    }
+
+    async function setAyserAccountPassword() {
+      const password = document.getElementById('ayser-new-account-password')?.value || '';
+      const confirm = document.getElementById('ayser-confirm-account-password')?.value || '';
+      if (password.length < 8) return showToast('كلمة المرور يجب أن تتكون من 8 أحرف على الأقل.', true);
+      if (password !== confirm) return showToast('كلمتا المرور غير متطابقتين.', true);
+      try {
+        const { error } = await sb.auth.updateUser({ password });
+        if (error) throw error;
+        document.getElementById('ayser-new-account-password').value = '';
+        document.getElementById('ayser-confirm-account-password').value = '';
+        showToast('تم إعداد كلمة المرور بنجاح. يمكنك استخدامها لتأكيد طلب الحذف.');
+      } catch (error) { showToast('تعذر إعداد كلمة المرور: ' + (error.message || 'خطأ غير معروف'), true); }
+    }
+
+    async function deactivateAyserAccount() {
+      if (!confirm('هل تريد تعطيل حسابك مؤقتاً؟ لن تُحذف بياناتك ويمكنك إعادة التفعيل لاحقاً.')) return;
+      try {
+        const { error } = await sb.rpc('deactivate_my_ayser_account');
+        if (error) throw error;
+        const { error: signOutError } = await sb.auth.signOut();
+        if (signOutError) throw signOutError;
+        localStorage.removeItem('tasairati_cached_profile');
+        showAuthView();
+        showToast('تم تعطيل الحساب مؤقتاً. يمكنك تسجيل الدخول لإعادة تفعيله.');
+      } catch (error) { showToast('تعذر تعطيل الحساب: ' + (error.message || 'خطأ غير معروف'), true); }
+    }
+
+    function openAyserDeleteRequestDialog() {
+      showAyserAccountDialog('طلب حذف حساب AYSER',
+        '<p class="text-xs text-gray-600">سيبدأ احتساب 30 يوماً بعد تأكيد كلمة المرور. يمكنك إلغاء الطلب خلال هذه المدة.</p>'+
+        '<label class="block text-xs font-bold text-gray-700">كلمة مرور الحساب</label>'+
+        '<input id="ayser-delete-password" type="password" autocomplete="current-password" class="w-full rounded-xl border border-gray-200 px-3 py-2.5" placeholder="أدخل كلمة المرور">'+
+        '<label class="block text-xs font-bold text-gray-700">سبب الحذف (اختياري)</label>'+
+        '<textarea id="ayser-delete-reason" rows="3" maxlength="500" class="w-full rounded-xl border border-gray-200 px-3 py-2.5" placeholder="يمكنك توضيح السبب باختصار"></textarea>'+
+        '<p class="text-[10px] text-amber-700">لا تدخل كلمة المرور إذا كان حسابك لا يملك كلمة مرور محلية. أنشئها أولاً من قسم إعداد كلمة المرور.</p>'+
+        '<button type="button" onclick="submitAyserDeleteRequest()" class="w-full rounded-xl bg-red-600 text-white py-3 font-extrabold">تأكيد كلمة المرور وتقديم الطلب</button>');
+    }
+
+    async function submitAyserDeleteRequest() {
+      const password = document.getElementById('ayser-delete-password')?.value || '';
+      const reason = (document.getElementById('ayser-delete-reason')?.value || '').trim().slice(0,500);
+      if (!password) return showToast('أدخل كلمة المرور لتأكيد هويتك.', true);
+      try {
+        const { data: authData, error: authError } = await sb.auth.getUser();
+        if (authError || !authData?.user) throw new Error('تعذر التحقق من جلسة الحساب. سجّل الدخول مجدداً.');
+        const user = authData.user;
+        const loginIdentifier = user.email || user.phone;
+        if (!loginIdentifier) throw new Error('لا يوجد بريد أو هاتف مرتبط بوسيلة تسجيل دخول يمكن التحقق منها.');
+        const credentials = user.email ? { email: user.email, password } : { phone: user.phone, password };
+        const { error: verifyError } = await sb.auth.signInWithPassword(credentials);
+        if (verifyError) throw new Error('كلمة المرور غير صحيحة أو لا توجد كلمة مرور محلية لهذا الحساب.');
+        const { error } = await sb.rpc('request_my_ayser_account_deletion', { p_reason: reason || null });
+        if (error) throw error;
+        document.getElementById('ayser-account-action-modal')?.remove();
+        await sb.auth.signOut();
+        localStorage.removeItem('tasairati_cached_profile');
+        showAuthView();
+        showToast('تم تسجيل طلب الحذف. لديك 30 يوماً لإلغائه.');
+      } catch (error) { showToast('تعذر تقديم طلب الحذف: ' + (error.message || 'خطأ غير معروف'), true); }
+    }
+
+    function renderAccountStatusGate(status) {
+      document.getElementById('ayser-account-status-gate')?.remove();
+      const gate = document.createElement('div');
+      gate.id = 'ayser-account-status-gate';
+      gate.className = 'fixed inset-0 z-[95] bg-slate-950/95 flex items-center justify-center p-5';
+      const pending = status === 'pending_deletion';
+      gate.innerHTML = '<div class="bg-white rounded-2xl w-full max-w-sm p-5 text-center space-y-3">'+
+        '<div class="text-4xl">'+(pending?'🗓️':'⏸️')+'</div>'+
+        '<h2 class="font-extrabold text-lg text-gray-900">'+(pending?'طلب حذف الحساب قيد الانتظار':'حسابك معطّل مؤقتاً')+'</h2>'+
+        '<p class="text-xs leading-6 text-gray-600">'+(pending?'تم تسجيل طلب حذف حسابك. يمكنك إلغاء الطلب خلال مهلة 30 يوماً من تاريخ تقديمه.':'هذا الحساب معطّل مؤقتاً ولا يمكن استخدام خدماته حتى إعادة تفعيله.')+'</p>'+
+        (pending?'<button type="button" onclick="cancelAyserAccountDeletion()" class="w-full rounded-xl bg-cyan-700 text-white py-3 font-extrabold">إلغاء طلب الحذف واستعادة الحساب</button>':'<button type="button" onclick="reactivateAyserAccount()" class="w-full rounded-xl bg-cyan-700 text-white py-3 font-extrabold">إعادة تفعيل حسابي</button>')+
+        '<button type="button" onclick="sb.auth.signOut().then(()=>{localStorage.removeItem(\'tasairati_cached_profile\');showAuthView()})" class="w-full rounded-xl bg-gray-100 text-gray-700 py-2.5 font-bold">تسجيل الخروج</button></div>';
+      document.body.appendChild(gate);
+    }
+
+    async function cancelAyserAccountDeletion() {
+      try {
+        const { error } = await sb.rpc('cancel_my_ayser_account_deletion');
+        if (error) throw error;
+        document.getElementById('ayser-account-status-gate')?.remove();
+        await loadUserProfile();
+        showToast('تم إلغاء طلب الحذف واستعادة الحساب.');
+      } catch (error) { showToast('تعذر إلغاء طلب الحذف: ' + (error.message || 'خطأ غير معروف'), true); }
+    }
+
+    async function reactivateAyserAccount() {
+      try {
+        const { error } = await sb.rpc('reactivate_my_ayser_account');
+        if (error) throw error;
+        document.getElementById('ayser-account-status-gate')?.remove();
+        await loadUserProfile();
+        showToast('تمت إعادة تفعيل حسابك بنجاح.');
+      } catch (error) { showToast('تعذر إعادة تفعيل الحساب: ' + (error.message || 'خطأ غير معروف'), true); }
     }
 
     async function saveProfileChanges() {
