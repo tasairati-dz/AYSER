@@ -8,9 +8,9 @@
   "theme_color": "#10243f",
   "icons": [
     {
-      "src": "/ayser-brand.webp",
+      "src": "/ayser-icon.jpg?v=1",
       "sizes": "256x256",
-      "type": "image/webp",
+      "type": "image/jpeg",
       "purpose": "any"
     }
   ]
