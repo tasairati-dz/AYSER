@@ -671,6 +671,36 @@
       copyTextToClipboard(activePromoShareText, '✅ تم نسخ نص الإعلان الترويجي!');
     }
 
+    async function shareAyserApp() {
+      const url = 'https://ayser-dz.vercel.app/';
+      const text = '🌍 اكتشف AYSER – أيسر!\nعالم واحد يجمع التواصل والمجتمع والسوق والخدمات في تطبيق واحد.\nتواصل مع الناس، اكتشف المنتجات والخدمات، وتسوق بسهولة.\n📲 افتح الرابط وثبّت التطبيق على هاتفك مجاناً:\n' + url;
+      try {
+        if (navigator.share) {
+          try {
+            const response = await fetch('/ayser-brand.webp', {cache:'no-store'});
+            if (response.ok) {
+              const blob = await response.blob();
+              const file = new File([blob], 'AYSER-Official-Brand.webp', {type: blob.type || 'image/webp'});
+              if (navigator.canShare && navigator.canShare({files:[file]})) {
+                await navigator.share({title:'AYSER – أيسر', text, files:[file]});
+                return;
+              }
+            }
+          } catch (imageShareError) {
+            console.warn('AYSER image share unavailable; sharing link and description instead.', imageShareError);
+          }
+          await navigator.share({title:'AYSER – أيسر', text, url});
+          return;
+        }
+        await copyTextToClipboard(text, 'تم نسخ تعريف AYSER ورابط التطبيق. أرسله إلى أصدقائك.');
+      } catch (error) {
+        if (error && error.name === 'AbortError') return;
+        console.error('AYSER app share failed:', error);
+        try { await copyTextToClipboard(text, 'تعذر فتح المشاركة؛ تم نسخ نص الدعوة ورابط التطبيق.'); }
+        catch (_) { showToast('تعذرت المشاركة. انسخ الرابط: ' + url, true); }
+      }
+    }
+
     function syncOfflineInventoryCache() {
       if (currentProfile && currentProfile.role === 'merchant' && merchantInventory.length > 0) {
         localStorage.setItem(`tasairati_offline_inv_${currentProfile.id}`, JSON.stringify(merchantInventory));
@@ -5003,6 +5033,7 @@
               <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">اللغة</b><p>العربية هي اللغة الافتراضية. إعداد اختيار العربية والإنجليزية والفرنسية ومزامنته مع الحساب ضمن مرحلة تفعيل نظام الترجمة الشامل.</p></div>
               <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">الدولة والمنطقة والعملة</b><p>سيتم ربط اختيار الدولة والتقسيمات الإدارية والعملة وطرق الدفع والتوصيل بإعدادات الدولة من لوحة الإدارة.</p></div>
               <button type="button" onclick="switchTab('notifications')" class="w-full text-right rounded-xl border border-gray-100 p-3 font-bold text-gray-800">🔔 إعدادات الإشعارات ومركز التنبيهات <span class="float-left text-cyan-700">فتح</span></button>
+              <button type="button" onclick="shareAyserApp()" class="w-full text-right rounded-xl border border-cyan-100 bg-cyan-50 p-3 font-extrabold text-cyan-900">🌍 مشاركة تطبيق AYSER مع الأصدقاء <span class="float-left">📤</span><span class="block text-[10px] font-normal text-cyan-700 mt-1">شارك الشعار الرسمي ووصف التطبيق ورابط التثبيت.</span></button>
               <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">الخصوصية والأمان</b><p>يمكنك مراجعة الحسابات المحظورة وإلغاء حظر أي حساب من قسم «قائمة الحظر» في هذه الصفحة.</p></div>
               <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">المظهر والبيانات والتشغيل التلقائي</b><p>تُضاف عناصر التحكم المتقدمة هنا دون تغيير الهوية البصرية المعتمدة.</p></div>
               <div class="rounded-xl border border-cyan-200 bg-gradient-to-l from-cyan-50 to-blue-50 p-3 space-y-2">
