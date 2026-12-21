@@ -37,12 +37,14 @@
   </main>
   <script>
     let installPrompt = null;
+    let promptAvailable = false;
     const installButton = document.getElementById('install');
     const statusBox = document.getElementById('status');
     function showStatus(message){statusBox.textContent=message;statusBox.style.display='block';}
     window.addEventListener('beforeinstallprompt', event => {
       event.preventDefault();
       installPrompt = event;
+      promptAvailable = true;
       installButton.disabled = false;
       installButton.textContent = '📲 تثبيت التطبيق الآن';
     });
@@ -50,6 +52,7 @@
       if (installPrompt) {
         const promptEvent = installPrompt;
         installPrompt = null;
+        promptAvailable = false;
         try {
           await promptEvent.prompt();
           const choice = await promptEvent.userChoice;
