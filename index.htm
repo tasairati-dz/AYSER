@@ -4987,7 +4987,7 @@
               <div class="rounded-xl border border-cyan-200 bg-gradient-to-l from-cyan-50 to-blue-50 p-3 space-y-2">
                 <b class="block text-cyan-900">📲 تنزيل وتثبيت تطبيق AYSER</b>
                 <p class="text-[11px] leading-5 text-cyan-800">ثبّت AYSER على هاتفك للوصول إليه بسهولة من الشاشة الرئيسية.</p>
-                <button type="button" id="account-install-btn" class="hidden w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white py-2.5 font-extrabold" onclick="installAyserApp()">📲 تثبيت التطبيق الآن</button>
+                <button type="button" id="account-install-btn" class="w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white py-2.5 font-extrabold" onclick="installAyserApp()">📲 تثبيت التطبيق الآن</button>
                 <a href="/download.html" class="block w-full text-center rounded-xl border border-cyan-200 bg-white text-cyan-800 py-2.5 font-extrabold">📥 صفحة تنزيل وتثبيت التطبيق</a>
               </div>
             </div>
@@ -5390,8 +5390,13 @@
       const promptEvent = deferredPrompt;
       deferredPrompt = null;
       document.querySelectorAll('#install-btn, #account-install-btn').forEach(button => button.style.display = 'none');
-      await promptEvent.prompt();
-      try { await promptEvent.userChoice; } catch (e) {}
+      try {
+        await promptEvent.prompt();
+        const result = await promptEvent.userChoice;
+        if (result && result.outcome !== 'accepted') window.location.href = '/download.html';
+      } catch (error) {
+        window.location.href = '/download.html';
+      }
     }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
