@@ -4984,6 +4984,12 @@
               <button type="button" onclick="switchTab('notifications')" class="w-full text-right rounded-xl border border-gray-100 p-3 font-bold text-gray-800">🔔 إعدادات الإشعارات ومركز التنبيهات <span class="float-left text-cyan-700">فتح</span></button>
               <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">الخصوصية والأمان</b><p>يمكنك مراجعة الحسابات المحظورة وإلغاء حظر أي حساب من قسم «قائمة الحظر» في هذه الصفحة.</p></div>
               <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">المظهر والبيانات والتشغيل التلقائي</b><p>تُضاف عناصر التحكم المتقدمة هنا دون تغيير الهوية البصرية المعتمدة.</p></div>
+              <div class="rounded-xl border border-cyan-200 bg-gradient-to-l from-cyan-50 to-blue-50 p-3 space-y-2">
+                <b class="block text-cyan-900">📲 تنزيل وتثبيت تطبيق AYSER</b>
+                <p class="text-[11px] leading-5 text-cyan-800">ثبّت AYSER على هاتفك للوصول إليه بسهولة من الشاشة الرئيسية.</p>
+                <button type="button" id="account-install-btn" class="hidden w-full rounded-xl bg-blue-600 hover:bg-blue-700 text-white py-2.5 font-extrabold" onclick="installAyserApp()">📲 تثبيت التطبيق الآن</button>
+                <a href="/download.html" class="block w-full text-center rounded-xl border border-cyan-200 bg-white text-cyan-800 py-2.5 font-extrabold">📥 صفحة تنزيل وتثبيت التطبيق</a>
+              </div>
             </div>
           </details>
 
@@ -5376,18 +5382,28 @@
 
   <script>
     let deferredPrompt;
+    async function installAyserApp() {
+      if (!deferredPrompt) {
+        window.location.href = '/download.html';
+        return;
+      }
+      const promptEvent = deferredPrompt;
+      deferredPrompt = null;
+      document.querySelectorAll('#install-btn, #account-install-btn').forEach(button => button.style.display = 'none');
+      await promptEvent.prompt();
+      try { await promptEvent.userChoice; } catch (e) {}
+    }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredPrompt = e;
-      const installBtn = document.getElementById('install-btn');
-      if (installBtn) {
-        installBtn.style.display = 'block';
-        installBtn.addEventListener('click', () => {
-          installBtn.style.display = 'none';
-          deferredPrompt.prompt();
-          deferredPrompt.userChoice.then(() => { deferredPrompt = null; });
-        });
-      }
+      ['install-btn', 'account-install-btn'].forEach(id => {
+        const button = document.getElementById(id);
+        if (button) button.style.display = 'block';
+      });
+    });
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      document.querySelectorAll('#install-btn, #account-install-btn').forEach(button => button.style.display = 'none');
     });
   </script>
 
