@@ -18,10 +18,10 @@
   <meta property="og:description" content="اكتشف، تواصل، تسوق، وأنجز بسهولة عبر أيسر AYSER.">
   <link rel="canonical" href="https://ayser-dz.vercel.app/">
   <meta property="og:url" content="https://ayser-dz.vercel.app/">
-  <meta property="og:image" content="https://ayser-dz.vercel.app/ayser-brand.webp">
+  <meta property="og:image" content="https://ayser-dz.vercel.app/ayser-brand.webp">\n  <meta property="og:image:secure_url" content="https://ayser-dz.vercel.app/ayser-brand.webp">\n  <meta property="og:image:type" content="image/webp">\n  <meta property="og:image:alt" content="الشعار الرسمي لتطبيق أيسر AYSER">
   <meta property="og:image:width" content="512">
   <meta property="og:image:height" content="512">
-  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:card" content="summary_large_image">\n  <meta name="twitter:title" content="AYSER – أيسر | عالم واحد.. تواصل، سوق وخدمات">\n  <meta name="twitter:description" content="اكتشف، تواصل، تسوق، وأنجز بسهولة عبر أيسر AYSER. حمّل التطبيق وابدأ رحلتك.">\n  <meta name="twitter:image" content="https://ayser-dz.vercel.app/ayser-brand.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -662,7 +662,7 @@
       `;
 
       const plainTiers = (deal.tiers || []).map(t => `• ${t.label}: ${Number(t.price).toLocaleString()} دج`).join('\n');
-      activePromoShareText = `⚡ *عرض خاص من ${shopName}*\n🔥 *${deal.title}*\n${deal.description ? deal.description + '\n' : ''}\n${plainTiers}\n📍 الولاية: ${deal.wilaya}\n📲 اطلبه مباشرة عبر تطبيق AYSER – أيسر:\nhttps://tasairati-dz.vercel.app/`;
+      activePromoShareText = `⚡ *عرض خاص من ${shopName}*\n🔥 *${deal.title}*\n${deal.description ? deal.description + '\n' : ''}\n${plainTiers}\n📍 الولاية: ${deal.wilaya}\n📲 اطلبه مباشرة عبر تطبيق AYSER – أيسر:\nhttps://ayser-dz.vercel.app/`;
       document.getElementById('promo-wa-share').href = `https://wa.me/?text=${encodeURIComponent(activePromoShareText)}`;
       document.getElementById('promo-card-modal').classList.remove('hidden');
     }
@@ -2177,7 +2177,7 @@
         '<div class="rounded-2xl p-4 text-white" style="background:linear-gradient(120deg,#10243f,#126b83)">' +
           '<div class="text-[10px] tracking-widest opacity-80">AYSER COMMUNITY</div>' +
           '<h2 class="font-extrabold text-lg mt-1">مجتمع أيسر</h2>' +
-          '<p class="text-xs mt-1 opacity-90">تواصل واكتشف منشورات الأشخاص والمتاجر من مختلف الولايات.</p></div>' +
+          '<p class="text-xs mt-1 opacity-90">تواصل واكتشف منشورات الأشخاص والمتاجر من مختلف الولايات.</p><button type="button" onclick="openSocialProfile(currentProfile.id)" class="mt-3 bg-white/15 border border-white/30 rounded-xl px-3 py-2 text-[11px] font-extrabold">👤 ملفي الاجتماعي</button></div>' +
         '<section class="bg-white rounded-2xl border border-gray-100 p-4 space-y-3">' +
           '<textarea id="social-post-body" maxlength="3000" rows="3" placeholder="بماذا تريد أن تشارك المجتمع؟" class="w-full rounded-xl border border-gray-200 p-3 text-sm outline-none focus:border-cyan-500"></textarea>' +
           '<div class="flex flex-wrap items-center gap-2">' +
@@ -2330,14 +2330,16 @@
         publicVerified = Boolean(verifiedResult.data?.is_verified);
       }
       const verifiedBadge = verifiedBadgeHTML(publicVerified);
-      const [followers, following, posts] = await Promise.all([
+      const isSelf = String(userId) === String(currentProfile.id);
+      const [followers, following, posts, pendingRequests] = await Promise.all([
         sb.from('social_follows').select('id',{count:'exact',head:true}).eq('following_id',userId).eq('status','accepted'),
         sb.from('social_follows').select('id',{count:'exact',head:true}).eq('follower_id',userId).eq('status','accepted'),
-        sb.from('social_posts').select('id,body,created_at').eq('author_id',userId).order('created_at',{ascending:false}).limit(30)
+        sb.from('social_posts').select('id,body,created_at').eq('author_id',userId).order('created_at',{ascending:false}).limit(30),
+        isSelf ? sb.from('social_follows').select('id,follower_id,social_profiles!social_follows_follower_id_fkey(display_name)').eq('following_id',userId).eq('status','pending') : Promise.resolve({data:[]})
       ]);
-      const isSelf = String(userId) === String(currentProfile.id);
       const follow = isSelf ? {data:null} : await sb.from('social_follows').select('id,status').eq('follower_id',currentProfile.id).eq('following_id',userId).maybeSingle();
       const postRows = posts.data || [];
+      const pendingRows = pendingRequests.data || [];
       main.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-5 space-y-4">' +
         '<div class="text-center">' +
           (p.avatar_url ? '<img src="' + socialEscape(p.avatar_url) + '" class="w-20 h-20 rounded-full object-cover mx-auto">' : '<div class="w-20 h-20 rounded-full bg-cyan-50 text-cyan-700 mx-auto flex items-center justify-center text-3xl">👤</div>') +
@@ -2345,7 +2347,11 @@
           '<p class="text-xs text-gray-500">' + socialEscape(p.shop_name || p.wilaya || '') + '</p>' +
           '<div class="flex justify-center gap-6 text-xs mt-3"><span><b>' + (posts.count || postRows.length) + '</b> منشور</span><span><b>' + (followers.count || 0) + '</b> متابع</span><span><b>' + (following.count || 0) + '</b> يتابع</span></div>' +
           (!isSelf ? '<button type="button" onclick="toggleSocialFollow(&quot;' + userId + '&quot;)" class="mt-3 rounded-xl px-5 py-2 text-xs font-extrabold ' + (follow.data ? 'bg-gray-100 text-gray-700' : 'bg-cyan-700 text-white') + '">' + (follow.data ? (follow.data.status === 'pending' ? 'طلب متابعة مرسل' : 'إلغاء المتابعة') : 'متابعة') + '</button>' : '') +
-        '</div><p class="text-sm text-gray-700 text-center">' + socialEscape(p.bio || '') + '</p>' +
+        '</div>' +
+        (isSelf ? '<section class="rounded-xl bg-cyan-50 border border-cyan-100 p-3 space-y-2"><label for="social-profile-visibility" class="block text-xs font-extrabold text-cyan-900">خصوصية الملف الاجتماعي</label><select id="social-profile-visibility" onchange="saveSocialProfilePrivacy(this.value)" class="w-full bg-white border border-cyan-200 rounded-lg px-3 py-2 text-xs"><option value="public" ' + (p.profile_visibility === 'public' ? 'selected' : '') + '>عام — يمكن للجميع رؤية ملفي ومنشوراتي العامة</option><option value="private" ' + (p.profile_visibility === 'private' ? 'selected' : '') + '>خاص — منشوراتي للمتابعين المقبولين فقط</option></select>' +
+          (pendingRows.length ? '<div class="pt-2 border-t border-cyan-100"><b class="text-xs text-cyan-900">طلبات متابعة معلّقة</b>' + pendingRows.map(r => '<div class="flex items-center justify-between gap-2 bg-white rounded-lg p-2 mt-2"><span class="text-xs">' + socialEscape(r.social_profiles?.display_name || 'عضو أيسر') + '</span><button type="button" onclick="acceptSocialFollowRequest(&quot;' + r.id + '&quot;)" class="bg-cyan-700 text-white rounded-lg px-3 py-1.5 text-[10px] font-bold">قبول</button></div>').join('') + '</div>' : '') +
+        '</section>' : '') +
+        '<p class="text-sm text-gray-700 text-center">' + socialEscape(p.bio || '') + '</p>' +
         '<div class="border-t border-gray-100 pt-3 space-y-2">' + postRows.map(x => '<div class="rounded-xl bg-gray-50 p-3 text-sm">' + socialEscape(x.body || 'منشور وسائط') + '<div class="text-[10px] text-gray-400 mt-1">' + new Date(x.created_at).toLocaleDateString('ar-DZ') + '</div></div>').join('') + '</div></div>';
     }
 
@@ -2358,6 +2364,21 @@
       if (result.error) return showToast('تعذر تحديث المتابعة: ' + result.error.message,true);
       showToast('تم تحديث حالة المتابعة.');
       await loadSocialProfile(userId);
+    }
+
+    async function saveSocialProfilePrivacy(value) {
+      const visibility = value === 'private' ? 'private' : 'public';
+      const { error } = await sb.from('social_profiles').update({profile_visibility:visibility}).eq('id',currentProfile.id);
+      if (error) return showToast('تعذر حفظ خصوصية الملف: ' + error.message,true);
+      showToast(visibility === 'private' ? 'تم جعل ملفك خاصاً؛ المنشورات للمتابعين المقبولين.' : 'أصبح ملفك الاجتماعي عاماً.');
+      await loadSocialProfile(currentProfile.id);
+    }
+
+    async function acceptSocialFollowRequest(requestId) {
+      const { error } = await sb.from('social_follows').update({status:'accepted'}).eq('id',requestId).eq('following_id',currentProfile.id);
+      if (error) return showToast('تعذر قبول طلب المتابعة: ' + error.message,true);
+      showToast('تم قبول طلب المتابعة.');
+      await loadSocialProfile(currentProfile.id);
     }
 
     function renderCurrentTab() {
