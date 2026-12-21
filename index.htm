@@ -5023,11 +5023,16 @@
           <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
             <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">🚩 الإبلاغ وتقديم شكوى</summary>
             <div class="px-4 pb-4 space-y-3 text-xs text-gray-600">
-              <p class="leading-6">يمكنك الإبلاغ عن أي مخالفة أو تقديم شكوى تتعلق باستخدام AYSER. تُراجع البلاغات بسرية، ولا يُكشف عن هوية المبلّغ للطرف المُبلّغ عنه إلا إذا ألزم القانون بذلك.</p>
-              <div class="rounded-xl bg-gray-50 p-3 space-y-2"><b class="text-gray-900">ما الذي يمكنك الإبلاغ عنه؟</b><ul class="list-disc pr-5 space-y-1"><li>حساب أو تاجر أو متجر ينتحل الهوية أو يمارس الاحتيال أو المضايقة.</li><li>منتج أو إعلان مضلل أو مخالف أو يحتوي على معلومات غير صحيحة.</li><li>صورة أو فيديو أو منشور أو تعليق ينتهك الحقوق أو يتضمن إساءة.</li><li>رسالة أو سلوك مسيء أو تهديد أو تحرش أو محاولة استدراج.</li><li>مشكلة في طلب أو شراء أو دفع أو توصيل أو تعامل مع أحد التجار.</li></ul></div>
-              <div class="rounded-xl bg-gray-50 p-3 space-y-2"><b class="text-gray-900">ماذا يجب أن يتضمن البلاغ؟</b><ol class="list-decimal pr-5 space-y-1"><li>اختيار نوع العنصر أو المعاملة محل البلاغ.</li><li>تحديد السبب الأقرب للمشكلة.</li><li>شرح الوقائع بوضوح مع ذكر رقم الطلب أو رابط المحتوى عند توفره.</li><li>إرفاق أدلة ذات صلة عند إتاحتها، مع تجنب مشاركة كلمات المرور أو البيانات البنكية.</li></ol></div>
-              <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900"><b class="block mb-1">مراحل معالجة الشكوى</b><p>مستلمة ← قيد المراجعة ← تمت المعالجة أو رُفضت مع توضيح السبب. يُفترض أن تحصل كل شكوى على رقم مرجعي، وأن تتمكن من متابعة حالتها وقرار المراجعة.</p><p class="mt-2 font-bold">تنبيه: إرسال البلاغات العامة ومتابعتها يحتاج إلى ربط نموذج الشكاوى بقاعدة البيانات ولوحة الإدارة؛ لن نعرض زر إرسال غير موصول أو نؤكد استلام بلاغ لم يُحفظ فعلياً.</p></div>
-              <p class="text-[10px] text-gray-500">يُرجى استخدام هذه القناة بحسن نية وعدم تقديم بلاغات كيدية أو معلومات تعرف أنها غير صحيحة.</p>
+              <p class="leading-6">أرسل بلاغاً عن حساب أو متجر أو محتوى أو طلب. يمكنك متابعة البلاغات التي قدمتها من نفس القسم.</p>
+              <div class="rounded-xl bg-gray-50 p-3 space-y-2"><b class="text-gray-900">نموذج الإبلاغ والشكوى</b>
+                <label class="block font-bold">نوع البلاغ</label><select id="ayser-report-target" class="w-full rounded-lg border border-gray-200 bg-white p-2"><option value="account">حساب مستخدم</option><option value="merchant">تاجر</option><option value="store">متجر</option><option value="product">منتج</option><option value="advertisement">إعلان</option><option value="post">منشور أو صورة أو فيديو</option><option value="comment">تعليق</option><option value="message">رسالة</option><option value="order">طلب أو شراء</option><option value="payment">دفع</option><option value="delivery">توصيل</option><option value="other">أخرى</option></select>
+                <label class="block font-bold">سبب البلاغ</label><select id="ayser-report-category" class="w-full rounded-lg border border-gray-200 bg-white p-2"><option value="fraud">احتيال أو نصب</option><option value="harassment">إساءة أو تحرش أو تهديد</option><option value="impersonation">انتحال شخصية</option><option value="misleading_content">معلومات أو إعلان مضلل</option><option value="illegal_item">منتج أو خدمة مخالفة</option><option value="privacy">انتهاك الخصوصية</option><option value="intellectual_property">انتهاك الملكية الفكرية</option><option value="order_issue">مشكلة في الطلب</option><option value="payment_issue">مشكلة في الدفع</option><option value="delivery_issue">مشكلة في التوصيل</option><option value="spam">رسائل مزعجة أو تكرار</option><option value="other">سبب آخر</option></select>
+                <label class="block font-bold">رقم الطلب أو رابط/معرّف العنصر (اختياري)</label><input id="ayser-report-reference" maxlength="500" class="w-full rounded-lg border border-gray-200 bg-white p-2" placeholder="أدخل رقم الطلب أو رابط المحتوى">
+                <label class="block font-bold">اشرح المشكلة (10 أحرف على الأقل)</label><textarea id="ayser-report-details" rows="4" maxlength="4000" class="w-full rounded-lg border border-gray-200 bg-white p-2" placeholder="اكتب التفاصيل بوضوح..."></textarea>
+                <button type="button" onclick="submitAyserReport()" class="w-full rounded-xl bg-cyan-700 text-white p-3 font-extrabold">إرسال البلاغ</button>
+              </div>
+              <div class="rounded-xl border border-gray-100 p-3 space-y-2"><div class="flex items-center justify-between"><b class="text-gray-900">بلاغاتي السابقة</b><button type="button" onclick="loadMyAyserReports()" class="text-cyan-700 font-bold">تحديث</button></div><div id="ayser-my-reports-list"><p class="text-center text-gray-400 py-2">اضغط تحديث لعرض البلاغات.</p></div></div>
+              <p class="text-[10px] text-gray-500">يُحفظ البلاغ برقم مرجعي وحالة متابعة. لا ترسل كلمات مرور أو بيانات بطاقات بنكية. المرفقات المباشرة ستضاف في مرحلة ربط التخزين الآمن.</p>
             </div>
           </details>
 
@@ -5068,12 +5073,12 @@
               <div class="rounded-xl bg-amber-50 border border-amber-100 p-3">
                 <b class="block text-amber-900 mb-1">التعطيل المؤقت</b>
                 <p>يخفي حسابك ويوقف استخدامه مؤقتاً دون حذف بياناتك. يمكنك إعادة تفعيله عند تسجيل الدخول.</p>
-                <button type="button" onclick="deactivateAyserAccount()" disabled class="mt-2 w-full rounded-xl bg-amber-600 text-white py-2.5 font-extrabold opacity-50 cursor-not-allowed">تعطيل حسابي مؤقتاً</button>
+                <button type="button" onclick="openAyserDeactivateDialog()" class="mt-2 w-full rounded-xl bg-amber-600 text-white py-2.5 font-extrabold">تعطيل حسابي مؤقتاً</button>
               </div>
               <div class="rounded-xl bg-red-50 border border-red-100 p-3">
                 <b class="block text-red-800 mb-1">طلب حذف الحساب نهائياً</b>
                 <p>يتطلب تأكيد كلمة المرور. بعد تقديم الطلب تبدأ مهلة 30 يوماً يمكنك خلالها إلغاء الحذف. لن يتم حذف بيانات المعاملات المالية أو الطلبات التي يلزم الاحتفاظ بها قبل مراجعة متطلبات الاحتفاظ القانونية.</p>
-                <button type="button" onclick="openAyserDeleteRequestDialog()" disabled class="mt-2 w-full rounded-xl bg-red-600 text-white py-2.5 font-extrabold opacity-50 cursor-not-allowed">متابعة طلب حذف الحساب</button>
+                <button type="button" onclick="openAyserDeleteRequestDialog()" class="mt-2 w-full rounded-xl bg-red-600 text-white py-2.5 font-extrabold">متابعة طلب حذف الحساب</button>
               </div>
               <details class="rounded-xl border border-gray-200 p-3">
                 <summary class="font-bold text-gray-800 cursor-pointer">حساب Google فقط؟ إعداد كلمة مرور للحساب</summary>
@@ -5120,6 +5125,36 @@
       } catch (error) { showToast('تعذر إعداد كلمة المرور: ' + (error.message || 'خطأ غير معروف'), true); }
     }
 
+    async function submitAyserReport() {
+      if (!currentUser) return showToast('سجّل الدخول أولاً لإرسال البلاغ.', true);
+      const target_type = document.getElementById('ayser-report-target')?.value;
+      const category = document.getElementById('ayser-report-category')?.value;
+      const target_reference = (document.getElementById('ayser-report-reference')?.value || '').trim().slice(0,500);
+      const details = (document.getElementById('ayser-report-details')?.value || '').trim();
+      if (details.length < 10) return showToast('يرجى شرح المشكلة في 10 أحرف على الأقل.', true);
+      try {
+        const { data, error } = await sb.from('user_reports').insert({ reporter_id: currentUser.id, target_type, category, target_reference: target_reference || null, details }).select('reference_code').single();
+        if (error) throw error;
+        document.getElementById('ayser-report-details').value = '';
+        document.getElementById('ayser-report-reference').value = '';
+        showToast('تم استلام البلاغ. رقم المتابعة: ' + data.reference_code);
+        await loadMyAyserReports();
+      } catch (error) { showToast('تعذر إرسال البلاغ: ' + (error.message || 'خطأ غير معروف'), true); }
+    }
+
+    async function loadMyAyserReports() {
+      const container = document.getElementById('ayser-my-reports-list');
+      if (!container || !currentUser) return;
+      container.innerHTML = '<p class="text-center text-gray-400 py-2">جاري التحميل...</p>';
+      try {
+        const { data, error } = await sb.from('user_reports').select('reference_code,target_type,category,status,created_at,admin_response').eq('reporter_id', currentUser.id).order('created_at', { ascending: false }).limit(30);
+        if (error) throw error;
+        const statuses = { received:'مستلم', under_review:'قيد المراجعة', resolved:'تمت المعالجة', rejected:'مرفوض' };
+        if (!data?.length) { container.innerHTML = '<p class="text-center text-gray-400 py-3">لا توجد بلاغات سابقة.</p>'; return; }
+        container.innerHTML = data.map(item => '<div class="rounded-lg bg-gray-50 p-2"><div class="flex justify-between gap-2"><b class="text-gray-800">' + escapeHTML(item.reference_code) + '</b><span class="text-cyan-700 font-bold">' + (statuses[item.status] || 'قيد المتابعة') + '</span></div><div class="text-[10px] text-gray-500 mt-1">' + escapeHTML(item.target_type) + ' • ' + new Date(item.created_at).toLocaleDateString('ar-DZ') + '</div>' + (item.admin_response ? '<p class="mt-1 text-gray-700">' + escapeHTML(item.admin_response) + '</p>' : '') + '</div>').join('');
+      } catch (error) { container.innerHTML = '<p class="text-center text-red-600 py-2">تعذر تحميل البلاغات: ' + escapeHTML(error.message || '') + '</p>'; }
+    }
+
     async function loadAyserBlockedUsers() {
       const container = document.getElementById('ayser-blocked-users-list');
       if (!container || !currentUser) return;
@@ -5162,27 +5197,55 @@
       }
     }
 
+    function openAyserDeactivateDialog() {
+      showAyserAccountDialog('تأكيد تعطيل حساب AYSER',
+        '<p class="text-xs text-gray-600">سيتم إيقاف حسابك مؤقتاً دون حذف بياناتك. يمكنك إعادة تفعيله عند تسجيل الدخول.</p>'+
+        '<label class="block text-xs font-bold text-gray-700">كلمة مرور الحساب</label>'+
+        '<input id="ayser-deactivate-password" type="password" autocomplete="current-password" class="w-full rounded-xl border border-gray-200 px-3 py-2.5" placeholder="أدخل كلمة المرور">'+
+        '<button type="button" onclick="deactivateAyserAccount()" class="w-full rounded-xl bg-amber-600 text-white py-3 font-extrabold">تأكيد كلمة المرور وتعطيل الحساب</button>');
+    }
+
+    async function verifyAyserAccountPassword(password) {
+      if (!password) throw new Error('أدخل كلمة المرور لتأكيد هويتك.');
+      const { data, error } = await sb.auth.getUser();
+      if (error || !data?.user) throw new Error('انتهت جلسة الحساب. سجّل الدخول مجدداً.');
+      const user = data.user;
+      if (user.email) {
+        const { error: verifyError } = await sb.auth.signInWithPassword({ email: user.email, password });
+        if (verifyError) throw new Error('كلمة المرور غير صحيحة. إذا كان الحساب مرتبطاً بـ Google فقط، أنشئ كلمة مرور أولاً.');
+        return;
+      }
+      if (user.phone) {
+        const { error: verifyError } = await sb.auth.signInWithPassword({ phone: user.phone, password });
+        if (verifyError) throw new Error('كلمة المرور غير صحيحة أو لم يتم إعدادها لهذا الحساب.');
+        return;
+      }
+      throw new Error('لا يوجد بريد أو هاتف موثق للتحقق من كلمة المرور.');
+    }
+
     async function deactivateAyserAccount() {
-      if (!confirm('هل تريد تعطيل حسابك مؤقتاً؟ لن تُحذف بياناتك ويمكنك إعادة التفعيل لاحقاً.')) return;
+      const password = document.getElementById('ayser-deactivate-password')?.value || '';
       try {
+        await verifyAyserAccountPassword(password);
         const { error } = await sb.rpc('deactivate_my_ayser_account');
         if (error) throw error;
+        document.getElementById('ayser-account-action-modal')?.remove();
         const { error: signOutError } = await sb.auth.signOut();
         if (signOutError) throw signOutError;
         localStorage.removeItem('tasairati_cached_profile');
         showAuthView();
-        showToast('تم تعطيل الحساب مؤقتاً. يمكنك تسجيل الدخول لإعادة تفعيله.');
+        showToast('تم تعطيل الحساب مؤقتاً. يمكنك إعادة تفعيله عند تسجيل الدخول.');
       } catch (error) { showToast('تعذر تعطيل الحساب: ' + (error.message || 'خطأ غير معروف'), true); }
     }
 
     function openAyserDeleteRequestDialog() {
       showAyserAccountDialog('طلب حذف حساب AYSER',
-        '<p class="text-xs text-gray-600">سيبدأ احتساب 30 يوماً بعد تأكيد كلمة المرور. يمكنك إلغاء الطلب خلال هذه المدة.</p>'+
+        '<p class="text-xs text-gray-600">يمكنك إلغاء طلبك خلال مهلة 30 يوماً. بعد ذلك تراجع الإدارة الطلب وتنفذ الحذف وفق متطلبات الاحتفاظ القانونية.</p>'+
         '<label class="block text-xs font-bold text-gray-700">كلمة مرور الحساب</label>'+
         '<input id="ayser-delete-password" type="password" autocomplete="current-password" class="w-full rounded-xl border border-gray-200 px-3 py-2.5" placeholder="أدخل كلمة المرور">'+
         '<label class="block text-xs font-bold text-gray-700">سبب الحذف (اختياري)</label>'+
         '<textarea id="ayser-delete-reason" rows="3" maxlength="500" class="w-full rounded-xl border border-gray-200 px-3 py-2.5" placeholder="يمكنك توضيح السبب باختصار"></textarea>'+
-        '<p class="text-[10px] text-amber-700">لا تدخل كلمة المرور إذا كان حسابك لا يملك كلمة مرور محلية. أنشئها أولاً من قسم إعداد كلمة المرور.</p>'+
+        '<p class="text-[10px] text-amber-700">إذا كان حسابك مرتبطاً بـ Google فقط، أنشئ كلمة مرور من القسم السابق أولاً ثم استخدمها هنا.</p>'+
         '<button type="button" onclick="submitAyserDeleteRequest()" class="w-full rounded-xl bg-red-600 text-white py-3 font-extrabold">تأكيد كلمة المرور وتقديم الطلب</button>');
     }
 
@@ -5191,21 +5254,14 @@
       const reason = (document.getElementById('ayser-delete-reason')?.value || '').trim().slice(0,500);
       if (!password) return showToast('أدخل كلمة المرور لتأكيد هويتك.', true);
       try {
-        const { data: authData, error: authError } = await sb.auth.getUser();
-        if (authError || !authData?.user) throw new Error('تعذر التحقق من جلسة الحساب. سجّل الدخول مجدداً.');
-        const user = authData.user;
-        const loginIdentifier = user.email || user.phone;
-        if (!loginIdentifier) throw new Error('لا يوجد بريد أو هاتف مرتبط بوسيلة تسجيل دخول يمكن التحقق منها.');
-        const credentials = user.email ? { email: user.email, password } : { phone: user.phone, password };
-        const { error: verifyError } = await sb.auth.signInWithPassword(credentials);
-        if (verifyError) throw new Error('كلمة المرور غير صحيحة أو لا توجد كلمة مرور محلية لهذا الحساب.');
-        const { error } = await sb.rpc('request_my_ayser_account_deletion', { p_reason: reason || null });
+        await verifyAyserAccountPassword(password);
+        const { data: referenceCode, error } = await sb.rpc('request_my_ayser_account_deletion', { p_reason: reason || null });
         if (error) throw error;
         document.getElementById('ayser-account-action-modal')?.remove();
         await sb.auth.signOut();
         localStorage.removeItem('tasairati_cached_profile');
         showAuthView();
-        showToast('تم تسجيل طلب الحذف. لديك 30 يوماً لإلغائه.');
+        showToast('تم تسجيل طلب الحذف. رقم المتابعة: ' + (referenceCode || 'تم الإنشاء') + ' — يمكنك إلغاؤه خلال 30 يوماً.');
       } catch (error) { showToast('تعذر تقديم طلب الحذف: ' + (error.message || 'خطأ غير معروف'), true); }
     }
 
