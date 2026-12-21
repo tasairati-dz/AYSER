@@ -2,15 +2,15 @@
 importScripts("https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.sw.js");
 
 // تحديث رقم النسخة لإجبار المتصفح على تحميل الكاش الجديد
-const CACHE_VERSION = 'ayser-v2026-12-19-2';
+const CACHE_VERSION = 'ayser-v2026-12-21-1';
 
 const PRECACHE = [
   '/',
   '/index.htm',
   '/manifest.json',
   '/ayser-brand.webp',
-  '/icon-192.png',
-  '/icon-512.png'
+  '/ayser-icon.jpg?v=4',
+  '/apple-touch-icon.jpg?v=4'
 ];
 
 self.addEventListener('install', (event) => {
