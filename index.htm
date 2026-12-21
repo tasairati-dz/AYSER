@@ -4982,8 +4982,18 @@
               <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">اللغة</b><p>العربية هي اللغة الافتراضية. إعداد اختيار العربية والإنجليزية والفرنسية ومزامنته مع الحساب ضمن مرحلة تفعيل نظام الترجمة الشامل.</p></div>
               <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">الدولة والمنطقة والعملة</b><p>سيتم ربط اختيار الدولة والتقسيمات الإدارية والعملة وطرق الدفع والتوصيل بإعدادات الدولة من لوحة الإدارة.</p></div>
               <button type="button" onclick="switchTab('notifications')" class="w-full text-right rounded-xl border border-gray-100 p-3 font-bold text-gray-800">🔔 إعدادات الإشعارات ومركز التنبيهات <span class="float-left text-cyan-700">فتح</span></button>
-              <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">الخصوصية والأمان</b><p>إعدادات ظهور الهاتف ومشاركته موجودة ضمن إعدادات الحساب أعلاه؛ بقية أدوات الخصوصية والحظر وإدارة الجلسات تُستكمل ضمن قسم الأمان.</p></div>
+              <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">الخصوصية والأمان</b><p>يمكنك مراجعة الحسابات المحظورة وإلغاء حظر أي حساب من قسم «قائمة الحظر» في هذه الصفحة.</p></div>
               <div class="rounded-xl bg-gray-50 p-3"><b class="block text-gray-800 mb-1">المظهر والبيانات والتشغيل التلقائي</b><p>تُضاف عناصر التحكم المتقدمة هنا دون تغيير الهوية البصرية المعتمدة.</p></div>
+            </div>
+          </details>
+
+
+          <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
+            <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">🚫 قائمة الحظر</summary>
+            <div class="px-4 pb-4 space-y-3 text-xs text-gray-600">
+              <p>هنا تظهر الحسابات التي حظرتها. يمكنك إلغاء الحظر في أي وقت.</p>
+              <button type="button" onclick="loadAyserBlockedUsers()" class="w-full rounded-xl border border-gray-200 bg-gray-50 py-2.5 font-bold text-gray-800">تحديث قائمة المحظورين</button>
+              <div id="ayser-blocked-users-list" class="space-y-2"><p class="text-center text-gray-400 py-3">اضغط تحديث لعرض الحسابات المحظورة.</p></div>
             </div>
           </details>
 
@@ -5012,12 +5022,35 @@
 
           <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
             <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">🚩 الإبلاغ وتقديم شكوى</summary>
-            <div class="px-4 pb-4 space-y-2 text-xs text-gray-600"><p>يجب أن يتيح هذا القسم الإبلاغ عن حساب أو إعلان أو صورة أو رسالة، مع تحديد السبب وإضافة التفاصيل ومتابعة قرار المراجعة.</p><p class="text-amber-700 font-bold">نموذج البلاغات وربطه بلوحة مراجعة الإدارة ما زال ضمن التنفيذ؛ لن نعرض إرسالاً وهمياً قبل ربطه بقاعدة البيانات.</p></div>
+            <div class="px-4 pb-4 space-y-3 text-xs text-gray-600">
+              <p class="leading-6">يمكنك الإبلاغ عن أي مخالفة أو تقديم شكوى تتعلق باستخدام AYSER. تُراجع البلاغات بسرية، ولا يُكشف عن هوية المبلّغ للطرف المُبلّغ عنه إلا إذا ألزم القانون بذلك.</p>
+              <div class="rounded-xl bg-gray-50 p-3 space-y-2"><b class="text-gray-900">ما الذي يمكنك الإبلاغ عنه؟</b><ul class="list-disc pr-5 space-y-1"><li>حساب أو تاجر أو متجر ينتحل الهوية أو يمارس الاحتيال أو المضايقة.</li><li>منتج أو إعلان مضلل أو مخالف أو يحتوي على معلومات غير صحيحة.</li><li>صورة أو فيديو أو منشور أو تعليق ينتهك الحقوق أو يتضمن إساءة.</li><li>رسالة أو سلوك مسيء أو تهديد أو تحرش أو محاولة استدراج.</li><li>مشكلة في طلب أو شراء أو دفع أو توصيل أو تعامل مع أحد التجار.</li></ul></div>
+              <div class="rounded-xl bg-gray-50 p-3 space-y-2"><b class="text-gray-900">ماذا يجب أن يتضمن البلاغ؟</b><ol class="list-decimal pr-5 space-y-1"><li>اختيار نوع العنصر أو المعاملة محل البلاغ.</li><li>تحديد السبب الأقرب للمشكلة.</li><li>شرح الوقائع بوضوح مع ذكر رقم الطلب أو رابط المحتوى عند توفره.</li><li>إرفاق أدلة ذات صلة عند إتاحتها، مع تجنب مشاركة كلمات المرور أو البيانات البنكية.</li></ol></div>
+              <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900"><b class="block mb-1">مراحل معالجة الشكوى</b><p>مستلمة ← قيد المراجعة ← تمت المعالجة أو رُفضت مع توضيح السبب. يُفترض أن تحصل كل شكوى على رقم مرجعي، وأن تتمكن من متابعة حالتها وقرار المراجعة.</p><p class="mt-2 font-bold">تنبيه: إرسال البلاغات العامة ومتابعتها يحتاج إلى ربط نموذج الشكاوى بقاعدة البيانات ولوحة الإدارة؛ لن نعرض زر إرسال غير موصول أو نؤكد استلام بلاغ لم يُحفظ فعلياً.</p></div>
+              <p class="text-[10px] text-gray-500">يُرجى استخدام هذه القناة بحسن نية وعدم تقديم بلاغات كيدية أو معلومات تعرف أنها غير صحيحة.</p>
+            </div>
           </details>
 
           <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
             <summary class="list-none cursor-pointer p-4 font-extrabold text-sm text-gray-900">📜 سياسات وشروط الاستخدام</summary>
-            <div class="px-4 pb-4 text-xs text-gray-600 space-y-2"><p>سياسة الخصوصية، شروط الاستخدام، قواعد النشر، سياسة المحتوى والشراء، معالجة الشكاوى وحماية البيانات.</p><p class="text-amber-700 font-bold">يجب إكمال النصوص القانونية ومراجعتها قبل الإطلاق العام؛ لم نضع روابط أو نصوصاً قانونية غير معتمدة.</p></div>
+            <div class="px-4 pb-4 text-xs text-gray-700 space-y-3 leading-6">
+              <div class="rounded-xl bg-blue-50 border border-blue-100 p-3 text-blue-900"><b>مسودة شروط وسياسات AYSER</b><p class="text-[10px] mt-1">نسخة تمهيدية بتاريخ 21 ديسمبر 2026. يجب استكمال بيانات الجهة المشغّلة ومراجعتها قانونياً وفق بلد التشغيل قبل اعتمادها نهائياً.</p></div>
+              <section><b class="text-gray-900">1. التعريف بالمنصة وقبول الشروط</b><p>AYSER منصة رقمية تجمع خدمات التواصل الاجتماعي والاكتشاف والسوق والخدمات. باستخدامك المنصة أو إنشاء حساب، فإنك تقر بأنك قرأت هذه الشروط وتوافق على الالتزام بها. إذا لم توافق، فتوقف عن استخدام الخدمات.</p></section>
+              <section><b class="text-gray-900">2. الحسابات والأهلية</b><p>يجب تقديم معلومات صحيحة ومحدثة، والمحافظة على سرية بيانات الدخول، وعدم إنشاء حسابات بانتحال شخصية الغير أو استخدام المنصة بطريقة مخالفة للقانون. يتحمل صاحب الحساب مسؤولية الأنشطة التي تتم من خلاله، وعليه إبلاغ الدعم عند الاشتباه في اختراقه.</p></section>
+              <section><b class="text-gray-900">3. حسابات التجار والمتاجر والإعلانات</b><p>يلتزم التاجر ببيان هويته وصفته التجارية ومعلومات المنتجات والأسعار والمخزون والتوفر والتوصيل بدقة، وبامتلاك الحقوق والتراخيص اللازمة. يمنع نشر عروض وهمية أو أسعار مضللة أو منتجات محظورة أو غير قانونية. ويجوز للمنصة طلب توضيحات أو مستندات مناسبة والتحقق منها.</p></section>
+              <section><b class="text-gray-900">4. البيع والشراء والطلبات والإلغاء والاسترجاع</b><p>على المشتري مراجعة وصف المنتج وسعره وخياراته وشروط التسليم قبل تأكيد الطلب. وعلى البائع تنفيذ ما وافق عليه وإبلاغ المشتري بأي تغيير جوهري. تخضع عمليات الإلغاء والاستبدال والاسترجاع للقانون الساري والاتفاق المعلن بين الأطراف، ولا تنتقص هذه الشروط من الحقوق الإلزامية للمستهلك.</p></section>
+              <section><b class="text-gray-900">5. الدفع والعمولات والاشتراكات</b><p>تُعرض رسوم المنصة وأسعار الباقات وشروط التجديد والإلغاء قبل إتمام الاشتراك أو العملية المدفوعة. لا تُعد AYSER جهة مصرفية أو محفظة أو معالج دفع إلا إذا أُعلن عن خدمة مرخصة ومحددة بذلك. وتخضع خدمات الدفع الخارجية لشروط مزوديها.</p></section>
+              <section><b class="text-gray-900">6. التوصيل والمنتجات</b><p>يجب أن تكون المنتجات والخدمات قانونية وآمنة ومطابقة للوصف. وتُحدد مسؤوليات البائع والناقل ومقدم الخدمة بحسب الاتفاق الفعلي والقانون. لا تضمن المنصة أداء طرف ثالث ولا تتحمل مسؤوليات لم تتعهد بها صراحة، دون المساس بالمسؤوليات التي لا يجوز استبعادها قانوناً.</p></section>
+              <section><b class="text-gray-900">7. المحتوى والمنشورات والتعليقات والمراسلات</b><p>يحتفظ المستخدم بملكيته للمحتوى الذي ينشره، ويمنح المنصة ترخيصاً محدوداً وغير حصري لاستضافته وعرضه وتشغيل الخدمات المرتبطة به. يمنع نشر التهديدات أو خطاب الكراهية أو الاحتيال أو المحتوى غير القانوني أو انتهاك الخصوصية وحقوق الملكية الفكرية. لا يجوز استخدام الرسائل لإرسال spam أو مضايقة الآخرين.</p></section>
+              <section><b class="text-gray-900">8. الخصوصية وحماية البيانات</b><p>تُستخدم البيانات اللازمة لإنشاء الحساب وتشغيل الطلبات والتواصل والحماية وتحسين الخدمة، وفق الغرض المعلن والقانون المطبق. لا ينبغي مشاركة بيانات الاتصال أو الموقع أو معلومات الطلب مع الآخرين إلا بالقدر اللازم أو بموافقة المستخدم أو بموجب التزام قانوني. ستُستكمل سياسة الخصوصية التفصيلية ببيانات المتحكم بالبيانات وأسس المعالجة ومدد الاحتفاظ وحقوق أصحاب البيانات وقنوات الطلبات.</p></section>
+              <section><b class="text-gray-900">9. ملفات تعريف الارتباط والتقنيات</b><p>قد تستخدم المنصة التخزين المحلي وملفات تعريف الارتباط والتقنيات الضرورية لحفظ الجلسة والتفضيلات والأمان وتشغيل الوظائف. وأي أدوات تحليل أو تسويق غير ضرورية يجب الإفصاح عنها وطلب الموافقة حيث يوجب القانون ذلك.</p></section>
+              <section><b class="text-gray-900">10. الملكية الفكرية والعلامة التجارية</b><p>تعود حقوق برمجيات المنصة وتصميمها وعلامة AYSER وعناصرها إلى أصحاب الحقوق المعنيين. لا يجوز نسخها أو استغلالها دون إذن. ويمكن لصاحب الحق تقديم بلاغ موثق عن انتهاك مزعوم ليتم فحصه وفق الإجراءات المعمول بها.</p></section>
+              <section><b class="text-gray-900">11. الإبلاغ والإشراف والإجراءات</b><p>يمكن للمستخدمين الإبلاغ عن الحسابات والإعلانات والمنتجات والمحتوى والرسائل والمعاملات. تراجع المنصة البلاغات بحسب خطورتها والأدلة المتاحة، وقد تزيل المحتوى أو تقيد بعض الوظائف أو تعلق الحساب عند وجود مبرر. لا يعني استلام البلاغ ثبوت المخالفة.</p></section>
+              <section><b class="text-gray-900">12. تعطيل الحساب وحذفه والاحتفاظ بالبيانات</b><p>يمكن للمستخدم طلب تعطيل حسابه مؤقتاً أو حذف حسابه وفق الإجراءات المتاحة. قد تحتفظ المنصة ببعض السجلات للمدة التي يفرضها القانون أو لحماية الحقوق وتسوية النزاعات ومنع الاحتيال، مع تقييد استخدامها للغرض المسموح.</p></section>
+              <section><b class="text-gray-900">13. إخلاء المسؤولية وحدودها</b><p>تُقدم بعض الخدمات الرقمية بحسب توافرها وقد تتأثر بانقطاع الشبكة أو خدمات الأطراف الثالثة. لا تعفي هذه الشروط المنصة من مسؤولية الغش أو الإهمال الجسيم أو أي مسؤولية لا يسمح القانون باستبعادها. وتظل المعاملات بين المستخدمين خاضعة للاتفاقات والحقوق القانونية ذات الصلة.</p></section>
+              <section><b class="text-gray-900">14. تعديل الشروط والتواصل</b><p>قد تُحدّث هذه الشروط عند إضافة خدمات أو تغيّر المتطلبات القانونية. سيُعرض تاريخ النسخة الجديدة وأي إشعار أو موافقة لازمة قبل تطبيق التغييرات الجوهرية. بيانات الجهة المشغلة: [الاسم القانوني]، [العنوان]، [البريد الرسمي]، [الدولة ورقم التسجيل إن وجد].</p></section>
+              <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-amber-900"><b>ملاحظات قبل الاعتماد</b><ul class="list-disc pr-5 mt-1 space-y-1"><li>هذه مسودة تشغيلية وليست رأياً قانونياً أو إثباتاً للامتثال.</li><li>يجب إدخال بيانات الجهة المالكة ووسائل التواصل الفعلية وعدم ترك الحقول النائبة عند النشر.</li><li>يجب مراجعة القواعد المحلية لكل دولة، وإعداد نسخ عربية وفرنسية وإنجليزية متطابقة المعنى.</li><li>يجب ربط قبول كل نسخة من الشروط بسجل إصدار وتاريخ قبول المستخدم قبل فرضها عليه.</li></ul></div>
+            </div>
           </details>
 
           <details class="rounded-2xl border border-gray-100 bg-white shadow-sm overflow-hidden">
@@ -5048,7 +5081,7 @@
                   <p>إذا أنشأت حسابك عبر Google ولا تملك كلمة مرور محلية، أنشئها هنا أولاً حتى تتمكن من تأكيد طلب الحذف لاحقاً.</p>
                   <input id="ayser-new-account-password" type="password" autocomplete="new-password" minlength="8" placeholder="كلمة مرور جديدة (8 أحرف على الأقل)" class="w-full rounded-xl border border-gray-200 px-3 py-2.5">
                   <input id="ayser-confirm-account-password" type="password" autocomplete="new-password" minlength="8" placeholder="تأكيد كلمة المرور" class="w-full rounded-xl border border-gray-200 px-3 py-2.5">
-                  <button type="button" onclick="setAyserAccountPassword()" disabled class="w-full rounded-xl bg-slate-800 text-white py-2.5 font-extrabold opacity-50 cursor-not-allowed">حفظ كلمة المرور</button>
+                  <button type="button" onclick="setAyserAccountPassword()" class="w-full rounded-xl bg-slate-800 text-white py-2.5 font-extrabold">حفظ كلمة المرور</button>
                 </div>
               </details>
             </div>
@@ -5085,6 +5118,48 @@
         document.getElementById('ayser-confirm-account-password').value = '';
         showToast('تم إعداد كلمة المرور بنجاح. يمكنك استخدامها لتأكيد طلب الحذف.');
       } catch (error) { showToast('تعذر إعداد كلمة المرور: ' + (error.message || 'خطأ غير معروف'), true); }
+    }
+
+    async function loadAyserBlockedUsers() {
+      const container = document.getElementById('ayser-blocked-users-list');
+      if (!container || !currentUser) return;
+      container.innerHTML = '<p class="text-center text-gray-400 py-3">جاري تحميل القائمة...</p>';
+      try {
+        const { data, error } = await sb.from('chat_user_blocks')
+          .select('blocked_id,created_at,blocked:profiles!chat_user_blocks_blocked_id_fkey(id,full_name,shop_name,avatar_url,role)')
+          .eq('blocker_id', currentUser.id)
+          .order('created_at', { ascending: false });
+        if (error) throw error;
+        if (!data?.length) {
+          container.innerHTML = '<p class="text-center text-gray-400 py-4">لا توجد حسابات محظورة حالياً.</p>';
+          return;
+        }
+        container.innerHTML = data.map(row => {
+          const p = row.blocked || {};
+          const name = escapeHTML(p.shop_name || p.full_name || 'مستخدم AYSER');
+          const avatar = p.avatar_url ? '<img src="' + escapeHTML(p.avatar_url) + '" alt="" class="w-10 h-10 rounded-full object-cover">' : '<div class="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center">👤</div>';
+          return '<div class="flex items-center gap-2 rounded-xl border border-gray-100 p-2">' + avatar +
+            '<div class="min-w-0 flex-1"><b class="block truncate text-gray-800">' + name + '</b><span class="text-[10px] text-gray-400">' + (p.role === 'merchant' ? 'تاجر' : 'مستخدم') + '</span></div>' +
+            '<button type="button" onclick="unblockAyserUser(\'' + escapeHTML(row.blocked_id) + '\')" class="shrink-0 rounded-lg bg-cyan-50 text-cyan-800 px-3 py-2 font-bold">إلغاء الحظر</button></div>';
+        }).join('');
+      } catch (error) {
+        container.innerHTML = '<p class="text-center text-red-600 py-3">تعذر تحميل القائمة: ' + escapeHTML(error.message || 'خطأ غير معروف') + '</p>';
+      }
+    }
+
+    async function unblockAyserUser(userId) {
+      if (!userId || !currentUser) return;
+      if (!confirm('هل تريد إلغاء حظر هذا الحساب؟')) return;
+      try {
+        const { error } = await sb.from('chat_user_blocks').delete()
+          .eq('blocker_id', currentUser.id).eq('blocked_id', userId);
+        if (error) throw error;
+        showToast('تم إلغاء الحظر بنجاح.');
+        await loadAyserBlockedUsers();
+        if (typeof loadChatConversations === 'function') await loadChatConversations();
+      } catch (error) {
+        showToast('تعذر إلغاء الحظر: ' + (error.message || 'خطأ غير معروف'), true);
+      }
     }
 
     async function deactivateAyserAccount() {
