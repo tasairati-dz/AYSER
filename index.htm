@@ -1460,8 +1460,8 @@
       if (resetTab) {
         setupNav();
         const allowedTabs = currentProfile.role === 'merchant'
-          ? ['home','inventory','profits','deals','market','history','profile','chat']
-          : ['home','deals','market','merchants','orders','profile','chat'];
+          ? ['home','community','notifications','inventory','profits','deals','market','history','profile','chat']
+          : ['home','community','notifications','deals','market','merchants','orders','profile','chat'];
         const params = new URLSearchParams(window.location.search);
         const requestedTab = params.get('tab');
         const savedTab = localStorage.getItem('tasairati_current_tab');
@@ -1496,7 +1496,7 @@
           await loadUserProfile();
           const deepLinkParams = new URLSearchParams(window.location.search);
           const deepLinkTab = deepLinkParams.get('tab');
-          const allowedDeepTabs = ['home','orders','history','chat','market','deals','profile','profits','inventory','merchants'];
+          const allowedDeepTabs = ['home','community','notifications','orders','history','chat','market','deals','profile','profits','inventory','merchants'];
           if (allowedDeepTabs.includes(deepLinkTab)) switchTab(deepLinkTab);
           const deepConversationId = deepLinkParams.get('conversation_id');
           if (deepConversationId) localStorage.setItem('tasairati_chat_conversation', deepConversationId);
