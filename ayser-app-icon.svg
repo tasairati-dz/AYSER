@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#06152f"/><stop offset=".55" stop-color="#08265c"/><stop offset="1" stop-color="#10105a"/></linearGradient>
+  <linearGradient id="a" x1="0" y1="1" x2="1" y2="0"><stop stop-color="#0875ff"/><stop offset=".52" stop-color="#00c9f2"/><stop offset="1" stop-color="#55f4ee"/></linearGradient>
+  <linearGradient id="orbit" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#1687ff"/><stop offset=".55" stop-color="#00e1ed"/><stop offset="1" stop-color="#5c9dff"/></linearGradient>
+  <radialGradient id="glow"><stop stop-color="#0d6be9" stop-opacity=".48"/><stop offset="1" stop-color="#0d6be9" stop-opacity="0"/></radialGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="256" cy="244" r="214" fill="url(#glow)"/>
+<g fill="none" stroke="#1685ed" stroke-opacity=".32" stroke-width="2">
+ <circle cx="256" cy="230" r="174"/><ellipse cx="256" cy="230" rx="174" ry="72"/><ellipse cx="256" cy="230" rx="82" ry="174"/>
+ <path d="M91 230h330M112 164h288M112 296h288"/>
+ <path d="M111 135 164 174 224 112 286 155 360 112 405 170M95 310l64-22 52 63 72-43 73 38 61-39"/>
+</g>
+<g fill="#42dcff">
+ <circle cx="111" cy="135" r="5"/><circle cx="224" cy="112" r="5"/><circle cx="360" cy="112" r="5"/><circle cx="405" cy="170" r="5"/>
+ <circle cx="95" cy="310" r="5"/><circle cx="159" cy="288" r="5"/><circle cx="227" cy="351" r="5"/><circle cx="359" cy="331" r="5"/><circle cx="423" cy="292" r="5"/>
+</g>
+<path d="M145 369 226 155Q237 126 256 126t30 29l81 214" fill="none" stroke="url(#a)" stroke-width="42" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M193 284h126" fill="none" stroke="url(#a)" stroke-width="32" stroke-linecap="round"/>
+<ellipse cx="256" cy="300" rx="204" ry="79" transform="rotate(-13 256 300)" fill="none" stroke="url(#orbit)" stroke-width="23"/>
+<ellipse cx="256" cy="300" rx="204" ry="79" transform="rotate(-13 256 300)" fill="none" stroke="#a5faff" stroke-opacity=".55" stroke-width="3"/>
+<circle cx="66" cy="348" r="9" fill="#3ceaff"/><circle cx="448" cy="252" r="9" fill="#38aaff"/>
+</svg>
