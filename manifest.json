@@ -8,8 +8,8 @@
   "theme_color": "#10243f",
   "icons": [
     {
-      "src": "/ayser-icon.jpg?v=6",
-      "sizes": "192x192",
+      "src": "/ayser-icon.jpg?v=7",
+      "sizes": "255x255",
       "type": "image/jpeg",
       "purpose": "any"
     }
