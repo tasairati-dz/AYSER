@@ -2445,18 +2445,19 @@
     }
 
     async function openSocialChat(userId) {
-      if (typeof chatConversationsCache !== 'undefined' && Array.isArray(chatConversationsCache)) {
-        const conversation = chatConversationsCache.find(x =>
-          (String(x.customer_id) === String(currentProfile.id) && String(x.merchant_id) === String(userId)) ||
-          (String(x.merchant_id) === String(currentProfile.id) && String(x.customer_id) === String(userId))
-        );
-        if (conversation && typeof openChatConversation === 'function') {
-          switchTab('chat');
-          await openChatConversation(conversation.id);
-          return;
-        }
+      if (!currentProfile || String(userId) === String(currentProfile.id)) return;
+      try {
+        const {data,error} = await sb.rpc('get_or_create_direct_chat_conversation',{p_peer_id:userId});
+        if (error) throw error;
+        const conversationId = typeof data === 'string' ? data : (data?.id || data?.conversation_id);
+        if (!conversationId) throw new Error('لم يتم إنشاء المحادثة.');
+        switchTab('chat');
+        await loadChatConversations();
+        await openChatConversation(String(conversationId));
+      } catch (error) {
+        console.error('AYSER direct chat start failed:',error);
+        showToast('تعذر بدء الدردشة: ' + (error?.message || 'تحقق من نوع الحساب أو إعدادات الحظر.'),true);
       }
-      showToast('لا توجد محادثة سابقة بين الحسابين. يمكن بدء الدردشة من طلب أو عرض مشترك.',true);
     }
 
     async function toggleSocialFollow(userId) {
