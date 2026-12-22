@@ -37,7 +37,6 @@
   </main>
   <script>
     let installPrompt = null;
-    let promptAvailable = false;
     const installButton = document.getElementById('install');
     const statusBox = document.getElementById('status');
     function showStatus(message){statusBox.textContent=message;statusBox.style.display='block';}
@@ -62,7 +61,7 @@
         }
         return;
       }
-      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone) {
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
         showStatus('التطبيق مثبت بالفعل على هذا الجهاز.');
       } else {
         showStatus('زر التثبيت التلقائي غير متاح في هذا المتصفح حالياً. يمكنك تثبيت AYSER يدوياً من قائمة المتصفح باتباع الخطوات أدناه.');
