@@ -37,6 +37,7 @@
   </main>
   <script>
     let installPrompt = null;
+    let promptAvailable = false;
     const installButton = document.getElementById('install');
     const statusBox = document.getElementById('status');
     function showStatus(message){statusBox.textContent=message;statusBox.style.display='block';}
