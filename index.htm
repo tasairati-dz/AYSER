@@ -5439,34 +5439,50 @@
   </script>
 
   <script>
-    let deferredPrompt;
+    let deferredPrompt = null;
+    let installPromptCaptured = false;
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      deferredPrompt = event;
+      installPromptCaptured = true;
+      document.querySelectorAll('#install-btn, #account-install-btn').forEach(button => {
+        button.style.display = 'block';
+        button.disabled = false;
+        button.textContent = '📲 تثبيت تطبيق AYSER على هاتفك';
+      });
+    });
     async function installAyserApp() {
+      if (window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true) {
+        alert('تطبيق AYSER مثبت بالفعل على هذا الجهاز.');
+        return;
+      }
       if (!deferredPrompt) {
-        window.location.href = '/download.html';
+        window.location.href = '/download.html?install=manual';
         return;
       }
       const promptEvent = deferredPrompt;
       deferredPrompt = null;
-      document.querySelectorAll('#install-btn, #account-install-btn').forEach(button => button.style.display = 'none');
       try {
         await promptEvent.prompt();
-        const result = await promptEvent.userChoice;
-        if (result && result.outcome !== 'accepted') window.location.href = '/download.html';
+        const choice = await promptEvent.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          document.querySelectorAll('#install-btn, #account-install-btn').forEach(button => {
+            button.textContent = 'جارٍ تثبيت AYSER…';
+            button.disabled = true;
+          });
+        } else {
+          window.location.href = '/download.html?install=manual';
+        }
       } catch (error) {
-        window.location.href = '/download.html';
+        window.location.href = '/download.html?install=manual';
       }
     }
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredPrompt = e;
-      ['install-btn', 'account-install-btn'].forEach(id => {
-        const button = document.getElementById(id);
-        if (button) button.style.display = 'block';
-      });
-    });
     window.addEventListener('appinstalled', () => {
       deferredPrompt = null;
-      document.querySelectorAll('#install-btn, #account-install-btn').forEach(button => button.style.display = 'none');
+      document.querySelectorAll('#install-btn, #account-install-btn').forEach(button => {
+        button.textContent = 'تم تثبيت AYSER';
+        button.disabled = true;
+      });
     });
   </script>
 
