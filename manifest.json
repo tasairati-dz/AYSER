@@ -8,9 +8,15 @@
   "theme_color": "#10243f",
   "icons": [
     {
-      "src": "/ayser-icon.jpg?v=7",
-      "sizes": "255x255",
-      "type": "image/jpeg",
+      "src": "/ayser-icon-192.svg?v=8",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/ayser-brand.webp",
+      "sizes": "512x512",
+      "type": "image/webp",
       "purpose": "any"
     }
   ]
