@@ -2363,7 +2363,7 @@
       switchTab('social-profile');
     }
 
-    async function loadSocialProfile(userId) {
+    async function loadSocialProfile(userId, filter = 'all') {
       const main = document.getElementById('main-content');
       if (!userId || !main || !sb) return;
       const result = await sb.from('social_profiles').select('*').eq('id',userId).maybeSingle();
@@ -2373,20 +2373,43 @@
       }
       const p = result.data;
       const isSelf = String(userId) === String(currentProfile.id);
-      const [followers, following, posts, pendingRequests] = await Promise.all([
+      let publicVerified = false;
+      if (p.role === 'merchant') {
+        const vr = await sb.from('merchant_public_profiles').select('is_verified').eq('id',userId).maybeSingle();
+        publicVerified = Boolean(vr.data?.is_verified);
+      }
+      const [followers, following] = await Promise.all([
         sb.from('social_follows').select('id',{count:'exact',head:true}).eq('following_id',userId).eq('status','accepted'),
-        sb.from('social_follows').select('id',{count:'exact',head:true}).eq('follower_id',userId).eq('status','accepted'),
-        sb.from('social_posts').select('id,body,created_at,content_type,media_paths,expires_at',{count:'exact'}).eq('author_id',userId).order('created_at',{ascending:false}).limit(30),
+        sb.from('social_follows').select('id',{count:'exact',head:true}).eq('follower_id',userId).eq('status','accepted')
+      ]);
+      let postQuery = sb.from('social_posts').select('id,body,created_at,content_type,media_paths,expires_at',{count:'exact'}).eq('author_id',userId).order('created_at',{ascending:false}).limit(30);
+      if (['post','reel','story'].includes(filter)) postQuery = postQuery.eq('content_type',filter);
+      const [posts,pendingRequests] = await Promise.all([
+        postQuery,
         isSelf ? sb.from('social_follows').select('id,follower_id,social_profiles!social_follows_follower_id_fkey(display_name,avatar_url)').eq('following_id',userId).eq('status','pending') : Promise.resolve({data:[]})
       ]);
       const follow = isSelf ? {data:null} : await sb.from('social_follows').select('id,status').eq('follower_id',currentProfile.id).eq('following_id',userId).maybeSingle();
       const postRows = (posts.data || []).filter(x => x.content_type !== 'story' || !x.expires_at || new Date(x.expires_at).getTime() > Date.now());
       const pendingRows = pendingRequests.data || [];
-      const postCards = postRows.map(x => '<article class="rounded-xl border border-gray-100 p-3 text-right"><div class="flex items-center justify-between"><span class="text-[10px] text-cyan-700 font-bold">' + (x.content_type === 'reel' ? '🎬 Reel' : x.content_type === 'story' ? '⭕ Story' : 'منشور') + '</span><span class="text-[10px] text-gray-400">' + new Date(x.created_at).toLocaleDateString('ar-DZ') + '</span></div><p class="text-sm mt-2 whitespace-pre-wrap">' + socialEscape(x.body || (x.content_type === 'reel' ? 'فيديو Reel' : x.content_type === 'story' ? 'قصة' : 'منشور وسائط')) + '</p></article>').join('');
+      const postCards = [];
+      for (const x of postRows) {
+        let media = '';
+        if (x.media_paths?.length) {
+          const signed = await sb.storage.from('social-media').createSignedUrls(x.media_paths.slice(0,4),1800);
+          if (!signed.error) media = '<div class="grid grid-cols-2 gap-2 mt-2">' + signed.data.map((m,i) => {
+            if (!m.signedUrl) return '';
+            const path = x.media_paths[i] || '';
+            return /\.(mp4|webm|mov)$/i.test(path)
+              ? '<video src="' + socialEscape(m.signedUrl) + '" controls playsinline class="w-full rounded-lg max-h-52 bg-black"></video>'
+              : '<img src="' + socialEscape(m.signedUrl) + '" loading="lazy" class="w-full rounded-lg object-cover max-h-52">';
+          }).join('') + '</div>';
+        }
+        postCards.push('<article class="rounded-xl border border-gray-100 p-3 text-right"><div class="flex items-center justify-between"><span class="text-[10px] text-cyan-700 font-bold">' + (x.content_type === 'reel' ? '🎬 Reel' : x.content_type === 'story' ? '⭕ Story' : 'منشور') + '</span><span class="text-[10px] text-gray-400">' + new Date(x.created_at).toLocaleDateString('ar-DZ') + '</span></div><p class="text-sm mt-2 whitespace-pre-wrap">' + socialEscape(x.body || '') + '</p>' + media + '</article>');
+      }
       main.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-4 space-y-4">' +
         '<div class="flex items-start gap-4">' +
           (p.avatar_url ? '<img src="' + socialEscape(p.avatar_url) + '" class="w-20 h-20 rounded-full object-cover border border-gray-200">' : '<div class="w-20 h-20 rounded-full bg-cyan-50 text-cyan-700 flex items-center justify-center text-3xl rounded-full">👤</div>') +
-          '<div class="flex-1 min-w-0"><h2 class="font-extrabold text-base">' + socialEscape(p.display_name) + (p.role === 'merchant' ? verifiedBadgeHTML(Boolean(p.is_verified)) : '') + '</h2><p class="text-xs text-gray-500 mt-1">' + socialEscape(p.shop_name || p.wilaya || '') + '</p>' +
+          '<div class="flex-1 min-w-0"><h2 class="font-extrabold text-base">' + socialEscape(p.display_name) + verifiedBadgeHTML(publicVerified) + '</h2><p class="text-xs text-gray-500 mt-1">' + socialEscape(p.shop_name || p.wilaya || '') + '</p>' +
           '<div class="flex gap-4 mt-3 text-xs"><button type="button" onclick="openSocialConnections(&quot;' + userId + '&quot;,&quot;followers&quot;)"><b>' + (followers.count || 0) + '</b> متابع</button><button type="button" onclick="openSocialConnections(&quot;' + userId + '&quot;,&quot;following&quot;)"><b>' + (following.count || 0) + '</b> يتابع</button><span><b>' + (posts.count || postRows.length) + '</b> منشور</span></div></div>' +
         '</div>' +
         '<p class="text-sm text-gray-700 leading-7">' + socialEscape(p.bio || 'أضف نبذة تعريفية عنك.') + '</p>' +
@@ -2396,7 +2419,7 @@
             '<button type="button" onclick="toggleSocialFollow(&quot;' + userId + '&quot;)" class="flex-1 rounded-xl py-2.5 text-xs font-bold ' + (follow.data ? 'bg-gray-100 text-gray-800' : 'bg-cyan-700 text-white') + '">' + (follow.data ? (follow.data.status === 'pending' ? 'طلب متابعة مُرسل' : 'إلغاء المتابعة') : 'متابعة') + '</button><button type="button" onclick="openSocialChat(&quot;' + userId + '&quot;)" class="flex-1 bg-gray-100 text-gray-800 rounded-xl py-2.5 text-xs font-bold">💬 الدردشة</button>') +
         '</div>' +
         (pendingRows.length ? '<section class="rounded-xl bg-cyan-50 p-3"><b class="text-xs">طلبات المتابعة</b>' + pendingRows.map(r => '<div class="flex items-center justify-between mt-2 bg-white rounded-lg p-2"><span class="text-xs">' + socialEscape(r.social_profiles?.display_name || 'عضو أيسر') + '</span><button type="button" onclick="acceptSocialFollowRequest(&quot;' + r.id + '&quot;)" class="bg-cyan-700 text-white rounded-lg px-3 py-1.5 text-[10px] font-bold">قبول</button></div>').join('') + '</section>' : '') +
-        '<div class="border-t border-gray-100 pt-3"><div class="flex items-center justify-between mb-3"><b class="text-sm">المحتوى</b><span class="text-[10px] text-gray-400">منشورات • Reels • Stories</span></div><div class="space-y-2">' + (postCards || '<p class="text-xs text-gray-400 text-center py-5">لا يوجد محتوى منشور بعد.</p>') + '</div></div>' +
+        '<div class="border-t border-gray-100 pt-3"><div class="flex items-center justify-between mb-3"><b class="text-sm">المحتوى</b><span class="text-[10px] text-gray-400">منشورات • Reels • Stories</span></div><div class="grid grid-cols-3 gap-2"><button onclick="loadSocialProfile(&quot;' + userId + '&quot;,&quot;all&quot;)" class="rounded-lg py-2 text-xs ' + (filter === 'all' ? 'bg-cyan-700 text-white' : 'bg-gray-100') + '">الكل</button><button onclick="loadSocialProfile(&quot;' + userId + '&quot;,&quot;reel&quot;)" class="rounded-lg py-2 text-xs ' + (filter === 'reel' ? 'bg-cyan-700 text-white' : 'bg-gray-100') + '">Reels</button><button onclick="loadSocialProfile(&quot;' + userId + '&quot;,&quot;story&quot;)" class="rounded-lg py-2 text-xs ' + (filter === 'story' ? 'bg-cyan-700 text-white' : 'bg-gray-100') + '">Stories</button></div><div class="space-y-2 mt-3">' + (postCards.join('') || '<p class="text-xs text-gray-400 text-center py-5">لا يوجد محتوى في هذا القسم بعد.</p>') + '</div></div>' +
       '</div>';
     }
 
