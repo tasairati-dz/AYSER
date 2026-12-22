@@ -5577,8 +5577,12 @@
         window.__ayserOneSignal = OneSignal;
         window.__ayserOneSignalInitError = null;
         syncNotificationButton(OneSignal);
-        if (currentProfile?.id) await OneSignal.login(String(currentProfile.id));
-        OneSignal.User.PushSubscription.addEventListener('change', () => syncNotificationButton(OneSignal));
+        if (currentProfile?.id) {
+          try { await OneSignal.login(String(currentProfile.id)); }
+          catch (loginError) { console.warn('AYSER OneSignal user login will retry on activation:', loginError); }
+        }
+        try { OneSignal.User.PushSubscription.addEventListener('change', () => syncNotificationButton(OneSignal)); }
+        catch (listenerError) { console.warn('AYSER OneSignal subscription listener unavailable:', listenerError); }
       } catch (error) {
         window.__ayserOneSignal = null;
         window.__ayserOneSignalInitError = error;
