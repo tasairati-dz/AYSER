@@ -11,11 +11,11 @@
   <link rel="icon" type="image/jpeg" href="/ayser-icon.jpg?v=5">
   <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.jpg?v=5">
         <title>AYSER – أيسر | عالم واحد.. تواصل، سوق وخدمات</title>
-  <meta name="description" content="أيسر AYSER — عالم واحد للتواصل والسوق والخدمات. اكتشف، تواصل، تسوق، وأنجز بسهولة.">
+  <meta name="description" content="قارن أسعار المنتجات بين المحلات في الجزائر، اعثر على أقل سعر، واطلب بسهولة من المتجر الأنسب. AYSER أيسر يجمع السوق والتواصل والخدمات في تطبيق واحد. حمّل التطبيق مجاناً.">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="AYSER – أيسر">
   <meta property="og:title" content="AYSER – أيسر | عالم واحد.. تواصل، سوق وخدمات">
-  <meta property="og:description" content="اكتشف، تواصل، تسوق، وأنجز بسهولة عبر أيسر AYSER.">
+  <meta property="og:description" content="قارن أسعار المنتجات بين المحلات في الجزائر، اعثر على أقل سعر واطلب بسهولة. حمّل AYSER مجاناً واكتشف السوق والتواصل والخدمات في تطبيق واحد.">
   <link rel="canonical" href="https://ayser-dz.vercel.app/">
   <meta property="og:url" content="https://ayser-dz.vercel.app/">
   <meta property="og:image" content="https://ayser-dz.vercel.app/ayser-brand.webp">
@@ -26,7 +26,7 @@
   <meta property="og:image:height" content="512">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="AYSER – أيسر | عالم واحد.. تواصل، سوق وخدمات">
-  <meta name="twitter:description" content="اكتشف، تواصل، تسوق، وأنجز بسهولة عبر أيسر AYSER. حمّل التطبيق وابدأ رحلتك.">
+  <meta name="twitter:description" content="قارن أسعار المنتجات بين المحلات في الجزائر، اعثر على أقل سعر واطلب بسهولة. حمّل AYSER مجاناً.">
   <meta name="twitter:image" content="https://ayser-dz.vercel.app/ayser-brand.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -1253,8 +1253,9 @@
           return;
         }
         if (!OneSignal?.Notifications || !OneSignal?.User?.PushSubscription) {
-          showToast('خدمة الإشعارات لم تكتمل تهيئتها بعد. أعد تحميل الصفحة، وإذا استمر الخطأ فالتكامل يحتاج إصلاحاً.', true);
-          console.error('AYSER OneSignal SDK is not initialized');
+          const detail = window.__ayserOneSignalInitError?.message || 'لم يتم تحميل مكتبة OneSignal أو تهيئة عامل الخدمة بعد.';
+          showToast('تعذر تهيئة الإشعارات: ' + detail, true);
+          console.error('AYSER OneSignal SDK is not initialized:', window.__ayserOneSignalInitError || 'SDK unavailable');
           return;
         }
         if (Notification.permission === 'denied') {
@@ -2318,77 +2319,75 @@
 
     async function loadSocialProfile(userId) {
       const main = document.getElementById('main-content');
-      if (!userId || !main) return;
+      if (!userId || !main || !sb) return;
       const result = await sb.from('social_profiles').select('*').eq('id',userId).maybeSingle();
       if (result.error || !result.data) {
-        if (String(userId) !== String(currentProfile.id)) {
-          // Social foundation may not yet be migrated in this environment; still show the public account page.
-          const [merchantFallback, customerFallback] = await Promise.all([
-            sb.from('merchant_public_profiles').select('*').eq('id', userId).maybeSingle(),
-            sb.from('customer_public_profiles').select('*').eq('id', userId).maybeSingle()
-          ]);
-          const p = merchantFallback.data || customerFallback.data;
-          if (p) {
-            const displayName = p.shop_name || p.full_name || 'مستخدم AYSER';
-            const isMerchant = Boolean(merchantFallback.data);
-            main.innerHTML = '<section class="bg-white rounded-2xl border border-gray-100 p-5 text-center space-y-3">' +
-              (p.avatar_url ? '<img src="' + socialEscape(p.avatar_url) + '" class="w-24 h-24 rounded-full object-cover mx-auto border-2 border-cyan-500">' : '<div class="w-24 h-24 rounded-full bg-cyan-50 text-cyan-700 mx-auto flex items-center justify-center text-3xl">👤</div>') +
-              '<h2 class="font-extrabold text-base text-gray-900">' + socialEscape(displayName) + (isMerchant ? verifiedBadgeHTML(p.is_verified) + proBadgeHTML(p) : '') + '</h2>' +
-              '<p class="text-xs text-gray-500">' + (isMerchant ? 'حساب تاجر' : 'حساب زبون') + ' • ' + socialEscape(p.wilaya || '') + '</p>' +
-              (p.municipality ? '<p class="text-xs text-gray-500">' + socialEscape(p.municipality) + '</p>' : '') +
-              '<p class="text-[10px] text-gray-500">الملف الاجتماعي الكامل والمتابعة والمنشورات تتطلب تفعيل جداول المجتمع.</p>' +
-              '<button type="button" onclick="switchTab(\'chat\')" class="w-full bg-cyan-700 text-white rounded-xl py-2.5 text-xs font-extrabold">العودة إلى الدردشة</button>' +
-            '</section>';
-            return;
-          }
-        }
-        if (String(userId) === String(currentProfile.id)) {
-          const avatar = currentProfile.avatar_url
-            ? '<img src="' + socialEscape(currentProfile.avatar_url) + '" alt="" class="w-24 h-24 rounded-full object-cover mx-auto border-2 border-cyan-500">'
-            : '<div class="w-24 h-24 rounded-full bg-cyan-50 text-cyan-700 mx-auto flex items-center justify-center text-3xl">👤</div>';
-          main.innerHTML = '<section class="bg-white rounded-2xl border border-gray-100 p-5 text-center space-y-3">' +
-            avatar +
-            '<h2 class="font-extrabold text-base text-gray-900">' + socialEscape(currentProfile.shop_name || currentProfile.full_name || 'حساب أيسر') + '</h2>' +
-            '<p class="text-xs text-gray-500">' + socialEscape(currentProfile.role === 'merchant' ? 'حساب تاجر' : 'حساب زبون') + ' • ' + socialEscape(currentProfile.wilaya || '') + '</p>' +
-            (currentProfile.shop_name ? '<p class="text-sm text-gray-700">' + socialEscape(currentProfile.shop_name) + '</p>' : '') +
-            '<p class="text-[10px] text-amber-700 bg-amber-50 rounded-xl p-3">الملف الشخصي الاجتماعي قيد تهيئة قاعدة البيانات. يمكنك عرض بيانات حسابك وتعديلها الآن.</p>' +
-            '<button type="button" onclick="switchTab(\'settings\')" class="w-full bg-cyan-700 text-white rounded-xl py-2.5 text-xs font-extrabold">إعدادات الحساب وتعديل البيانات</button>' +
-          '</section>';
-          return;
-        }
-        main.innerHTML = '<div class="bg-white rounded-2xl p-5 text-center text-sm text-gray-500">تعذر تحميل الملف الشخصي. قد يكون الحساب غير متاح أو أن إعدادات الخصوصية تمنع عرضه.</div>';
+        main.innerHTML = '<div class="bg-white rounded-2xl p-5 text-center text-sm text-gray-600">تعذر تحميل الملف الاجتماعي. حاول تحديث الصفحة.</div>';
         return;
       }
       const p = result.data;
-      let publicVerified = false;
-      if (p.role === 'merchant') {
-        const verifiedResult = await sb.from('merchant_public_profiles').select('is_verified').eq('id', userId).maybeSingle();
-        publicVerified = Boolean(verifiedResult.data?.is_verified);
-      }
-      const verifiedBadge = verifiedBadgeHTML(publicVerified);
       const isSelf = String(userId) === String(currentProfile.id);
       const [followers, following, posts, pendingRequests] = await Promise.all([
         sb.from('social_follows').select('id',{count:'exact',head:true}).eq('following_id',userId).eq('status','accepted'),
         sb.from('social_follows').select('id',{count:'exact',head:true}).eq('follower_id',userId).eq('status','accepted'),
-        sb.from('social_posts').select('id,body,created_at').eq('author_id',userId).order('created_at',{ascending:false}).limit(30),
-        isSelf ? sb.from('social_follows').select('id,follower_id,social_profiles!social_follows_follower_id_fkey(display_name)').eq('following_id',userId).eq('status','pending') : Promise.resolve({data:[]})
+        sb.from('social_posts').select('id,body,created_at,content_type,media_paths,expires_at',{count:'exact'}).eq('author_id',userId).order('created_at',{ascending:false}).limit(30),
+        isSelf ? sb.from('social_follows').select('id,follower_id,social_profiles!social_follows_follower_id_fkey(display_name,avatar_url)').eq('following_id',userId).eq('status','pending') : Promise.resolve({data:[]})
       ]);
       const follow = isSelf ? {data:null} : await sb.from('social_follows').select('id,status').eq('follower_id',currentProfile.id).eq('following_id',userId).maybeSingle();
-      const postRows = posts.data || [];
+      const postRows = (posts.data || []).filter(x => x.content_type !== 'story' || !x.expires_at || new Date(x.expires_at).getTime() > Date.now());
       const pendingRows = pendingRequests.data || [];
-      main.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-5 space-y-4">' +
-        '<div class="text-center">' +
-          (p.avatar_url ? '<img src="' + socialEscape(p.avatar_url) + '" class="w-20 h-20 rounded-full object-cover mx-auto">' : '<div class="w-20 h-20 rounded-full bg-cyan-50 text-cyan-700 mx-auto flex items-center justify-center text-3xl">👤</div>') +
-          '<h2 class="font-extrabold mt-2">' + socialEscape(p.display_name) + verifiedBadge + '</h2>' +
-          '<p class="text-xs text-gray-500">' + socialEscape(p.shop_name || p.wilaya || '') + '</p>' +
-          '<div class="flex justify-center gap-6 text-xs mt-3"><span><b>' + (posts.count || postRows.length) + '</b> منشور</span><span><b>' + (followers.count || 0) + '</b> متابع</span><span><b>' + (following.count || 0) + '</b> يتابع</span></div>' +
-          (!isSelf ? '<button type="button" onclick="toggleSocialFollow(&quot;' + userId + '&quot;)" class="mt-3 rounded-xl px-5 py-2 text-xs font-extrabold ' + (follow.data ? 'bg-gray-100 text-gray-700' : 'bg-cyan-700 text-white') + '">' + (follow.data ? (follow.data.status === 'pending' ? 'طلب متابعة مرسل' : 'إلغاء المتابعة') : 'متابعة') + '</button>' : '') +
+      const postCards = postRows.map(x => '<article class="rounded-xl border border-gray-100 p-3 text-right"><div class="flex items-center justify-between"><span class="text-[10px] text-cyan-700 font-bold">' + (x.content_type === 'reel' ? '🎬 Reel' : x.content_type === 'story' ? '⭕ Story' : 'منشور') + '</span><span class="text-[10px] text-gray-400">' + new Date(x.created_at).toLocaleDateString('ar-DZ') + '</span></div><p class="text-sm mt-2 whitespace-pre-wrap">' + socialEscape(x.body || (x.content_type === 'reel' ? 'فيديو Reel' : x.content_type === 'story' ? 'قصة' : 'منشور وسائط')) + '</p></article>').join('');
+      main.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-4 space-y-4">' +
+        '<div class="flex items-start gap-4">' +
+          (p.avatar_url ? '<img src="' + socialEscape(p.avatar_url) + '" class="w-20 h-20 rounded-full object-cover border border-gray-200">' : '<div class="w-20 h-20 rounded-full bg-cyan-50 text-cyan-700 flex items-center justify-center text-3xl rounded-full">👤</div>') +
+          '<div class="flex-1 min-w-0"><h2 class="font-extrabold text-base">' + socialEscape(p.display_name) + (p.role === 'merchant' ? verifiedBadgeHTML(Boolean(p.is_verified)) : '') + '</h2><p class="text-xs text-gray-500 mt-1">' + socialEscape(p.shop_name || p.wilaya || '') + '</p>' +
+          '<div class="flex gap-4 mt-3 text-xs"><button type="button" onclick="openSocialConnections(&quot;' + userId + '&quot;,&quot;followers&quot;)"><b>' + (followers.count || 0) + '</b> متابع</button><button type="button" onclick="openSocialConnections(&quot;' + userId + '&quot;,&quot;following&quot;)"><b>' + (following.count || 0) + '</b> يتابع</button><span><b>' + (posts.count || postRows.length) + '</b> منشور</span></div></div>' +
         '</div>' +
-        (isSelf ? '<section class="rounded-xl bg-cyan-50 border border-cyan-100 p-3 space-y-2"><label for="social-profile-visibility" class="block text-xs font-extrabold text-cyan-900">خصوصية الملف الاجتماعي</label><select id="social-profile-visibility" onchange="saveSocialProfilePrivacy(this.value)" class="w-full bg-white border border-cyan-200 rounded-lg px-3 py-2 text-xs"><option value="public" ' + (p.profile_visibility === 'public' ? 'selected' : '') + '>عام — يمكن للجميع رؤية ملفي ومنشوراتي العامة</option><option value="private" ' + (p.profile_visibility === 'private' ? 'selected' : '') + '>خاص — منشوراتي للمتابعين المقبولين فقط</option></select>' +
-          (pendingRows.length ? '<div class="pt-2 border-t border-cyan-100"><b class="text-xs text-cyan-900">طلبات متابعة معلّقة</b>' + pendingRows.map(r => '<div class="flex items-center justify-between gap-2 bg-white rounded-lg p-2 mt-2"><span class="text-xs">' + socialEscape(r.social_profiles?.display_name || 'عضو أيسر') + '</span><button type="button" onclick="acceptSocialFollowRequest(&quot;' + r.id + '&quot;)" class="bg-cyan-700 text-white rounded-lg px-3 py-1.5 text-[10px] font-bold">قبول</button></div>').join('') + '</div>' : '') +
-        '</section>' : '') +
-        '<p class="text-sm text-gray-700 text-center">' + socialEscape(p.bio || '') + '</p>' +
-        '<div class="border-t border-gray-100 pt-3 space-y-2">' + postRows.map(x => '<div class="rounded-xl bg-gray-50 p-3 text-sm">' + socialEscape(x.body || 'منشور وسائط') + '<div class="text-[10px] text-gray-400 mt-1">' + new Date(x.created_at).toLocaleDateString('ar-DZ') + '</div></div>').join('') + '</div></div>';
+        '<p class="text-sm text-gray-700 leading-7">' + socialEscape(p.bio || 'أضف نبذة تعريفية عنك.') + '</p>' +
+        (isSelf ? '<section class="rounded-xl bg-gray-50 p-3 space-y-2"><label class="text-xs font-extrabold">السيرة الذاتية</label><textarea id="social-profile-bio" maxlength="300" class="w-full rounded-xl border border-gray-200 p-3 text-sm" rows="3" placeholder="اكتب نبذة قصيرة عنك...">' + socialEscape(p.bio || '') + '</textarea><button type="button" onclick="saveSocialBio()" class="bg-cyan-700 text-white rounded-xl px-4 py-2 text-xs font-bold">حفظ السيرة الذاتية</button><label class="block text-xs font-bold pt-2">خصوصية الحساب</label><select onchange="saveSocialProfilePrivacy(this.value)" class="w-full bg-white border border-gray-200 rounded-lg p-2 text-xs"><option value="public" ' + (p.profile_visibility === 'public' ? 'selected' : '') + '>عام</option><option value="private" ' + (p.profile_visibility === 'private' ? 'selected' : '') + '>خاص</option></select></section>' : '') +
+        '<div class="flex flex-wrap gap-2">' +
+          (isSelf ? '<button type="button" onclick="switchTab(&quot;community&quot;)" class="flex-1 bg-cyan-700 text-white rounded-xl py-2.5 text-xs font-bold">＋ إنشاء منشور / Reel / Story</button>' :
+            '<button type="button" onclick="toggleSocialFollow(&quot;' + userId + '&quot;)" class="flex-1 rounded-xl py-2.5 text-xs font-bold ' + (follow.data ? 'bg-gray-100 text-gray-800' : 'bg-cyan-700 text-white') + '">' + (follow.data ? (follow.data.status === 'pending' ? 'طلب متابعة مُرسل' : 'إلغاء المتابعة') : 'متابعة') + '</button><button type="button" onclick="openSocialChat(&quot;' + userId + '&quot;)" class="flex-1 bg-gray-100 text-gray-800 rounded-xl py-2.5 text-xs font-bold">💬 الدردشة</button>') +
+        '</div>' +
+        (pendingRows.length ? '<section class="rounded-xl bg-cyan-50 p-3"><b class="text-xs">طلبات المتابعة</b>' + pendingRows.map(r => '<div class="flex items-center justify-between mt-2 bg-white rounded-lg p-2"><span class="text-xs">' + socialEscape(r.social_profiles?.display_name || 'عضو أيسر') + '</span><button type="button" onclick="acceptSocialFollowRequest(&quot;' + r.id + '&quot;)" class="bg-cyan-700 text-white rounded-lg px-3 py-1.5 text-[10px] font-bold">قبول</button></div>').join('') + '</section>' : '') +
+        '<div class="border-t border-gray-100 pt-3"><div class="flex items-center justify-between mb-3"><b class="text-sm">المحتوى</b><span class="text-[10px] text-gray-400">منشورات • Reels • Stories</span></div><div class="space-y-2">' + (postCards || '<p class="text-xs text-gray-400 text-center py-5">لا يوجد محتوى منشور بعد.</p>') + '</div></div>' +
+      '</div>';
+    }
+
+    async function saveSocialBio() {
+      const bio = (document.getElementById('social-profile-bio')?.value || '').trim().slice(0,300);
+      const {error} = await sb.from('social_profiles').update({bio}).eq('id',currentProfile.id);
+      if (error) return showToast('تعذر حفظ السيرة الذاتية: ' + error.message,true);
+      showToast('تم تحديث السيرة الذاتية.');
+      await loadSocialProfile(currentProfile.id);
+    }
+
+    async function openSocialConnections(userId, mode) {
+      const main = document.getElementById('main-content');
+      const isFollowers = mode === 'followers';
+      main.innerHTML = '<div class="bg-white rounded-2xl p-5 text-center text-sm text-gray-500">جاري تحميل القائمة...</div>';
+      const {data,error} = await sb.from('social_follows').select(isFollowers ? 'follower_id' : 'following_id').eq(isFollowers ? 'following_id' : 'follower_id',userId).eq('status','accepted');
+      if (error) return showToast('تعذر تحميل قائمة المتابعة: ' + error.message,true);
+      const ids = [...new Set((data || []).map(x => isFollowers ? x.follower_id : x.following_id))];
+      const profiles = ids.length ? await sb.from('social_profiles').select('id,display_name,avatar_url,role,wilaya').in('id',ids) : {data:[]};
+      const rows = profiles.data || [];
+      main.innerHTML = '<section class="bg-white rounded-2xl p-4 space-y-3"><div class="flex items-center justify-between"><b class="text-sm">' + (isFollowers ? 'المتابعون' : 'يتابعهم') + '</b><button onclick="loadSocialProfile(&quot;' + userId + '&quot;)" class="text-xs text-cyan-700">العودة للملف</button></div>' +
+        (rows.length ? rows.map(x => '<button type="button" onclick="openSocialProfile(&quot;' + x.id + '&quot;)" class="w-full flex items-center gap-3 p-2 rounded-xl hover:bg-gray-50 text-right">' + (x.avatar_url ? '<img src="' + socialEscape(x.avatar_url) + '" class="w-10 h-10 rounded-full object-cover">' : '<span class="w-10 h-10 rounded-full bg-cyan-50 flex items-center justify-center">👤</span>') + '<span class="flex-1"><b class="block text-xs">' + socialEscape(x.display_name) + '</b><small class="text-[10px] text-gray-400">' + socialEscape(x.wilaya || '') + '</small></span></button>').join('') : '<p class="text-xs text-gray-400 text-center py-5">القائمة فارغة حالياً.</p>') + '</section>';
+    }
+
+    async function openSocialChat(userId) {
+      if (typeof chatConversationsCache !== 'undefined' && Array.isArray(chatConversationsCache)) {
+        const conversation = chatConversationsCache.find(x =>
+          (String(x.customer_id) === String(currentProfile.id) && String(x.merchant_id) === String(userId)) ||
+          (String(x.merchant_id) === String(currentProfile.id) && String(x.customer_id) === String(userId))
+        );
+        if (conversation && typeof openChatConversation === 'function') {
+          switchTab('chat');
+          await openChatConversation(conversation.id);
+          return;
+        }
+      }
+      showToast('لا توجد محادثة سابقة بين الحسابين. يمكن بدء الدردشة من طلب أو عرض مشترك.',true);
     }
 
     async function toggleSocialFollow(userId) {
@@ -5488,28 +5487,34 @@
 
   <script src="/document-scanner.js" defer></script>
   <script src="/chat.js" defer></script>
+  <script>
+    window.__ayserOneSignal = null;
+    window.__ayserOneSignalInitError = null;
+    window.OneSignalDeferred = window.OneSignalDeferred || [];
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js', {scope:'/'}).catch(error => console.error('AYSER PWA service worker registration failed:', error));
+    }
+  </script>
   <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
-    window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.OneSignalDeferred.push(async function(OneSignal) {
       try {
         await OneSignal.init({
           appId: "598d034c-3d51-4e39-bf11-ae84a66dc028",
-          serviceWorkerPath: "/sw.js",
-          serviceWorkerParam: { scope: "/" },
+          serviceWorkerPath: "/push/onesignal/OneSignalSDKWorker.js",
+          serviceWorkerParam: { scope: "/push/onesignal/" },
         });
         window.__ayserOneSignal = OneSignal;
+        window.__ayserOneSignalInitError = null;
         syncNotificationButton(OneSignal);
+        if (currentProfile?.id) await OneSignal.login(String(currentProfile.id));
+        OneSignal.User.PushSubscription.addEventListener('change', () => syncNotificationButton(OneSignal));
       } catch (error) {
-        console.error('AYSER OneSignal initialization failed:', error);
         window.__ayserOneSignal = null;
+        window.__ayserOneSignalInitError = error;
+        console.error('AYSER OneSignal initialization failed:', error);
       }
     });
-  </script>
-  <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.register('/sw.js').catch(() => {});
-    }
   </script>
 </body>
 </html>
