@@ -1,0 +1,1 @@
+grant select on public.merchant_public_profiles to anon, authenticated;
