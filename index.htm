@@ -2219,7 +2219,8 @@
           '<textarea id="social-post-body" maxlength="3000" rows="3" placeholder="بماذا تريد أن تشارك المجتمع؟" class="w-full rounded-xl border border-gray-200 p-3 text-sm outline-none focus:border-cyan-500"></textarea>' +
           '<div class="flex flex-wrap items-center gap-2">' +
             '<label class="text-xs font-bold text-cyan-700 bg-cyan-50 px-3 py-2 rounded-xl cursor-pointer">📷 صور / فيديو<input id="social-post-media" type="file" accept="image/*,video/mp4,video/webm" multiple class="hidden"></label>' +
-            '<select id="social-post-visibility" class="flex-1 min-w-[120px] rounded-xl border border-gray-200 px-2 py-2 text-xs bg-white"><option value="public">عام</option><option value="followers">للمتابعين</option></select>' +
+            '<select id="social-post-type" class="rounded-xl border border-gray-200 px-2 py-2 text-xs bg-white"><option value="post">منشور</option><option value="reel">Reel</option><option value="story">Story (24 ساعة)</option></select>' +
+            '<select id="social-post-visibility" class="flex-1 min-w-[100px] rounded-xl border border-gray-200 px-2 py-2 text-xs bg-white"><option value="public">عام</option><option value="followers">للمتابعين</option></select>' +
             '<button type="button" onclick="createSocialPost()" class="bg-cyan-700 text-white rounded-xl px-4 py-2 text-xs font-extrabold">نشر</button>' +
           '</div><p class="text-[10px] text-gray-400">يمكنك نشر صور وفيديوهات، والتحكم في من يشاهد المنشور.</p>' +
         '</section><div id="social-feed" class="space-y-3"><div class="bg-white rounded-2xl p-5 text-center text-xs text-gray-500">جاري تحميل منشورات المجتمع...</div></div></div>';
@@ -2230,17 +2231,33 @@
     async function loadSocialFeed() {
       const root = document.getElementById('social-feed');
       if (!root || !sb || !currentProfile) return;
+      root.innerHTML = '<div class="bg-white rounded-2xl p-5 text-center text-xs text-gray-500">جاري تحميل المنشورات والتفاعلات...</div>';
       const result = await sb.from('social_posts')
-        .select('id,author_id,body,media_paths,visibility,created_at,social_profiles!social_posts_author_id_fkey(display_name,avatar_url,role,shop_name,wilaya)')
-        .order('created_at', { ascending: false }).limit(30);
+        .select('id,author_id,body,media_paths,visibility,content_type,expires_at,created_at,social_profiles!social_posts_author_id_fkey(display_name,avatar_url,role,shop_name,wilaya)')
+        .order('created_at', { ascending: false }).limit(40);
       if (result.error) {
-        root.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-5 text-center"><div class="text-2xl mb-2">🌐</div><b class="text-sm text-gray-800">مجتمع AYSER قيد التهيئة</b><p class="text-xs text-gray-500 mt-2">واجهة المجتمع جاهزة، ويجب تطبيق ترحيل قاعدة البيانات الاجتماعي وربط سياسات الخصوصية قبل تفعيل النشر.</p></div>';
+        root.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-5 text-center text-sm text-red-600">تعذر تحميل المجتمع: ' + socialEscape(result.error.message) + '</div>';
         return;
       }
-      const posts = result.data || [];
+      const posts = (result.data || []).filter(p => p.content_type !== 'story' || !p.expires_at || new Date(p.expires_at).getTime() > Date.now());
       if (!posts.length) {
         root.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-6 text-center"><div class="text-3xl mb-2">🌱</div><b class="text-sm text-gray-800">بداية مجتمع أيسر</b><p class="text-xs text-gray-500 mt-2">لا توجد منشورات بعد. كن أول من يشارك المجتمع.</p></div>';
         return;
+      }
+      const ids = posts.map(p => p.id);
+      const [likesResult, commentsResult] = await Promise.all([
+        sb.from('social_likes').select('post_id,user_id').in('post_id', ids),
+        sb.from('social_comments').select('id,post_id,user_id,body,created_at').in('post_id', ids).order('created_at', {ascending:true})
+      ]);
+      if (likesResult.error) console.warn('AYSER social likes load:', likesResult.error);
+      if (commentsResult.error) console.warn('AYSER social comments load:', commentsResult.error);
+      const likes = likesResult.data || [];
+      const comments = commentsResult.data || [];
+      const commentUserIds = [...new Set(comments.map(x => x.user_id))];
+      let commentProfiles = {};
+      if (commentUserIds.length) {
+        const cp = await sb.from('social_profiles').select('id,display_name,avatar_url').in('id', commentUserIds);
+        if (!cp.error) commentProfiles = Object.fromEntries((cp.data || []).map(x => [x.id,x]));
       }
       const cards = [];
       for (const post of posts) {
@@ -2249,32 +2266,60 @@
         const avatar = profile.avatar_url
           ? '<img src="' + socialEscape(profile.avatar_url) + '" alt="" class="w-10 h-10 rounded-full object-cover">'
           : '<div class="w-10 h-10 rounded-full bg-cyan-50 text-cyan-700 flex items-center justify-center font-extrabold">أ</div>';
+        const postLikes = likes.filter(x => x.post_id === post.id);
+        const postComments = comments.filter(x => x.post_id === post.id);
+        const liked = postLikes.some(x => x.user_id === currentProfile.id);
         let mediaHtml = '';
         if (Array.isArray(post.media_paths) && post.media_paths.length) {
           const signed = await sb.storage.from('social-media').createSignedUrls(post.media_paths, 1800);
-          if (!signed.error) mediaHtml = '<div class="grid grid-cols-2 gap-2">' + signed.data.map((m,i) =>
-            m.signedUrl ? '<a href="' + socialEscape(m.signedUrl) + '" target="_blank" rel="noopener"><img src="' + socialEscape(m.signedUrl) + '" alt="وسائط المنشور ' + (i+1) + '" class="w-full rounded-xl object-cover max-h-64"></a>' : ''
-          ).join('') + '</div>';
+          if (!signed.error) mediaHtml = '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' + signed.data.map((m,i) => {
+            if (!m.signedUrl) return '';
+            const path = post.media_paths[i] || '';
+            const isVideo = /\.(mp4|webm|mov)$/i.test(path);
+            return isVideo
+              ? '<video src="' + socialEscape(m.signedUrl) + '" controls playsinline preload="metadata" class="w-full rounded-xl max-h-80 bg-black"></video>'
+              : '<a href="' + socialEscape(m.signedUrl) + '" target="_blank" rel="noopener"><img src="' + socialEscape(m.signedUrl) + '" alt="وسائط AYSER" loading="lazy" class="w-full rounded-xl object-cover max-h-80"></a>';
+          }).join('') + '</div>';
         }
+        const type = post.content_type || 'post';
+        const typeLabel = type === 'reel' ? '🎬 Reel' : type === 'story' ? '⭕ Story' : 'منشور';
+        const previewComments = postComments.slice(-3).map(x => {
+          const cp = commentProfiles[x.user_id] || {};
+          return '<div class="text-xs text-gray-600 py-1"><b class="text-gray-800">' + socialEscape(cp.display_name || 'عضو أيسر') + '</b> ' + socialEscape(x.body) + '</div>';
+        }).join('');
         cards.push('<article class="bg-white rounded-2xl border border-gray-100 p-4 space-y-3">' +
           '<div class="flex items-center gap-2">' + avatar +
             '<button type="button" onclick="openSocialProfile(&quot;' + post.author_id + '&quot;)" class="min-w-0 text-right"><b class="block text-xs text-gray-900">' + socialEscape(name) + '</b><span class="text-[10px] text-gray-400">' + socialEscape(profile.wilaya || '') + ' • ' + new Date(post.created_at).toLocaleDateString('ar-DZ') + '</span></button>' +
-            '<span class="mr-auto text-[10px] text-gray-400">' + (post.visibility === 'public' ? 'عام' : 'للمتابعين') + '</span></div>' +
+            '<span class="mr-auto text-[10px] text-cyan-700 font-bold">' + typeLabel + '</span></div>' +
           (post.body ? '<p class="text-sm leading-7 text-gray-800 whitespace-pre-wrap">' + socialEscape(post.body) + '</p>' : '') + mediaHtml +
-          '<div class="flex items-center gap-2 pt-2 border-t border-gray-100">' +
-            '<button type="button" onclick="toggleSocialLike(&quot;' + post.id + '&quot;)" class="text-xs font-bold text-cyan-700">♡ إعجاب</button>' +
-            '<button type="button" onclick="addSocialComment(&quot;' + post.id + '&quot;)" class="text-xs font-bold text-gray-500">تعليق</button>' +
+          '<div class="flex items-center gap-4 pt-2 border-t border-gray-100">' +
+            '<button type="button" onclick="toggleSocialLike(&quot;' + post.id + '&quot;)" class="text-xs font-bold ' + (liked ? 'text-pink-600' : 'text-gray-600') + '">' + (liked ? '♥' : '♡') + ' إعجاب <span class="text-gray-400">' + postLikes.length + '</span></button>' +
+            '<button type="button" onclick="addSocialComment(&quot;' + post.id + '&quot;)" class="text-xs font-bold text-gray-600">💬 تعليق <span class="text-gray-400">' + postComments.length + '</span></button>' +
             '<button type="button" onclick="openSocialProfile(&quot;' + post.author_id + '&quot;)" class="text-xs font-bold text-gray-500">الملف الشخصي</button>' +
-          '</div></article>');
+          '</div>' +
+          (previewComments ? '<div class="border-t border-gray-50 pt-2 space-y-1">' + previewComments + (postComments.length > 3 ? '<button type="button" onclick="showSocialComments(&quot;' + post.id + '&quot;)" class="text-[10px] text-cyan-700 font-bold">عرض كل التعليقات (' + postComments.length + ')</button>' : '') + '</div>' : '') +
+        '</article>');
       }
       root.innerHTML = cards.join('');
+    }
+
+    async function showSocialComments(postId) {
+      const result = await sb.from('social_comments').select('user_id,body,created_at').eq('post_id',postId).order('created_at',{ascending:true});
+      if (result.error) return showToast('تعذر تحميل التعليقات: ' + result.error.message,true);
+      const ids = [...new Set((result.data || []).map(x => x.user_id))];
+      const profiles = ids.length ? await sb.from('social_profiles').select('id,display_name').in('id',ids) : {data:[]};
+      const names = Object.fromEntries((profiles.data || []).map(x => [x.id,x.display_name]));
+      const html = (result.data || []).map(x => (names[x.user_id] || 'عضو أيسر') + ': ' + x.body).join('\n');
+      window.alert(html || 'لا توجد تعليقات بعد.');
     }
 
     async function createSocialPost() {
       const body = (document.getElementById('social-post-body')?.value || '').trim();
       const files = Array.from(document.getElementById('social-post-media')?.files || []);
       const visibility = document.getElementById('social-post-visibility')?.value === 'followers' ? 'followers' : 'public';
-      if (!body && !files.length) return showToast('اكتب منشوراً أو أرفق صورة أو فيديو.', true);
+      const contentType = ['post','reel','story'].includes(document.getElementById('social-post-type')?.value) ? document.getElementById('social-post-type').value : 'post';
+      if (!body && !files.length) return showToast('اكتب محتوى أو أرفق صورة أو فيديو.', true);
+      if (contentType === 'reel' && !files.some(f => f.type.startsWith('video/'))) return showToast('لإنشاء Reel، أرفق فيديو.', true);
       if (files.length > 10) return showToast('يمكن إرفاق 10 ملفات كحد أقصى في المنشور.', true);
       const allowed = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm'];
       if (files.some(f => !allowed.includes(f.type) || f.size > 20 * 1024 * 1024)) return showToast('تحقق من نوع الملفات وحجم كل ملف (20 ميغابايت كحد أقصى).', true);
@@ -2286,7 +2331,7 @@
         if (uploaded.error) return showToast('تعذر رفع الوسائط: ' + uploaded.error.message, true);
         paths.push(path);
       }
-      const inserted = await sb.from('social_posts').insert({author_id:currentProfile.id,body:body||null,media_paths:paths,visibility:visibility});
+      const inserted = await sb.from('social_posts').insert({author_id:currentProfile.id,body:body||null,media_paths:paths,visibility:visibility,content_type:contentType,expires_at:contentType === 'story' ? new Date(Date.now() + 24*60*60*1000).toISOString() : null});
       if (inserted.error) return showToast('تعذر نشر المحتوى: ' + inserted.error.message, true);
       document.getElementById('social-post-body').value = '';
       document.getElementById('social-post-media').value = '';
@@ -2310,6 +2355,7 @@
       const result = await sb.from('social_comments').insert({post_id:postId,user_id:currentProfile.id,body:body.trim().slice(0,1500)});
       if (result.error) return showToast('تعذر إضافة التعليق: ' + result.error.message,true);
       showToast('تمت إضافة تعليقك.');
+      await loadSocialFeed();
     }
 
     function openSocialProfile(userId) {
