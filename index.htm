@@ -679,7 +679,7 @@
 
     async function shareAyserApp() {
       const url = 'https://ayser-dz.vercel.app/';
-      const text = '🌍 اكتشف AYSER – أيسر!\nعالم واحد يجمع التواصل والمجتمع والسوق والخدمات في تطبيق واحد.\nتواصل مع الناس، اكتشف المنتجات والخدمات، وتسوق بسهولة.\n📲 افتح الرابط وثبّت التطبيق على هاتفك مجاناً:\n' + url;
+      const text = '🌍 AYSER – أيسر | قارن الأسعار واطلب بأقل سعر!\nقارن أسعار المنتجات بين المحلات في الجزائر، اكتشف أفضل العروض، واختر المتجر الأنسب قبل الشراء.\nواستفد أيضاً من المجتمع والتواصل والخدمات في تطبيق واحد.\n📲 حمّل AYSER وثبّته مجاناً على هاتفك:\n' + url;
       try {
         if (navigator.share) {
           try {
@@ -1095,7 +1095,7 @@
     }
 
     function notificationIcon(type) {
-      const icons = {new_request:'📦',new_offer:'💰',offer_accepted:'🎉',order_delivered:'🧾',chat_message:'💬',incoming_voice_call:'📞',market_ad:'🛍️',flash_deal:'⚡',info:'🔔',new_order:'🛒',order_update:'🚚',system:'📢'};
+      const icons = {new_request:'📦',new_offer:'💰',offer_accepted:'🎉',order_delivered:'🧾',chat_message:'💬',incoming_voice_call:'📞',market_ad:'🛍️',flash_deal:'⚡',info:'🔔',new_order:'🛒',order_update:'🚚',system:'📢',social_like:'❤️',social_comment:'💬',social_follow:'👤',social_follow_request:'👥',social_follow_accepted:'✅'};
       return icons[type] || '🔔';
     }
 
