@@ -41,6 +41,12 @@ function stopVoiceCallTone() {
   voiceCallToneOscillators = [];
 }
 
+if (!window.__ayserCallAudioUnlockBound) {
+  window.__ayserCallAudioUnlockBound = true;
+  document.addEventListener('pointerdown', () => { unlockVoiceCallAudio(); }, { once:true, passive:true });
+  document.addEventListener('keydown', () => { unlockVoiceCallAudio(); }, { once:true });
+}
+
 function playVoiceCallTone(mode) {
   stopVoiceCallTone();
   voiceCallToneMode = mode;
@@ -928,6 +934,7 @@ async function handleVoiceCallUpdate(call) {
   if (!call || !voiceCallActiveId || String(call.id) !== String(voiceCallActiveId)) return;
   voiceCallActiveRow = call;
   if (call.status === 'accepted') stopVoiceCallTone();
+  if (['rejected','ended','missed','failed'].includes(call.status)) stopVoiceCallTone();
   if (call.status === 'accepted' && String(call.caller_id) === String(currentProfile?.id) && call.answer && voiceCallPeerConnection && !voiceCallRemoteDescriptionReady) {
     try {
       await voiceCallPeerConnection.setRemoteDescription(new RTCSessionDescription(call.answer));
@@ -944,6 +951,9 @@ async function handleVoiceCallUpdate(call) {
     const message = call.status === 'rejected' ? 'تم رفض المكالمة.' : call.status === 'missed' ? 'لم يتم الرد على المكالمة.' : call.status === 'failed' ? 'تعذر إنشاء المكالمة.' : 'انتهت المكالمة.';
     const status = document.getElementById('voice-call-status');
     if (status) status.textContent = message;
-    setTimeout(() => cleanupVoiceCall(), 1200);
+    setTimeout(async () => {
+      await cleanupVoiceCall();
+      if (String(chatActiveConversationId || '') === String(call.conversation_id || '')) await loadChatThread(chatActiveConversationId);
+    }, 1200);
   }
 }
