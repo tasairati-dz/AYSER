@@ -18,6 +18,69 @@ let voiceCallSeenSignals = new Set();
 let voiceCallRemoteDescriptionReady = false;
 let voiceCallFinishing = false;
 let voiceCallRingTimer = null;
+let voiceCallToneContext = null;
+let voiceCallToneTimer = null;
+let voiceCallToneOscillators = [];
+let voiceCallToneMode = null;
+
+async function unlockVoiceCallAudio() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return false;
+    if (!voiceCallToneContext || voiceCallToneContext.state === 'closed') voiceCallToneContext = new Ctx();
+    if (voiceCallToneContext.state === 'suspended') await voiceCallToneContext.resume();
+    return voiceCallToneContext.state === 'running';
+  } catch (error) { console.warn('Call audio could not be unlocked:', error); return false; }
+}
+
+function stopVoiceCallTone() {
+  if (voiceCallToneTimer) clearTimeout(voiceCallToneTimer);
+  voiceCallToneTimer = null;
+  voiceCallToneMode = null;
+  voiceCallToneOscillators.forEach(osc => { try { osc.stop(); } catch (_) {} });
+  voiceCallToneOscillators = [];
+}
+
+function playVoiceCallTone(mode) {
+  stopVoiceCallTone();
+  voiceCallToneMode = mode;
+  const ctx = voiceCallToneContext;
+  if (!ctx || ctx.state !== 'running') return;
+  const pattern = mode === 'ringing' ? [440, 480, 440, 480] : [425, 0, 425];
+  let step = 0;
+  const tick = () => {
+    if (voiceCallToneMode !== mode || !voiceCallToneContext || voiceCallToneContext.state !== 'running') return;
+    const freq = pattern[step % pattern.length];
+    if (freq) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.value = freq;
+      gain.gain.setValueAtTime(0.0001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.10, ctx.currentTime + 0.035);
+      gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.32);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.34);
+      voiceCallToneOscillators.push(osc);
+      osc.onended = () => { voiceCallToneOscillators = voiceCallToneOscillators.filter(x => x !== osc); };
+    }
+    step++;
+    voiceCallToneTimer = setTimeout(tick, mode === 'ringing' ? (step % 4 === 0 ? 850 : 380) : (step % 3 === 0 ? 700 : 260));
+  };
+  tick();
+}
+
+function voiceCallStatusLabel(status, durationSeconds) {
+  const duration = Number(durationSeconds || 0);
+  const mm = String(Math.floor(duration / 60)).padStart(2,'0');
+  const ss = String(duration % 60).padStart(2,'0');
+  if (status === 'missed') return 'مكالمة فائتة';
+  if (status === 'rejected') return 'مكالمة مرفوضة';
+  if (status === 'failed') return 'مكالمة فاشلة';
+  if (status === 'ended') return duration ? 'مكالمة صوتية • ' + mm + ':' + ss : 'انتهت المكالمة الصوتية';
+  if (status === 'accepted') return 'مكالمة صوتية متصلة';
+  return 'مكالمة صادرة';
+}
+
 const VOICE_CALL_ICE_SERVERS = [
   { urls: 'stun:stun.l.google.com:19302' },
   { urls: 'stun:stun.cloudflare.com:3478' }
@@ -335,6 +398,13 @@ async function loadChatThread(conversationId) {
   }
 
   const messages = data || [];
+  let callEvents = [];
+  try {
+    const { data: calls, error: callsError } = await sb.from('voice_calls')
+      .select('id,caller_id,callee_id,status,created_at,accepted_at,ended_at')
+      .eq('conversation_id', conversationId).order('created_at',{ascending:true}).limit(100);
+    if (!callsError) callEvents = calls || [];
+  } catch (callHistoryError) { console.warn('Voice call history unavailable:',callHistoryError); }
   const mediaPaths = messages.filter(m => m.media_path).map(m => m.media_path);
   const signed = {};
   for (const path of mediaPaths) {
@@ -342,7 +412,20 @@ async function loadChatThread(conversationId) {
     if (urlData?.signedUrl) signed[path] = urlData.signedUrl;
   }
 
-  list.innerHTML = messages.length ? messages.map(m => {
+  const timeline = [
+    ...messages.map(m => ({ kind:'message', at:new Date(m.created_at).getTime(), row:m })),
+    ...callEvents.map(call => ({ kind:'call', at:new Date(call.created_at).getTime(), row:call }))
+  ].sort((a,b)=>a.at-b.at);
+  list.innerHTML = timeline.length ? timeline.map(item => {
+    if (item.kind === 'call') {
+      const call = item.row;
+      const mine = String(call.caller_id) === String(currentProfile.id);
+      const missed = call.status === 'missed';
+      const icon = missed ? '📵' : call.status === 'rejected' ? '🚫' : call.status === 'failed' ? '⚠️' : '📞';
+      const label = voiceCallStatusLabel(call.status, call.accepted_at && call.ended_at ? Math.max(0,Math.round((new Date(call.ended_at)-new Date(call.accepted_at))/1000)) : 0);
+      return '<div class="flex justify-center py-1"><div class="rounded-full px-4 py-2 text-[11px] flex items-center gap-2 ' + (missed ? 'bg-red-50 text-red-700' : 'bg-gray-100 text-gray-600') + '"><span>' + icon + '</span><span>' + (mine ? 'أنت: ' : '') + escapeHTML(label) + '</span><time class="opacity-60">' + chatTime(call.created_at) + '</time></div></div>';
+    }
+    const m = item.row;
     const mine = String(m.sender_id) === String(currentProfile.id);
     let body = '';
     if (m.message_type === 'image' && signed[m.media_path]) {
@@ -559,6 +642,7 @@ function ensureVoiceCallModal() {
 }
 
 function showVoiceCallModal(title, status, mode) {
+  if (mode === 'active') stopVoiceCallTone();
   const modal = ensureVoiceCallModal();
   modal.classList.remove('hidden');
   document.getElementById('voice-call-title').textContent = title || 'مكالمة صوتية';
@@ -695,6 +779,7 @@ async function startVoiceCall() {
   if (!conversation) return showToast('تعذر العثور على المحادثة الحالية.', true);
   const peer = chatPeer(conversation);
   try {
+    await unlockVoiceCallAudio();
     showVoiceCallModal(peer.name, 'نطلب إذن الميكروفون ونجهز الاتصال...', 'outgoing');
     await createVoiceCallPeer();
     await prepareVoiceCallMedia();
@@ -713,6 +798,7 @@ async function startVoiceCall() {
     await subscribeVoiceCallSignals(data.id);
     await flushLocalVoiceCallCandidates();
     showVoiceCallModal(peer.name, 'جارٍ الاتصال... انتظر رد الطرف الآخر.', 'outgoing');
+    playVoiceCallTone('outgoing');
     voiceCallRingTimer = setTimeout(async () => {
       if (voiceCallActiveId === data.id && voiceCallActiveRow?.status === 'ringing') {
         await sb.from('voice_calls').update({ status: 'missed', ended_at: new Date().toISOString() }).eq('id', data.id);
@@ -738,6 +824,7 @@ async function handleIncomingVoiceCall(call) {
   const conversation = chatConversationsCache.find(c => String(c.id) === String(call.conversation_id));
   const callerName = conversation ? chatPeer(conversation).name : 'مستخدم تسعيرتي';
   showVoiceCallModal(callerName, 'مكالمة صوتية واردة...', 'incoming');
+  playVoiceCallTone('ringing');
   if (voiceCallRingTimer) clearTimeout(voiceCallRingTimer);
   voiceCallRingTimer = setTimeout(async () => {
     if (voiceCallActiveId === call.id && voiceCallActiveRow?.status === 'ringing') {
@@ -748,6 +835,8 @@ async function handleIncomingVoiceCall(call) {
 }
 
 async function acceptVoiceCall() {
+  await unlockVoiceCallAudio();
+  stopVoiceCallTone();
   const call = voiceCallActiveRow;
   if (!call || String(call.callee_id) !== String(currentProfile?.id) || call.status !== 'ringing') return;
   try {
@@ -788,12 +877,14 @@ function toggleVoiceCallMute() {
 }
 
 async function rejectVoiceCall() {
+  stopVoiceCallTone();
   if (!voiceCallActiveId) return;
   await sb.from('voice_calls').update({ status: 'rejected', ended_at: new Date().toISOString() }).eq('id', voiceCallActiveId);
   await cleanupVoiceCall();
 }
 
 async function endVoiceCall(silent) {
+  stopVoiceCallTone();
   const id = voiceCallActiveId;
   if (id && !voiceCallFinishing) {
     voiceCallFinishing = true;
@@ -806,6 +897,7 @@ async function endVoiceCall(silent) {
 }
 
 async function cleanupVoiceCall() {
+  stopVoiceCallTone();
   if (voiceCallRingTimer) {
     clearTimeout(voiceCallRingTimer);
     voiceCallRingTimer = null;
@@ -835,6 +927,7 @@ async function cleanupVoiceCall() {
 async function handleVoiceCallUpdate(call) {
   if (!call || !voiceCallActiveId || String(call.id) !== String(voiceCallActiveId)) return;
   voiceCallActiveRow = call;
+  if (call.status === 'accepted') stopVoiceCallTone();
   if (call.status === 'accepted' && String(call.caller_id) === String(currentProfile?.id) && call.answer && voiceCallPeerConnection && !voiceCallRemoteDescriptionReady) {
     try {
       await voiceCallPeerConnection.setRemoteDescription(new RTCSessionDescription(call.answer));
