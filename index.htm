@@ -1797,6 +1797,11 @@
         if (!currentProfile) showAuthView();
         return;
       }
+      const { data: ownerAccess, error: ownerAccessError } = await sb.rpc('ayser_owner_check');
+      if (!ownerAccessError && ownerAccess === true) {
+        window.location.replace('/owner-admin.html');
+        return;
+      }
       const wasAlreadyOpen = Boolean(currentProfile);
       localStorage.setItem('tasairati_cached_profile', JSON.stringify(data));
       applyProfileToUI(data, !wasAlreadyOpen);
