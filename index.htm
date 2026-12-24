@@ -1658,16 +1658,8 @@
         if (typeof window.supabase === 'undefined') throw new Error('تعذر تحميل مكتبة الاتصال');
         sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        const cachedRaw = localStorage.getItem('tasairati_cached_profile');
-        if (cachedRaw) {
-          try {
-            const cachedProf = JSON.parse(cachedRaw);
-            if (cachedProf && cachedProf.id) {
-              applyProfileToUI(cachedProf, true);
-              loadOfflineInventoryFallback();
-            }
-          } catch (e) {}
-        }
+        // Do not render a cached profile before Supabase confirms the active session.
+        // Cached data may belong to a different account or a session that has expired.
 
         const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000));
         const { data: { session } } = await Promise.race([sb.auth.getSession(), timeoutPromise]);
