@@ -2517,7 +2517,7 @@
       if (button) { button.disabled = true; button.textContent = 'جارٍ النشر…'; }
       try {
         const paths = [];
-        const mimeByExt = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m4v:'video/x-m4v',3gp:'video/3gpp'};
+        const mimeByExt = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m4v:'video/x-m4v','3gp':'video/3gpp'};
         for (const file of files) {
           const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
           const path = currentProfile.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2,8) + '.' + ext;
