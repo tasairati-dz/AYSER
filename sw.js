@@ -9,8 +9,10 @@ const PRECACHE = [
   '/download.html',
   '/manifest.json',
   '/ayser-brand.webp',
-  '/ayser-icon-512.jpg?v=11',
-  '/ayser-share-preview.jpg?v=11'
+  '/ayser-icon-192.svg?v=10',
+  '/ayser-icon-512.svg?v=10',
+  '/ayser-icon.jpg?v=7',
+  '/apple-touch-icon.jpg?v=5'
 ];
 
 self.addEventListener('install', (event) => {
