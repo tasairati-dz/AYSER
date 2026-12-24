@@ -62,7 +62,7 @@ function renderReports(){
  ).join(''));
 }
 async function reviewReport(id,status){const response=prompt('ملاحظة الإدارة (اختياري):')||'';try{await rpc('ayser_owner_review_report',{p_report_id:id,p_status:status,p_response:response});msg('تم تحديث البلاغ.');await refreshAll()}catch(e){msg(e.message,'error')}}
-async async function searchUsers(){
+async function searchUsers(){
  try{const q=$('user-search')?.value||'';const rows=await rpc('ayser_owner_list_users',{p_search:q,p_limit:75});
  $('users').innerHTML=table(['الاسم','النوع','الهاتف','المتجر','الولاية','PRO','الحالة','الإجراء'],(rows||[]).map(u=>
  '<tr><td>'+esc(u.full_name)+'</td><td>'+esc(u.role)+'</td><td>'+esc(u.phone||'—')+'</td><td>'+esc(u.shop_name||'—')+'</td><td>'+esc(u.wilaya||'—')+'</td><td>'+(u.is_pro?'⭐':'—')+'</td><td>'+esc(u.account_status)+'</td><td><button type="button" class="btn '+(u.account_status==='active'?'btn-danger':'btn-primary')+'" data-action="user-status" data-id="'+esc(u.id)+'" data-status="'+esc(u.account_status)+'">'+(u.account_status==='active'?'تعطيل':'تفعيل')+'</button></td></tr>'
