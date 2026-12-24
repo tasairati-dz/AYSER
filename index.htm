@@ -2255,8 +2255,13 @@
           dailyMarketAds = marketData || [];
         }
 
-        const { data: merchData } = await sb.from('merchant_public_profiles').select('*');
-        allMerchants = merchData || [];
+        const { data: merchData, error: merchantsError } = await sb.from('merchant_public_profiles').select('*');
+        if (merchantsError) {
+          console.error('AYSER merchant directory load failed:', merchantsError);
+          allMerchants = [];
+        } else {
+          allMerchants = merchData || [];
+        }
 
         if (currentProfile.role === 'merchant') {
           const { data: invData } = await sb.from('merchant_inventory').select('*').eq('merchant_id', currentProfile.id);
