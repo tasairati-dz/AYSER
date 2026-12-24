@@ -2510,17 +2510,18 @@
       if (!body && !files.length) return showToast('اكتب محتوى أو اختر صورة أو فيديو أولاً.', true);
       if (contentType === 'reel' && !files.some(f => (f.type || '').startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(f.name || ''))) return showToast('لإنشاء Reel، أرفق فيديو.', true);
       if (files.length > 10) return showToast('يمكن إرفاق 10 ملفات كحد أقصى.', true);
-      const allowed = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime'];
-      const extOk = /\.(jpe?g|png|webp|gif|mp4|webm|mov|m4v)$/i;
+      const allowed = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','video/x-m4v','video/3gpp'];
+      const extOk = /\.(jpe?g|png|webp|gif|mp4|webm|mov|m4v|3gp)$/i;
       if (files.some(f => { const type=(f.type||'').toLowerCase(); const name=f.name||''; return (!(allowed.includes(type) || extOk.test(name))) || f.size > 20 * 1024 * 1024; })) return showToast('تحقق من نوع الملفات وحجم كل ملف (20 ميغابايت كحد أقصى).', true);
       const button = document.querySelector('button[onclick="createSocialPost()"]');
       if (button) { button.disabled = true; button.textContent = 'جارٍ النشر…'; }
       try {
         const paths = [];
+        const mimeByExt = {jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',webp:'image/webp',gif:'image/gif',mp4:'video/mp4',webm:'video/webm',mov:'video/quicktime',m4v:'video/x-m4v',3gp:'video/3gpp'};
         for (const file of files) {
           const ext = (file.name.split('.').pop() || 'bin').toLowerCase().replace(/[^a-z0-9]/g,'');
           const path = currentProfile.id + '/' + Date.now() + '-' + Math.random().toString(36).slice(2,8) + '.' + ext;
-          const uploaded = await sb.storage.from('social-media').upload(path,file,{contentType:file.type || 'application/octet-stream',upsert:false});
+          const uploaded = await sb.storage.from('social-media').upload(path,file,{contentType:file.type || mimeByExt[ext] || 'application/octet-stream',upsert:false});
           if (uploaded.error) throw uploaded.error;
           paths.push(path);
         }
