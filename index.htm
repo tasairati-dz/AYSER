@@ -8,8 +8,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="/manifest.json">
-  <link rel="icon" type="image/jpeg" href="/ayser-icon.jpg?v=5">
-  <link rel="apple-touch-icon" sizes="180x180" href="/ayser-icon.jpg?v=5">
+  <link rel="icon" type="image/webp" sizes="512x512" href="/ayser-icon-512.webp?v=11">
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png?v=11">
         <title>AYSER – أيسر | عالم واحد.. تواصل، سوق وخدمات</title>
   <script type="application/ld+json">
   {
@@ -84,16 +84,16 @@
   <meta property="og:description" content="قارن أسعار المنتجات بين المحلات في الجزائر، اعثر على أقل سعر واطلب بسهولة. حمّل AYSER مجاناً واكتشف السوق والتواصل والخدمات في تطبيق واحد.">
   <link rel="canonical" href="https://ayser-dz.vercel.app/">
   <meta property="og:url" content="https://ayser-dz.vercel.app/">
-  <meta property="og:image" content="https://ayser-dz.vercel.app/ayser-brand.webp">
-  <meta property="og:image:secure_url" content="https://ayser-dz.vercel.app/ayser-brand.webp">
-  <meta property="og:image:type" content="image/webp">
+  <meta property="og:image" content="https://ayser-dz.vercel.app/ayser-share-preview.jpg?v=11">
+  <meta property="og:image:secure_url" content="https://ayser-dz.vercel.app/ayser-share-preview.jpg?v=11">
+  <meta property="og:image:type" content="image/jpeg">
   <meta property="og:image:alt" content="الشعار الرسمي لتطبيق أيسر AYSER">
-  <meta property="og:image:width" content="512">
-  <meta property="og:image:height" content="512">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="AYSER – أيسر | عالم واحد.. تواصل، سوق وخدمات">
   <meta name="twitter:description" content="قارن أسعار المنتجات بين المحلات في الجزائر، اعثر على أقل سعر واطلب بسهولة. حمّل AYSER مجاناً.">
-  <meta name="twitter:image" content="https://ayser-dz.vercel.app/ayser-brand.webp">
+  <meta name="twitter:image" content="https://ayser-dz.vercel.app/ayser-share-preview.jpg?v=11">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
@@ -857,10 +857,10 @@
       try {
         if (navigator.share) {
           try {
-            const response = await fetch('/ayser-brand.webp', {cache:'no-store'});
+            const response = await fetch('/ayser-share-preview.jpg?v=11', {cache:'no-store'});
             if (response.ok) {
               const blob = await response.blob();
-              const file = new File([blob], 'AYSER-Official-Brand.webp', {type: blob.type || 'image/webp'});
+              const file = new File([blob], 'AYSER-Official-Share-Preview.jpg', {type: blob.type || 'image/jpeg'});
               if (navigator.canShare && navigator.canShare({files:[file]})) {
                 await navigator.share({title:'AYSER – أيسر', text, files:[file]});
                 return;
