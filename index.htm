@@ -2484,6 +2484,7 @@
             '<button type="button" onclick="toggleSocialLike(&quot;' + post.id + '&quot;)" class="text-xs font-bold ' + (liked ? 'text-pink-600' : 'text-gray-600') + '">' + (liked ? '♥' : '♡') + ' إعجاب <span class="text-gray-400">' + postLikes.length + '</span></button>' +
             '<button type="button" onclick="addSocialComment(&quot;' + post.id + '&quot;)" class="text-xs font-bold text-gray-600">💬 تعليق <span class="text-gray-400">' + postComments.length + '</span></button>' +
             '<button type="button" onclick="openSocialProfile(&quot;' + post.author_id + '&quot;)" class="text-xs font-bold text-gray-500">الملف الشخصي</button>' +
+            (post.author_id === currentProfile.id ? '<button type="button" onclick="deleteSocialPost(&quot;' + post.id + '&quot;)" class="text-xs font-bold text-red-600">حذف المنشور</button>' : '') +
           '</div>' +
           (previewComments ? '<div class="border-t border-gray-50 pt-2 space-y-1">' + previewComments + (postComments.length > 3 ? '<button type="button" onclick="showSocialComments(&quot;' + post.id + '&quot;)" class="text-[10px] text-cyan-700 font-bold">عرض كل التعليقات (' + postComments.length + ')</button>' : '') + '</div>' : '') +
         '</article>');
@@ -2491,6 +2492,24 @@
       root.innerHTML = cards.join('');
     }
 
+    async function deleteSocialPost(postId) {
+      if (!currentProfile?.id || !postId) return;
+      if (!window.confirm('هل تريد حذف هذا المنشور نهائياً؟ لا يمكن التراجع عن الحذف.')) return;
+      try {
+        const found = await sb.from('social_posts').select('id,media_paths').eq('id',postId).eq('author_id',currentProfile.id).maybeSingle();
+        if (found.error) throw found.error;
+        if (!found.data) throw new Error('المنشور غير موجود أو لا تملك صلاحية حذفه.');
+        const removed = await sb.from('social_posts').delete().eq('id',postId).eq('author_id',currentProfile.id).select('id').maybeSingle();
+        if (removed.error) throw removed.error;
+        if (!removed.data) throw new Error('لم يتم حذف المنشور. تحقق من صلاحية الحساب.');
+        if (Array.isArray(found.data.media_paths) && found.data.media_paths.length) {
+          const mediaRemoved = await sb.storage.from('social-media').remove(found.data.media_paths);
+          if (mediaRemoved.error) console.warn('AYSER media cleanup:',mediaRemoved.error);
+        }
+        showToast('تم حذف منشورك بنجاح.');
+        if (currentTab === 'social-profile') await loadSocialProfile(currentProfile.id); else await loadSocialFeed();
+      } catch (error) { console.error('AYSER delete post failed:',error); showToast('تعذر حذف المنشور: '+(error?.message || 'حاول مرة أخرى.'),true); }
+    }
     async function showSocialComments(postId) {
       const result = await sb.from('social_comments').select('user_id,body,created_at').eq('post_id',postId).order('created_at',{ascending:true});
       if (result.error) return showToast('تعذر تحميل التعليقات: ' + result.error.message,true);
@@ -2599,7 +2618,7 @@
               : '<img src="' + socialEscape(m.signedUrl) + '" loading="lazy" class="w-full rounded-lg object-cover max-h-52">';
           }).join('') + '</div>';
         }
-        postCards.push('<article class="rounded-xl border border-gray-100 p-3 text-right"><div class="flex items-center justify-between"><span class="text-[10px] text-cyan-700 font-bold">' + (x.content_type === 'reel' ? '🎬 Reel' : x.content_type === 'story' ? '⭕ Story' : 'منشور') + '</span><span class="text-[10px] text-gray-400">' + new Date(x.created_at).toLocaleDateString('ar-DZ') + '</span></div><p class="text-sm mt-2 whitespace-pre-wrap">' + socialEscape(x.body || '') + '</p>' + media + '</article>');
+        postCards.push('<article class="rounded-xl border border-gray-100 p-3 text-right"><div class="flex items-center justify-between"><span class="text-[10px] text-cyan-700 font-bold">' + (x.content_type === 'reel' ? '🎬 Reel' : x.content_type === 'story' ? '⭕ Story' : 'منشور') + '</span><span class="text-[10px] text-gray-400">' + new Date(x.created_at).toLocaleDateString('ar-DZ') + '</span></div><p class="text-sm mt-2 whitespace-pre-wrap">' + socialEscape(x.body || '') + '</p>' + media + (isSelf ? '<button type="button" onclick="deleteSocialPost(&quot;' + x.id + '&quot;)" class="mt-3 text-xs font-bold text-red-600">حذف المنشور</button>' : '') + '</article>');
       }
       main.innerHTML = '<div class="bg-white rounded-2xl border border-gray-100 p-4 space-y-4">' +
         '<div class="flex items-start gap-4">' +
