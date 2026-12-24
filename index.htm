@@ -1672,7 +1672,7 @@
         const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000));
         const { data: { session } } = await Promise.race([sb.auth.getSession(), timeoutPromise]);
 
-        if (session) {
+        if (session?.user?.id) {
           currentUser = session.user;
           await loadUserProfile();
           const deepLinkParams = new URLSearchParams(window.location.search);
@@ -1682,11 +1682,18 @@
           const deepConversationId = deepLinkParams.get('conversation_id');
           if (deepConversationId) localStorage.setItem('tasairati_chat_conversation', deepConversationId);
         } else {
+          currentUser = null;
+          currentProfile = null;
           localStorage.removeItem('tasairati_cached_profile');
           showAuthView();
         }
       } catch (err) {
-        if (!currentProfile) showAuthView();
+        // A timed-out/failed session lookup must not leave a cached profile writable.
+        currentUser = null;
+        currentProfile = null;
+        localStorage.removeItem('tasairati_cached_profile');
+        showAuthView();
+        console.warn('AYSER session could not be restored; authentication is required:', err);
       }
     }
 
@@ -1966,9 +1973,21 @@
     }
 
     async function loadUserProfile() {
+      // Never let a cached profile stand in for the active Supabase identity.
+      // This prevents writes with a stale profile UUID from failing RLS on another device.
+      if (!currentUser?.id) {
+        currentProfile = null;
+        localStorage.removeItem('tasairati_cached_profile');
+        showAuthView();
+        return;
+      }
       const { data, error } = await sb.from('profiles').select('*').eq('id', currentUser.id).single();
-      if (error || !data) {
-        if (!currentProfile) showAuthView();
+      if (error || !data || String(data.id) !== String(currentUser.id)) {
+        currentProfile = null;
+        localStorage.removeItem('tasairati_cached_profile');
+        showAuthView();
+        showToast('انتهت جلسة الدخول أو لم تتطابق هوية الحساب. سجّل الدخول مجدداً بنفس الحساب.', true);
+        console.error('AYSER profile/session identity mismatch:', { userId: currentUser.id, error });
         return;
       }
       const { data: ownerAccess, error: ownerAccessError } = await sb.rpc('ayser_owner_check');
