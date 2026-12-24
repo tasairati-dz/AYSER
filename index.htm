@@ -2508,7 +2508,7 @@
       const visibility = document.getElementById('social-post-visibility')?.value === 'followers' ? 'followers' : 'public';
       const contentType = ['post','reel','story'].includes(document.getElementById('social-post-type')?.value) ? document.getElementById('social-post-type').value : 'post';
       if (!body && !files.length) return showToast('اكتب محتوى أو اختر صورة أو فيديو أولاً.', true);
-      if (contentType === 'reel' && !files.some(f => (f.type || '').startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(f.name || ''))) return showToast('لإنشاء Reel، أرفق فيديو.', true);
+      if (contentType === 'reel' && !files.some(f => (f.type || '').startsWith('video/') || /\.(mp4|webm|mov|m4v)$/i.test(f.name || '')))) return showToast('لإنشاء Reel، أرفق فيديو.', true);
       if (files.length > 10) return showToast('يمكن إرفاق 10 ملفات كحد أقصى.', true);
       const allowed = ['image/jpeg','image/png','image/webp','image/gif','video/mp4','video/webm','video/quicktime','video/x-m4v','video/3gpp'];
       const extOk = /\.(jpe?g|png|webp|gif|mp4|webm|mov|m4v|3gp)$/i;
