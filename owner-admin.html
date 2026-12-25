@@ -55,13 +55,36 @@ function renderSubscriptions(){
  ).join(''));
 }
 async function openReceipt(path){let tab=null;try{if(!path)throw new Error('مسار الوصل غير موجود');tab=window.open('about:blank','_blank');const {data,error}=await sb.storage.from('pro-receipts').createSignedUrl(path,300);if(error)throw error;if(tab)tab.location.href=data.signedUrl;else msg('اسمح بالنوافذ المنبثقة لفتح الوصل.','error');}catch(e){if(tab)tab.close();msg('تعذر فتح الوصل: '+e.message,'error')}}
-async function decideSub(id,decision){const label=decision==='approved'?'الموافقة وتفعيل 30 يوماً':'رفض الطلب';if(!confirm('هل تريد '+label+'؟'))return;try{await rpc('ayser_owner_review_subscription',{p_request_id:id,p_decision:decision});msg('تم تسجيل قرار الاشتراك وإرسال إشعار للتاجر.');await refreshAll()}catch(e){msg(e.message,'error')}}
+function ownerActionDialog({title,description,confirmText='تأكيد',reasonLabel='',danger=false}){
+ return new Promise(resolve=>{
+  const overlay=document.createElement('div');
+  overlay.setAttribute('role','dialog');overlay.setAttribute('aria-modal','true');overlay.setAttribute('aria-label',title);
+  overlay.style.cssText='position:fixed;inset:0;z-index:9999;background:#071426b8;display:flex;align-items:center;justify-content:center;padding:18px';
+  const panel=document.createElement('div');
+  panel.style.cssText='width:min(100%,440px);background:#fff;border-radius:20px;padding:20px;box-shadow:0 20px 60px #0005;color:#17243a';
+  const heading=document.createElement('h3');heading.textContent=title;heading.style.cssText='font-size:17px;font-weight:900;margin:0 0 8px';
+  const detail=document.createElement('p');detail.textContent=description;detail.style.cssText='font-size:13px;line-height:1.9;color:#64748b;margin:0 0 14px';
+  panel.append(heading,detail);
+  let textarea=null;
+  if(reasonLabel){const label=document.createElement('label');label.textContent=reasonLabel;label.style.cssText='display:block;font-size:12px;font-weight:800;margin-bottom:6px';textarea=document.createElement('textarea');textarea.rows=3;textarea.maxLength=500;textarea.placeholder='اكتب ملاحظة إن لزم';textarea.style.cssText='width:100%;border:1px solid #d7e0eb;border-radius:12px;padding:10px;font:inherit;font-size:13px;resize:vertical;margin-bottom:14px';panel.append(label,textarea)}
+  const actions=document.createElement('div');actions.style.cssText='display:flex;gap:8px';
+  const cancel=document.createElement('button');cancel.type='button';cancel.textContent='إلغاء';cancel.style.cssText='flex:1;border:0;border-radius:11px;padding:12px;font-weight:800;background:#eef2f7;color:#334155';
+  const confirm=document.createElement('button');confirm.type='button';confirm.textContent=confirmText;confirm.style.cssText='flex:1;border:0;border-radius:11px;padding:12px;font-weight:900;color:#fff;background:'+(danger?'#b42318':'#087f9e');
+  const finish=value=>{overlay.remove();resolve(value)};
+  cancel.addEventListener('click',()=>finish(null));
+  confirm.addEventListener('click',()=>finish(textarea?textarea.value.trim():''));
+  overlay.addEventListener('click',event=>{if(event.target===overlay)finish(null)});
+  actions.append(cancel,confirm);panel.append(actions);overlay.append(panel);document.body.append(overlay);
+  if(textarea)textarea.focus();else confirm.focus();
+ });
+}
+async function decideSub(id,decision){const label=decision==='approved'?'الموافقة وتفعيل 30 يوماً':'رفض الطلب';const confirmed=await ownerActionDialog({title:'تأكيد قرار الاشتراك',description:'هل تريد '+label+'؟',confirmText:decision==='approved'?'قبول وتفعيل':'تأكيد الرفض',danger:decision!=='approved'});if(confirmed===null)return;try{await rpc('ayser_owner_review_subscription',{p_request_id:id,p_decision:decision});msg('تم تسجيل قرار الاشتراك وإرسال إشعار للتاجر.');await refreshAll()}catch(e){msg('تعذر تحديث الاشتراك: '+(e.message||e),'error')}}
 function renderReports(){
  $('reports').innerHTML=table(['المرجع','النوع','الفئة','التفاصيل','التاريخ','الإجراء'],(dash.open_reports||[]).map(x=>
  '<tr><td>'+esc(x.reference_code)+'</td><td>'+esc(x.target_type)+'</td><td>'+esc(x.category)+'</td><td>'+esc(x.details)+'</td><td>'+date(x.created_at)+'</td><td><button type="button" class="btn btn-soft" data-action="report" data-id="'+esc(x.id)+'" data-status="under_review">قيد المراجعة</button> <button type="button" class="btn btn-primary" data-action="report" data-id="'+esc(x.id)+'" data-status="resolved">معالجة</button> <button type="button" class="btn btn-danger" data-action="report" data-id="'+esc(x.id)+'" data-status="rejected">رفض</button></td></tr>'
  ).join(''));
 }
-async function reviewReport(id,status){const response=prompt('ملاحظة الإدارة (اختياري):')||'';try{await rpc('ayser_owner_review_report',{p_report_id:id,p_status:status,p_response:response});msg('تم تحديث البلاغ.');await refreshAll()}catch(e){msg(e.message,'error')}}
+async function reviewReport(id,status){const response=await ownerActionDialog({title:'مراجعة البلاغ',description:'اخترت تحديث حالة البلاغ إلى: '+status+'. يمكنك إضافة ملاحظة تظهر في سجل المراجعة.',reasonLabel:'ملاحظة الإدارة (اختياري)',confirmText:'حفظ قرار المراجعة',danger:status==='rejected'});if(response===null)return;try{await rpc('ayser_owner_review_report',{p_report_id:id,p_status:status,p_response:response});msg('تم تحديث البلاغ.');await refreshAll()}catch(e){msg('تعذر تحديث البلاغ: '+(e.message||e),'error')}}
 async function searchUsers(){
  try{const q=$('user-search')?.value||'';const rows=await rpc('ayser_owner_list_users',{p_search:q,p_limit:75});
  $('users').innerHTML=table(['الاسم','النوع','الهاتف','المتجر','الولاية','PRO','الحالة','الإجراء'],(rows||[]).map(u=>
@@ -69,7 +92,7 @@ async function searchUsers(){
  ).join(''));}catch(e){$('users').innerHTML='<div class="error">'+esc(e.message)+'</div>';}
 }
 function searchUsersDebounced(){clearTimeout(userTimer);userTimer=setTimeout(searchUsers,350)}
-async function toggleUser(id,status){if(status==='pending_deletion'){msg('هذا الحساب لديه طلب حذف معلّق؛ لا تغيّر حالته من هنا.','error');return;}const next=status==='active'?'deactivated':'active';const reason=prompt('سبب الإجراء (اختياري):')||'';if(!confirm(next==='deactivated'?'تأكيد تعطيل هذا الحساب؟':'تأكيد إعادة تفعيل هذا الحساب؟'))return;try{await rpc('ayser_owner_set_account_status',{p_user_id:id,p_status:next,p_reason:reason});msg('تم تحديث حالة الحساب.');await refreshAll()}catch(e){msg(e.message,'error')}}
+async function toggleUser(id,status){if(status==='pending_deletion'){msg('هذا الحساب لديه طلب حذف معلّق؛ لا تغيّر حالته من هنا.','error');return;}const next=status==='active'?'deactivated':'active';const reason=await ownerActionDialog({title:next==='deactivated'?'تعطيل حساب مستخدم':'إعادة تفعيل حساب مستخدم',description:next==='deactivated'?'سيُمنع هذا الحساب من استخدام وظائف التطبيق وفق سياسة حالة الحساب.':'سيُعاد السماح لهذا الحساب باستخدام التطبيق.',reasonLabel:'سبب الإجراء (اختياري)',confirmText:next==='deactivated'?'تعطيل الحساب':'إعادة التفعيل',danger:next==='deactivated'});if(reason===null)return;try{await rpc('ayser_owner_set_account_status',{p_user_id:id,p_status:next,p_reason:reason});msg('تم تحديث حالة الحساب.');await refreshAll()}catch(e){msg('تعذر تحديث الحساب: '+(e.message||e),'error')}}
 function renderAudit(){$('audit').innerHTML=table(['العملية','المستخدم المستهدف','السجل','التفاصيل','التاريخ'],(dash.audit_recent||[]).map(x=>'<tr><td>'+esc(x.action)+'</td><td>'+esc(x.target_user_id||'—')+'</td><td>'+esc(x.target_record_id||'—')+'</td><td>'+esc(JSON.stringify(x.details||{}))+'</td><td>'+date(x.created_at)+'</td></tr>'))}
 async function logout(){await sb.auth.signOut();location.replace('/')}
 $('user-search').addEventListener('input',searchUsersDebounced);
