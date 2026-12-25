@@ -9,7 +9,6 @@ const PRECACHE = [
   '/download.html',
   '/manifest.json',
   '/ayser-brand.webp',
-  '/ayser-app-icon-192.webp?v=1',
   '/ayser-app-icon-512.webp?v=1',
   '/ayser-share-qr.webp?v=1'
 ];
