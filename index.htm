@@ -2409,8 +2409,8 @@
       return '<section class="bg-white rounded-2xl border border-gray-100 p-4 space-y-3">' +
         '<textarea id="social-post-body" maxlength="3000" rows="3" placeholder="بماذا تريد أن تشارك؟" class="w-full rounded-xl border border-gray-200 p-3 text-sm"></textarea>' +
         '<div class="flex flex-wrap items-center gap-2">' +
-          '<label class="relative inline-flex items-center overflow-hidden text-xs font-bold text-cyan-800 bg-cyan-50 px-4 py-3 rounded-xl cursor-pointer border border-cyan-100">📷 اختيار صور / فيديو' +
-          '<input id="social-post-media" type="file" accept="image/*,video/*" multiple aria-label="اختيار صور أو فيديو للنشر" onchange="handleSocialMediaSelection(this)" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label>' +
+          '<div class="w-full space-y-1"><label for="social-post-media" class="block text-xs font-bold text-cyan-800">📷 اختر صوراً أو فيديو من معرض الهاتف</label>' +
+          '<input id="social-post-media" type="file" accept="image/*,video/*" multiple aria-label="اختيار صور أو فيديو للنشر" onchange="handleSocialMediaSelection(this)" class="block w-full min-w-0 text-xs text-gray-600 file:ml-2 file:rounded-xl file:border-0 file:bg-cyan-50 file:px-4 file:py-3 file:font-bold file:text-cyan-800 border border-cyan-100 rounded-xl p-2 bg-white"></div>' +
           '<select id="social-post-type" class="rounded-xl border border-gray-200 px-2 py-2 text-xs bg-white"><option value="post">منشور</option><option value="reel">Reel</option><option value="story">Story (24 ساعة)</option></select>' +
           '<select id="social-post-visibility" class="flex-1 min-w-[100px] rounded-xl border border-gray-200 px-2 py-2 text-xs bg-white"><option value="public">عام</option><option value="followers">للمتابعين</option></select>' +
           '<button type="button" onclick="createSocialPost()" class="bg-cyan-700 text-white rounded-xl px-4 py-2 text-xs font-extrabold">نشر</button></div>' +
@@ -2418,9 +2418,16 @@
         '<p class="text-[10px] text-gray-400">حتى 10 ملفات، 20 ميغابايت لكل ملف.</p></section>';
     }
     function handleSocialMediaSelection(input) {
-      socialPostSelectedFiles = Array.from(input && input.files ? input.files : []);
+      const selected = Array.from(input && input.files ? input.files : []);
+      socialPostSelectedFiles = selected;
       const preview = document.getElementById('social-post-media-preview');
-      if (preview) preview.textContent = socialPostSelectedFiles.length ? 'تم اختيار ' + socialPostSelectedFiles.length + ' ملف: ' + socialPostSelectedFiles.map(f => f.name || 'وسائط').join('، ') : 'لم يتم اختيار ملفات بعد.';
+      if (preview) {
+        preview.textContent = selected.length
+          ? 'تم اختيار ' + selected.length + ' ملف: ' + selected.map(f => f.name || 'وسائط').join('، ')
+          : 'لم يتم اختيار ملفات بعد.';
+        preview.classList.toggle('text-red-600', false);
+        preview.classList.toggle('text-cyan-700', selected.length > 0);
+      }
     }
     function renderCommunityShell() {
       return '<div class="space-y-4">' +
