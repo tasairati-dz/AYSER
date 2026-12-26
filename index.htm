@@ -5804,61 +5804,37 @@
       navigator.serviceWorker.register('/sw.js', {scope:'/'}).catch(error => console.error('AYSER PWA service worker registration failed:', error));
     }
   </script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
-    (async function initAyserOneSignal() {
-      try {
-        if (!window.__ayserOneSignalSdkPromise) {
-          window.__ayserOneSignalSdkPromise = new Promise((resolve, reject) => {
-            const existing = document.querySelector('script[data-ayser-onesignal-sdk]');
-            if (window.OneSignal && window.OneSignal.Notifications) { resolve(); return; }
-            if (existing) {
-              existing.addEventListener('load', resolve, { once: true });
-              existing.addEventListener('error', () => reject(new Error('تعذر تحميل مكتبة OneSignal من CDN.')), { once: true });
-              return;
-            }
-            const script = document.createElement('script');
-            script.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
-            script.async = true;
-            script.dataset.ayserOnesignalSdk = 'true';
-            script.onload = resolve;
-            script.onerror = () => reject(new Error('تعذر تحميل مكتبة OneSignal من CDN؛ تحقق من اتصال الهاتف وحظر المحتوى.'));
-            document.head.appendChild(script);
+    window.__ayserOneSignalInitPromise = new Promise((resolve) => {
+      window.OneSignalDeferred.push(async function(OneSignal) {
+        try {
+          await OneSignal.init({
+            appId: "598d034c-3d51-4e39-bf11-ae84a66dc028",
+            serviceWorkerPath: "/push/onesignal/OneSignalSDKWorker.js",
+            serviceWorkerParam: { scope: "/push/onesignal/" },
           });
+          window.__ayserOneSignal = OneSignal;
+          window.__ayserOneSignalInitError = null;
+          syncNotificationButton(OneSignal);
+          if (currentProfile?.id) {
+            try { await OneSignal.login(String(currentProfile.id)); }
+            catch (loginError) { console.warn('AYSER OneSignal user login will retry on activation:', loginError); }
+          }
+          try {
+            OneSignal.User.PushSubscription.addEventListener('change', () => syncNotificationButton(OneSignal));
+            OneSignal.Notifications.addEventListener('permissionChange', () => syncNotificationButton(OneSignal));
+          } catch (listenerError) { console.warn('AYSER OneSignal subscription listener unavailable:', listenerError); }
+        } catch (error) {
+          window.__ayserOneSignal = null;
+          window.__ayserOneSignalInitError = error;
+          console.error('AYSER OneSignal initialization failed:', error);
+        } finally {
+          resolve(window.__ayserOneSignal || null);
         }
-        await Promise.race([
-          window.__ayserOneSignalSdkPromise,
-          new Promise((_, reject) => setTimeout(() => reject(new Error('انتهت مهلة تحميل مكتبة OneSignal.')), 15000))
-        ]);
-        await new Promise((resolve, reject) => {
-          window.OneSignalDeferred.push(async function(OneSignal) {
-            try {
-              await OneSignal.init({
-                appId: "598d034c-3d51-4e39-bf11-ae84a66dc028",
-                serviceWorkerPath: "/push/onesignal/OneSignalSDKWorker.js",
-                serviceWorkerParam: { scope: "/push/onesignal/" },
-              });
-              window.__ayserOneSignal = OneSignal;
-              window.__ayserOneSignalInitError = null;
-              syncNotificationButton(OneSignal);
-              if (currentProfile?.id) {
-                try { await OneSignal.login(String(currentProfile.id)); }
-                catch (loginError) { console.warn('AYSER OneSignal user login will retry on activation:', loginError); }
-              }
-              try {
-                OneSignal.User.PushSubscription.addEventListener('change', () => syncNotificationButton(OneSignal));
-                OneSignal.Notifications.addEventListener('permissionChange', () => syncNotificationButton(OneSignal));
-              } catch (listenerError) { console.warn('AYSER OneSignal subscription listener unavailable:', listenerError); }
-              resolve();
-            } catch (error) { reject(error); }
-          });
-        });
-      } catch (error) {
-        window.__ayserOneSignal = null;
-        window.__ayserOneSignalInitError = error;
-        console.error('AYSER OneSignal initialization failed:', error);
-      }
-    })();
+      });
+    });
   </script>
 
   <!-- محتوى الصفحة الرئيسية القابل للزحف والفهرسة -->
