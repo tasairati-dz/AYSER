@@ -47,12 +47,20 @@ if (!window.__ayserCallAudioUnlockBound) {
   document.addEventListener('keydown', () => { unlockVoiceCallAudio(); }, { once:true });
 }
 
-function playVoiceCallTone(mode) {
+async function playVoiceCallTone(mode) {
   stopVoiceCallTone();
   voiceCallToneMode = mode;
+  // Resume the audio context on every call attempt; mobile browsers may suspend it
+  // after backgrounding or when the incoming call arrives.
+  const ready = await unlockVoiceCallAudio();
+  if (!ready || voiceCallToneMode !== mode) return false;
   const ctx = voiceCallToneContext;
-  if (!ctx || ctx.state !== 'running') return;
-  const pattern = mode === 'ringing' ? [440, 480, 440, 480] : [425, 0, 425];
+  const patterns = {
+    ringing: [440, 480, 440, 480, 0, 0],
+    outgoing: [440, 480, 440, 480, 0, 0],
+    ended: [660, 0, 520, 0]
+  };
+  const pattern = patterns[mode] || patterns.ended;
   let step = 0;
   const tick = () => {
     if (voiceCallToneMode !== mode || !voiceCallToneContext || voiceCallToneContext.state !== 'running') return;
@@ -62,7 +70,7 @@ function playVoiceCallTone(mode) {
       const gain = ctx.createGain();
       osc.type = 'sine'; osc.frequency.value = freq;
       gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.10, ctx.currentTime + 0.035);
+      gain.gain.exponentialRampToValueAtTime(mode === 'ended' ? 0.075 : 0.10, ctx.currentTime + 0.035);
       gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.32);
       osc.connect(gain); gain.connect(ctx.destination);
       osc.start(); osc.stop(ctx.currentTime + 0.34);
@@ -70,9 +78,10 @@ function playVoiceCallTone(mode) {
       osc.onended = () => { voiceCallToneOscillators = voiceCallToneOscillators.filter(x => x !== osc); };
     }
     step++;
-    voiceCallToneTimer = setTimeout(tick, mode === 'ringing' ? (step % 4 === 0 ? 850 : 380) : (step % 3 === 0 ? 700 : 260));
+    voiceCallToneTimer = setTimeout(tick, mode === 'ended' ? 260 : (step % 6 === 0 ? 900 : 380));
   };
   tick();
+  return true;
 }
 
 function voiceCallStatusLabel(status, durationSeconds) {
@@ -897,6 +906,10 @@ async function endVoiceCall(silent) {
     try {
       await sb.from('voice_calls').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', id);
     } catch (_) {}
+  }
+  if (id) {
+    await playVoiceCallTone('ended');
+    await new Promise(resolve => setTimeout(resolve, 620));
   }
   await cleanupVoiceCall();
   if (!silent && id) showToast('تم إنهاء المكالمة.');
