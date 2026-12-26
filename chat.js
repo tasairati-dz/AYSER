@@ -892,10 +892,16 @@ function toggleVoiceCallMute() {
 }
 
 async function rejectVoiceCall() {
-  stopVoiceCallTone();
-  if (!voiceCallActiveId) return;
-  await sb.from('voice_calls').update({ status: 'rejected', ended_at: new Date().toISOString() }).eq('id', voiceCallActiveId);
-  await cleanupVoiceCall();
+  const id = voiceCallActiveId;
+  if (!id) return;
+  voiceCallFinishing = true;
+  try {
+    await sb.from('voice_calls').update({ status: 'rejected', ended_at: new Date().toISOString() }).eq('id', id);
+    await playVoiceCallTone('ended');
+    await new Promise(resolve => setTimeout(resolve, 620));
+  } finally {
+    await cleanupVoiceCall();
+  }
 }
 
 async function endVoiceCall(silent) {
@@ -947,7 +953,9 @@ async function handleVoiceCallUpdate(call) {
   if (!call || !voiceCallActiveId || String(call.id) !== String(voiceCallActiveId)) return;
   voiceCallActiveRow = call;
   if (call.status === 'accepted') stopVoiceCallTone();
-  if (['rejected','ended','missed','failed'].includes(call.status)) stopVoiceCallTone();
+  if (['rejected','ended','missed','failed'].includes(call.status) && !voiceCallFinishing) {
+    playVoiceCallTone('ended');
+  }
   if (call.status === 'accepted' && String(call.caller_id) === String(currentProfile?.id) && call.answer && voiceCallPeerConnection && !voiceCallRemoteDescriptionReady) {
     try {
       await voiceCallPeerConnection.setRemoteDescription(new RTCSessionDescription(call.answer));
@@ -967,6 +975,6 @@ async function handleVoiceCallUpdate(call) {
     setTimeout(async () => {
       await cleanupVoiceCall();
       if (String(chatActiveConversationId || '') === String(call.conversation_id || '')) await loadChatThread(chatActiveConversationId);
-    }, 1200);
+    }, 900);
   }
 }
