@@ -40,7 +40,7 @@ async function boot(){
  $('gate').classList.add('hidden');$('app').classList.remove('hidden');await refreshAll();
 }
 async function rpc(name,args={}){const {data,error}=await sb.rpc(name,args);if(error)throw error;if(data===false)throw new Error('لم تُنفّذ العملية؛ تحقق من الصلاحية وحالة السجل.');return data}
-function table(headers,rows){if(!rows?.length)return '<div class="empty">لا توجد بيانات حالياً.</div>';return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'}
+function table(headers,rows){if(rows==null||rows.length===0)return '<div class="empty">لا توجد بيانات حالياً.</div>';const body=Array.isArray(rows)?rows.join(''):String(rows);return '<table><thead><tr>'+headers.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+body+'</tbody></table>'}
 async function refreshAll(){
  try{dash=await rpc('ayser_owner_dashboard');renderOverview();renderSubscriptions();renderReports();renderAudit();await searchUsers();}
  catch(e){msg('تعذر تحميل لوحة المالك: '+(e.message||e),'error')}
