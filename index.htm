@@ -1416,7 +1416,7 @@
 
     async function requestNotificationPermission() {
       const button = document.getElementById('push-activation-btn');
-      const OneSignal = window.__ayserOneSignal;
+      let OneSignal = window.__ayserOneSignal;
       if (button) {
         button.disabled = true;
         button.dataset.originalText = button.textContent;
@@ -1427,8 +1427,14 @@
           showToast('تفعيل الإشعارات يحتاج متصفحاً يدعمها واتصال HTTPS آمناً. افتح AYSER في Chrome أو ثبّته كتطبيق.', true);
           return;
         }
+        if (!OneSignal && window.__ayserOneSignalInitPromise) {
+          await Promise.race([
+            window.__ayserOneSignalInitPromise.then(instance => { OneSignal = instance; }),
+            new Promise((_, reject) => setTimeout(() => reject(new Error('انتهت مهلة تهيئة OneSignal. أعد تحميل الصفحة ثم حاول مجدداً.')), 12000))
+          ]);
+        }
         if (!OneSignal?.Notifications || !OneSignal?.User?.PushSubscription) {
-          const detail = window.__ayserOneSignalInitError?.message || 'لم يتم تحميل مكتبة OneSignal أو تهيئة عامل الخدمة بعد.';
+          const detail = window.__ayserOneSignalInitError?.message || 'مكتبة OneSignal لم تكتمل تهيئتها. أعد تحميل الصفحة وانتظر قليلاً ثم حاول مجدداً.';
           showToast('تعذر تهيئة الإشعارات: ' + detail, true);
           console.error('AYSER OneSignal SDK is not initialized:', window.__ayserOneSignalInitError || 'SDK unavailable');
           return;
