@@ -1532,6 +1532,7 @@
       document.getElementById('modal-profile-body').innerHTML = `
         ${avatarH}
         <h3 class="font-extrabold text-base text-gray-900">${escapeHTML(userData.shop_name || userData.full_name)}${verifiedBadgeHTML(userData.is_verified)}${isMer ? proBadgeHTML(userData) : ''}</h3>
+        ${isMer ? `<div class="text-center my-2"><span class="inline-flex text-xs font-extrabold px-3 py-1 rounded-full ${userData.is_open === false ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}">${userData.is_open === false ? '● المحل مغلق حالياً' : '● المحل مفتوح ويستقبل الطلبات'}</span></div>` : ''}
         <div class="flex items-center justify-center gap-1 my-1">
           <span class="text-amber-500 font-extrabold">★ ${reviews.length > 0 ? avgRating : '5.0'}</span>
           <span class="text-xs text-gray-400">(${reviews.length} تقييمات)</span>
@@ -3985,6 +3986,7 @@
                         <div>
                           <h3 class="font-extrabold text-sm text-gray-900 cursor-pointer hover:text-cyan-600" onclick="viewUserProfile('${m.id}')">${escapeHTML(m.shop_name || m.full_name)} ⭐</h3>
                           <p class="text-[11px] text-gray-400">${escapeHTML(m.wilaya)} ${m.municipality ? '- ' + escapeHTML(m.municipality) : ''}</p>
+                          <span class="inline-flex mt-1 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${m.is_open === false ? 'bg-red-50 text-red-700' : 'bg-emerald-50 text-emerald-700'}">${m.is_open === false ? '● مغلق' : '● مفتوح'}</span>
                           ${distText}
                         </div>
                       </div>
@@ -5004,8 +5006,37 @@
       </div>`;
     }
 
+    async function toggleMerchantStoreOpen() {
+      if (!currentProfile || currentProfile.role !== 'merchant') return;
+      const nextOpen = currentProfile.is_open === false;
+      const button = document.getElementById('merchant-store-toggle');
+      if (button) { button.disabled = true; button.textContent = 'جارٍ الحفظ...'; }
+      const { data, error } = await sb.from('profiles').update({ is_open: nextOpen }).eq('id', currentProfile.id).select('is_open').single();
+      if (error) {
+        showToast('تعذر تغيير حالة المحل: ' + error.message, true);
+        if (button) { button.disabled = false; button.textContent = currentProfile.is_open === false ? 'فتح المحل الآن' : 'إغلاق المحل مؤقتاً'; }
+        return;
+      }
+      currentProfile.is_open = data.is_open;
+      localStorage.setItem('tasairati_cached_profile', JSON.stringify(currentProfile));
+      showToast(data.is_open ? '🟢 محلك مفتوح الآن ويظهر للزبائن' : '🔴 تم إغلاق المحل؛ لن تُقبل طلبات جديدة');
+      renderCurrentTab();
+    }
+
     function renderMerchantDashboard() {
+      const storeStatus = currentProfile.is_open === false ? '● المحل مغلق حالياً' : '● المحل مفتوح ويستقبل الطلبات';
+      const storeButton = currentProfile.is_open === false ? 'فتح المحل الآن' : 'إغلاق المحل مؤقتاً';
+      const storeButtonClass = currentProfile.is_open === false ? 'bg-emerald-600' : 'bg-red-600';
+      const storeStatusClass = currentProfile.is_open === false ? 'text-red-600' : 'text-emerald-600';
       return `<div class="space-y-4">
+        <div class="bg-white p-4 rounded-2xl border border-gray-100 shadow-sm space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <div><div class="text-sm font-extrabold text-gray-900">حالة المحل</div><div class="text-xs mt-1 ${storeStatusClass}">${storeStatus}</div></div>
+            <button id="merchant-store-toggle" type="button" onclick="toggleMerchantStoreOpen()" class="${storeButtonClass} text-white rounded-xl px-4 py-2.5 text-xs font-extrabold shadow-sm">${storeButton}</button>
+          </div>
+          <p class="text-[10px] leading-5 text-gray-500">عند إغلاق المحل يبقى ظاهراً للزبائن مع شارة «مغلق»، ويمكنهم تصفحه، لكن لا يمكن إرسال عروض أو طلبات جديدة منك. الطلبات السابقة لا تتأثر.</p>
+        </div>`;
+
         <div class="bg-white p-3 rounded-2xl border border-gray-100 flex justify-between items-center">
           <span class="text-xs font-bold text-gray-700">نطاق عرض الطلبات:</span>
           <button onclick="toggleWilayaScope()" class="text-xs font-bold px-3 py-1.5 rounded-xl ${showAllWilayas ? 'bg-amber-100 text-amber-800' : 'bg-cyan-50 text-cyan-700'}">
@@ -5090,6 +5121,7 @@
     function toggleWilayaScope() { showToast('عرض الطلبات من جميع الولايات يحتاج إلى موجز عام آمن يخفي بيانات الاتصال والموقع حتى قبول العرض. سيبقى العرض المحلي فعالاً إلى أن يكتمل ذلك.', true); }
 
     async function sendMerchantOffer(reqId) {
+      if (currentProfile.is_open === false) return showToast('محلك مغلق حالياً. افتحه أولاً حتى تتمكن من إرسال العروض.', true);
       const price = document.getElementById(`price-${reqId}`).value;
       const deliveryFee = document.getElementById(`fee-${reqId}`)?.value || 0;
       if (!price || Number(price) <= 0) return showToast('أدخل السعر الإجمالي', true);
