@@ -1,7 +1,7 @@
 
 
 // تحديث رقم النسخة لإجبار المتصفح على تحميل الكاش الجديد
-const CACHE_VERSION = 'ayser-v2026-12-27-1';
+const CACHE_VERSION = 'ayser-v2026-12-27-2';
 
 const PRECACHE = [
   '/',
