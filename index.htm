@@ -97,13 +97,19 @@
   <meta name="twitter:image" content="https://ayser-dz.vercel.app/ayser-brand.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <script async src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
   <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.min.js"></script>
   <script async src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background-color: #f3f4f6; padding-bottom: 85px; }
     .hide-scroll::-webkit-scrollbar { display: none; }
+    /* Keep social icons correctly sized even while utility CSS initializes. */
+    #ayser-social-links { display:block; width:100%; }
+    #ayser-social-links > div[dir="ltr"] { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:12px; }
+    #ayser-social-links a[aria-label] { display:inline-flex; flex:0 0 44px; width:44px; height:44px; align-items:center; justify-content:center; border-radius:9999px; overflow:hidden; }
+    #ayser-social-links a[aria-label] svg { display:block; width:20px !important; height:20px !important; min-width:20px; min-height:20px; max-width:20px; max-height:20px; flex:none; }
+
     @media print {
       body * { visibility: hidden !important; }
       #invoice-printable-area, #invoice-printable-area * { visibility: visible !important; }
