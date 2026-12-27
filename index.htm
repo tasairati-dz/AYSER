@@ -97,9 +97,9 @@
   <meta name="twitter:image" content="https://ayser-dz.vercel.app/ayser-brand.webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.min.js"></script>
-  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <script async src="https://cdn.tailwindcss.com"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.min.js"></script>
+  <script async src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background-color: #f3f4f6; padding-bottom: 85px; }
@@ -1663,7 +1663,13 @@
       try {
         populateWilayas();
         populateCategorySelects();
-        if (typeof window.supabase === 'undefined') throw new Error('تعذر تحميل مكتبة الاتصال');
+        // Third-party scripts load asynchronously so a slow CDN cannot block the page parser.
+        // Wait briefly for Supabase; if it is unavailable, show the sign-in screen instead of an endless splash.
+        const sdkDeadline = Date.now() + 10000;
+        while (typeof window.supabase === 'undefined' && Date.now() < sdkDeadline) {
+          await new Promise(resolve => setTimeout(resolve, 200));
+        }
+        if (typeof window.supabase === 'undefined') throw new Error('تعذر تحميل مكتبة الاتصال. تحقق من الإنترنت ثم أعد المحاولة.');
         sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
         // Do not render a cached profile before Supabase confirms the active session.
@@ -1693,6 +1699,7 @@
         currentProfile = null;
         localStorage.removeItem('tasairati_cached_profile');
         showAuthView();
+        showToast(err?.message === 'timeout' ? 'تأخر الاتصال بالخادم. يمكنك المحاولة مجدداً الآن.' : (err?.message || 'تعذر الاتصال. تحقق من الإنترنت ثم حاول مجدداً.'), true);
         console.warn('AYSER session could not be restored; authentication is required:', err);
       }
     }
