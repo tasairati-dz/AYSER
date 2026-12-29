@@ -98,7 +98,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdn.tailwindcss.com"></script>
-  <script async src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.min.js"></script>
   <script async src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
   <style>
     * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
@@ -1671,7 +1671,7 @@
         populateCategorySelects();
         // Third-party scripts load asynchronously so a slow CDN cannot block the page parser.
         // Wait briefly for Supabase; if it is unavailable, show the sign-in screen instead of an endless splash.
-        const sdkDeadline = Date.now() + 10000;
+        const sdkDeadline = Date.now() + 5000;
         while (typeof window.supabase === 'undefined' && Date.now() < sdkDeadline) {
           await new Promise(resolve => setTimeout(resolve, 200));
         }
@@ -1681,7 +1681,7 @@
         // Do not render a cached profile before Supabase confirms the active session.
         // Cached data may belong to a different account or a session that has expired.
 
-        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 4000));
+        const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 12000));
         const { data: { session } } = await Promise.race([sb.auth.getSession(), timeoutPromise]);
 
         if (session?.user?.id) {
@@ -5855,10 +5855,17 @@
       navigator.serviceWorker.register('/sw.js', {scope:'/'}).catch(error => console.error('AYSER PWA service worker registration failed:', error));
     }
   </script>
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer onerror="window.__ayserOneSignalInitError = new Error('تعذر تحميل مكتبة OneSignal من الخادم');"></script>
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.__ayserOneSignalInitPromise = new Promise((resolve) => {
+      // Resolve even if the remote SDK or service-worker setup stalls; app startup stays independent.
+      const initWatchdog = setTimeout(() => {
+        if (!window.__ayserOneSignal) {
+          window.__ayserOneSignalInitError = window.__ayserOneSignalInitError || new Error('انتهت مهلة تحميل خدمة الإشعارات. تحقق من الاتصال ثم أعد المحاولة.');
+          resolve(null);
+        }
+      }, 12000);
       window.OneSignalDeferred.push(async function(OneSignal) {
         try {
           await OneSignal.init({
@@ -5882,6 +5889,7 @@
           window.__ayserOneSignalInitError = error;
           console.error('AYSER OneSignal initialization failed:', error);
         } finally {
+          clearTimeout(initWatchdog);
           resolve(window.__ayserOneSignal || null);
         }
       });
