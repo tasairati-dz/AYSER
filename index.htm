@@ -5855,7 +5855,31 @@
       navigator.serviceWorker.register('/sw.js', {scope:'/'}).catch(error => console.error('AYSER PWA service worker registration failed:', error));
     }
   </script>
-  <script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer onerror="window.__ayserOneSignalInitError = new Error('تعذر تحميل مكتبة OneSignal من الخادم');"></script>
+  <script>
+    // Load OneSignal with bounded retries. A transient CDN request failure must not
+    // permanently poison the page's initialization queue.
+    window.__ayserOneSignalSdkLoadPromise = new Promise((resolve) => {
+      let attempt = 0;
+      const loadSdk = () => {
+        attempt += 1;
+        const script = document.createElement('script');
+        script.src = 'https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js';
+        script.async = true;
+        script.onload = () => resolve(true);
+        script.onerror = () => {
+          script.remove();
+          if (attempt < 3) {
+            setTimeout(loadSdk, attempt * 700);
+          } else {
+            window.__ayserOneSignalInitError = new Error('تعذر تحميل مكتبة OneSignal بعد 3 محاولات. أعد المحاولة بعد التحقق من الاتصال.');
+            resolve(false);
+          }
+        };
+        document.head.appendChild(script);
+      };
+      loadSdk();
+    });
+  </script>
   <script>
     window.OneSignalDeferred = window.OneSignalDeferred || [];
     window.__ayserOneSignalInitPromise = new Promise((resolve) => {
