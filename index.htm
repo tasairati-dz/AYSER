@@ -103,6 +103,10 @@
   <style>
     * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background-color: #f3f4f6; padding-bottom: 85px; }
+    /* Critical layout styles: prevent CLS before Tailwind's CDN stylesheet is ready. */
+    #direct-sale-modal.hidden { display: none !important; }
+    #ayser-homepage-seo { display:block; box-sizing:border-box; width:100%; max-width:48rem; margin-left:auto; margin-right:auto; padding:2rem 1rem; text-align:right; background:#fff; }
+    #ayser-homepage-seo img { display:block; width:7rem; height:7rem; object-fit:contain; }
     .hide-scroll::-webkit-scrollbar { display: none; }
     /* Keep social icons correctly sized even while utility CSS initializes. */
     #ayser-social-links { display:block; width:100%; }
@@ -279,7 +283,7 @@
 
   <!-- شاشة التحميل -->
   <div id="loading-screen" class="fixed inset-0 bg-white z-50 flex flex-col items-center justify-center">
-    <img src="/ayser-brand.webp" alt="AYSER – أيسر" class="w-24 h-24 object-contain rounded-2xl shadow-lg mb-3 animate-bounce">
+    <img src="/ayser-brand.webp" alt="AYSER – أيسر" width="96" height="96" style="width:96px;height:96px;flex:none" class="w-24 h-24 object-contain rounded-2xl shadow-lg mb-3 animate-bounce">
     <p class="text-slate-800 font-extrabold text-lg">AYSER – أيسر</p>
     <p class="text-gray-400 text-xs mt-1">جاري الاتصال بقاعدة البيانات...</p>
   </div>
@@ -287,7 +291,7 @@
   <!-- شاشة تسجيل الدخول -->
   <div id="auth-view" class="hidden min-h-screen bg-white p-5 flex flex-col justify-center">
     <div class="text-center mb-6">
-      <img src="/ayser-brand.webp" alt="AYSER – أيسر" class="w-28 h-28 object-contain mx-auto rounded-2xl shadow-md mb-3">
+      <img src="/ayser-brand.webp" alt="AYSER – أيسر" width="112" height="112" style="width:112px;height:112px;flex:none" class="w-28 h-28 object-contain mx-auto rounded-2xl shadow-md mb-3">
       <h1 class="text-2xl font-extrabold text-slate-900">AYSER – أيسر</h1>
       <p class="text-sm text-gray-500 mt-1">عالم واحد.. تواصل، سوق وخدمات</p>
     </div>
