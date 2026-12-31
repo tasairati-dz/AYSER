@@ -4,7 +4,7 @@
   <script>(function(){var h=location.hostname.toLowerCase();if(h==='tasairati-dz.vercel.app'||h==='ayser-dz-tasairati-dz.vercel.app'){location.replace('https://ayser-dz.vercel.app'+location.pathname+location.search+location.hash);}})();</script>
 <meta name="google-site-verification" content="vE-uuMmxZ_eL_6620alTLUHaqEvrRq1kFXaHFsSW8Ow" />
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#10243f" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -97,9 +97,9 @@
   <meta name="twitter:image" content="https://raw.githubusercontent.com/tasairati-dz/AYSER/main/1798072636080.jpg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script defer src="https://cdn.tailwindcss.com"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.39.7/dist/umd/supabase.min.js"></script>
-  <script async src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  
   <style>
     * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background-color: #f3f4f6; padding-bottom: 85px; }
@@ -767,14 +767,29 @@
     }
 
     // --- دوال ماسح الباركود، بطاقة الإعلان، وضع Offline ---
-    function openBarcodeScanner(targetMode) {
+    let ayserQrLibraryPromise = null;
+    function loadAyserQrLibrary() {
+      if (typeof Html5Qrcode !== 'undefined') return Promise.resolve(true);
+      if (ayserQrLibraryPromise) return ayserQrLibraryPromise;
+      ayserQrLibraryPromise = new Promise((resolve) => {
+        const script = document.createElement('script');
+        script.src = 'https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js';
+        script.async = true;
+        script.onload = () => resolve(typeof Html5Qrcode !== 'undefined');
+        script.onerror = () => { ayserQrLibraryPromise = null; resolve(false); };
+        document.head.appendChild(script);
+      });
+      return ayserQrLibraryPromise;
+    }
+
+    async function openBarcodeScanner(targetMode) {
       activeBarcodeTarget = targetMode;
       const modal = document.getElementById('barcode-scanner-modal');
       const readerEl = document.getElementById('qr-reader');
       if (readerEl) readerEl.innerHTML = '';
       modal.classList.remove('hidden');
 
-      if (typeof Html5Qrcode === 'undefined') {
+      if (!(await loadAyserQrLibrary())) {
         showToast('تعذر تحميل مكتبة الكاميرا، تأكد من الاتصال', true);
         return;
       }
