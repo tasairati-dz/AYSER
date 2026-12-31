@@ -197,7 +197,7 @@
   </div>
 
   <!-- نافذة تسجيل بيع مباشر في المحل (للتاجر) -->
-  <div id="direct-sale-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+  <div id="direct-sale-modal" style="display:none" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-sm p-5 space-y-3 shadow-2xl relative max-h-[90vh] overflow-y-auto">
       <button onclick="closeDirectSaleModal()" class="absolute top-3 left-3 text-gray-400 hover:text-gray-600 font-bold text-lg">✕</button>
       <h3 class="font-extrabold text-sm text-gray-900">🏪 تسجيل بيع مباشر في المحل</h3>
@@ -3159,11 +3159,15 @@
       document.getElementById('ds-sell-price').value = '';
       document.getElementById('ds-cost-price').value = '';
       document.getElementById('ds-customer-name').value = '';
-      document.getElementById('direct-sale-modal').classList.remove('hidden');
+      const modal = document.getElementById('direct-sale-modal');
+      modal.classList.remove('hidden');
+      modal.style.display = 'flex';
     }
 
     function closeDirectSaleModal() {
-      document.getElementById('direct-sale-modal').classList.add('hidden');
+      const modal = document.getElementById('direct-sale-modal');
+      modal.classList.add('hidden');
+      modal.style.display = 'none';
     }
 
     function onSelectDirectSaleInventory(invId) {
