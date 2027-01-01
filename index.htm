@@ -104,7 +104,11 @@
     * { font-family: 'Cairo', sans-serif; -webkit-tap-highlight-color: transparent; }
     body { background-color: #f3f4f6; padding-bottom: 85px; }
     /* Critical layout styles: prevent CLS before Tailwind's CDN stylesheet is ready. */
+    /* Critical fallback: Tailwind is loaded from a deferred CDN script. Keep every hidden panel/modal hidden before its utilities are ready. */
+    .hidden { display: none !important; }
     #direct-sale-modal.hidden { display: none !important; }
+    /* Keep the startup screen covering the page even during the first paint. */
+    #loading-screen { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; background: #fff; }
     #ayser-homepage-seo { display:block; box-sizing:border-box; width:100%; max-width:48rem; margin-left:auto; margin-right:auto; padding:2rem 1rem; text-align:right; background:#fff; }
     #ayser-homepage-seo img { display:block; width:7rem; height:7rem; object-fit:contain; }
     .hide-scroll::-webkit-scrollbar { display: none; }
